@@ -1,0 +1,85 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ApiPrompt, PromptPage } from '../api.types';
+import { TOKEN_HEADER } from '../core/api.service';
+import { ConfigService } from '../core/config.service';
+import { EXPIRED_MESSAGE } from '../core/format';
+import { HistoryView } from './history';
+
+function prompt(id: string): ApiPrompt {
+  return {
+    id, shortId: id.slice(0, 8), agent: 'cursor', sessionId: 's', timestamp: '2026-12-09T10:00:00Z', repo: null,
+    text: `prompt ${id}`, followUps: [], outcome: 'accepted', score: 0, findings: [],
+  };
+}
+
+describe('HistoryView', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.inject(ConfigService).config.set({ mode: 'local', apiBase: 'http://api', token: 'tok' });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  async function setup() {
+    const fixture = TestBed.createComponent(HistoryView);
+    // Not whenStable(): pending requests keep the app unstable until flushed.
+    TestBed.tick();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('loads a page of prompts, then refetches when the filter changes', async () => {
+    const { fixture, el } = await setup();
+    expect(el.textContent).toContain('Loading');
+
+    const req = http.expectOne((r) => r.url === 'http://api/api/prompts');
+    expect(req.request.headers.get(TOKEN_HEADER)).toBe('tok');
+    expect(req.request.params.get('sort')).toBe('recent');
+    expect(req.request.params.get('offset')).toBe('0');
+    req.flush({ total: 2, items: [prompt('aaaaaaaa1'), prompt('bbbbbbbb2')] } satisfies PromptPage);
+    await fixture.whenStable();
+    expect(el.querySelectorAll('app-prompt-card').length).toBe(2);
+    expect(el.textContent).toContain('prompt aaaaaaaa1');
+
+    fixture.componentInstance.sort.set('score');
+    fixture.componentInstance.agent.set('cursor');
+    TestBed.tick();
+    const next = http.expectOne((r) => r.url === 'http://api/api/prompts');
+    expect(next.request.params.get('sort')).toBe('score');
+    expect(next.request.params.get('agent')).toBe('cursor');
+    next.flush({ total: 0, items: [] });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('No prompts match these filters');
+  });
+
+  it('shows the expired-link message on 401', async () => {
+    const { fixture, el } = await setup();
+    http.expectOne((r) => r.url === 'http://api/api/prompts').flush({ error: 'bad token' }, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+    const alert = el.querySelector('[role="alert"]')!;
+    expect(alert.textContent?.replace(/\s+/g, ' ').trim()).toBe(EXPIRED_MESSAGE.replace(/`/g, ''));
+    expect(alert.querySelector('code')?.textContent).toBe('ngcoach dashboard');
+  });
+
+  it('deletes a prompt and reloads the page', async () => {
+    const { fixture, el } = await setup();
+    http.expectOne((r) => r.url === 'http://api/api/prompts').flush({ total: 1, items: [prompt('aaaaaaaa1')] });
+    await fixture.whenStable();
+
+    (el.querySelector('.prompt-actions button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    ([...el.querySelectorAll('.prompt-actions button')].find((b) => b.textContent?.includes('Yes')) as HTMLButtonElement).click();
+
+    const del = http.expectOne('http://api/api/prompts/aaaaaaaa1');
+    expect(del.request.method).toBe('DELETE');
+    del.flush({ deleted: 1 });
+    TestBed.tick();
+    http.expectOne((r) => r.url === 'http://api/api/prompts').flush({ total: 0, items: [] });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Prompt deleted.');
+  });
+});
