@@ -1,17 +1,33 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { agentHome, dbPath, ngcoachHome } from '../../src/config/paths.js';
+import { agentHome, isInitialized, ngcoachHome, repoDataDir, repoDbPath, statePath } from '../../src/config/paths.js';
+import { tempRepo } from '../helpers/repo.js';
 
-test('paths default to the home directory', () => {
+test('machine paths default to the home directory', () => {
   expect(ngcoachHome({})).toBe(join(homedir(), '.ngcoach'));
   expect(agentHome({})).toBe(homedir());
-  expect(dbPath({})).toBe(join(homedir(), '.ngcoach', 'ngcoach.db'));
+  expect(statePath({})).toBe(join(homedir(), '.ngcoach', 'state.db'));
 });
 
-test('paths honour env overrides', () => {
+test('machine paths honour env overrides', () => {
   const env = { NGCOACH_HOME: '/tmp/ngc', NGCOACH_AGENT_HOME: '/tmp/agents' };
   expect(ngcoachHome(env)).toBe('/tmp/ngc');
   expect(agentHome(env)).toBe('/tmp/agents');
-  expect(dbPath(env)).toBe(join('/tmp/ngc', 'ngcoach.db'));
+  expect(statePath(env)).toBe(join('/tmp/ngc', 'state.db'));
+});
+
+test('repo paths live under .ngcoach/data', () => {
+  expect(repoDataDir('/work/app')).toBe(join('/work/app', '.ngcoach', 'data'));
+  expect(repoDbPath('/work/app')).toBe(join('/work/app', '.ngcoach', 'data', 'ngcoach.db'));
+});
+
+test('a repo is initialized once its database exists', () => {
+  const repo = tempRepo();
+  expect(isInitialized(repo)).toBe(false);
+  mkdirSync(repoDataDir(repo), { recursive: true });
+  expect(isInitialized(repo)).toBe(false);
+  writeFileSync(repoDbPath(repo), '');
+  expect(isInitialized(repo)).toBe(true);
 });
