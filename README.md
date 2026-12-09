@@ -35,6 +35,33 @@ ngcoach doctor            # check this repo's setup and which agents were found
 
 `ngcoach scan --rebuild` re-imports everything, for example after upgrading ngcoach. Deleted prompts stay deleted.
 
+### Capture prompts automatically in Claude Code
+
+The `ngcoach` Claude Code plugin saves each prompt the moment you send it, instead of waiting for `ngcoach scan`. After Claude replies, it reads the session log to add your follow-up corrections. It only acts in repos where you ran `ngcoach init`, and it never blocks or changes a prompt.
+
+```bash
+# in Claude Code
+/plugin marketplace add santoshyadavdev/ng-center
+/plugin install ngcoach@ngcoach
+```
+
+The plugin calls the `ngcoach` CLI, so install that too: either globally, or as a devDependency of the repo (`pnpm add -D ngcoach`). The plugin looks in the repo's `node_modules` first, then on your PATH. If it can't find ngcoach, it does nothing.
+
+The first time a prompt is captured in a repo, you see a short notice saying what is stored and how to delete it. Problems are written to `.ngcoach/data/hook.log` instead of your terminal.
+
+To turn the plugin on for everyone who opens a repo, commit this to `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "ngcoach": { "source": { "source": "github", "repo": "santoshyadavdev/ng-center" } }
+  },
+  "enabledPlugins": { "ngcoach@ngcoach": true }
+}
+```
+
+Each teammate still runs `ngcoach init` and installs the CLI; nothing is captured for them until they do.
+
 ### Set up a repo
 
 `ngcoach init` creates `.ngcoach/data/` in the repo, holding its database, and adds `.ngcoach/data/` to `.gitignore`. Only repos where you ran `init` get prompts; `scan` drops prompts from other repos and from folders outside any git repo, and shows how many it dropped.
@@ -65,6 +92,10 @@ Inside the repo, sessions started in a subfolder such as `src/app` or an Nx `app
 3. Otherwise the git root.
 
 `--repo` resolves its argument the same way, so `ngcoach report --repo .` works from any subfolder.
+
+### Privacy mode
+
+`ngcoach privacy` shows what you would send to a team server for this repo, and `ngcoach privacy share` or `ngcoach privacy private` changes it. Private, the default, sends only summaries. Team servers are not available yet.
 
 ### Deleting prompts
 

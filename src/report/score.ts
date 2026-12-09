@@ -7,7 +7,7 @@ export interface Ranked {
 
 export function weaknessScore(e: StoredEvent): number {
   const warns = e.findings.filter((f) => f.severity === 'warn').length;
-  return e.followUps.length * 2 + warns + (e.outcome === 'accepted' ? 0 : 2);
+  return e.followUps.length * 2 + warns + (e.outcome === 'retried' || e.outcome === 'abandoned' ? 2 : 0);
 }
 
 export function rankEvents(events: StoredEvent[], limit = 10): Ranked[] {

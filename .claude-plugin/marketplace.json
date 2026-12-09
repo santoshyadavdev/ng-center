@@ -1,0 +1,11 @@
+{
+  "name": "ngcoach",
+  "owner": { "name": "Santosh Yadav" },
+  "plugins": [
+    {
+      "name": "ngcoach",
+      "source": "./plugin",
+      "description": "Captures your Claude Code prompts into the repo's ngcoach database (secrets redacted) so you can learn to prompt better."
+    }
+  ]
+}

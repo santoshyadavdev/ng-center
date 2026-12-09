@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { agentHome, isInitialized, repoDbPath, statePath } from '../config/paths.js';
 import type { AgentId } from '../core/index.js';
@@ -7,6 +7,8 @@ import { scan } from '../pipeline/scan.js';
 import { rankEvents, renderHtml, renderJson, renderText } from '../report/index.js';
 import { StateStore, Store } from '../store/index.js';
 import { cmdDelete } from './delete.js';
+import { cmdHook } from './hook.js';
+import { cmdPrivacy } from './privacy.js';
 import { cmdInit } from './init.js';
 import { openRepoStore, plural, targetRepo, UsageError, type Env, type Write } from './shared.js';
 
@@ -28,6 +30,8 @@ Commands:
   delete <id>...          Permanently delete prompts (ids from report; 6+ characters)
   delete --all [--yes]    Permanently delete every prompt in this repo
     --repo <path>         Delete from another repo
+  privacy [private|share] Show or set what you send to a team server (default private)
+  hook <user-prompt|stop> Used by the Claude Code plugin; reads the hook JSON on stdin
   doctor                  Check adapters and this repo's setup
   help                    Show this help
 `;
@@ -162,6 +166,7 @@ export function main(
   write: Write = (s) => void process.stdout.write(s),
   env: Env = process.env,
   cwd: string = process.cwd(),
+  readStdin: () => string = () => readFileSync(0, 'utf8'),
 ): number {
   const [command, ...rest] = argv;
   try {
@@ -174,6 +179,10 @@ export function main(
         return cmdReport(rest, write, cwd);
       case 'delete':
         return cmdDelete(rest, write, cwd);
+      case 'privacy':
+        return cmdPrivacy(rest, write, cwd);
+      case 'hook':
+        return cmdHook(rest, write, env, readStdin);
       case 'doctor':
         return cmdDoctor(write, env, cwd);
       case 'help':
