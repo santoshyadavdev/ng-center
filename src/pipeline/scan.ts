@@ -113,7 +113,9 @@ export function scan(opts: ScanOptions): ScanResult {
             continue;
           }
           const entries: SourceEntry[] = [];
+          const since = store.importSince();
           for (const raw of events) {
+            if (since !== null && raw.timestamp < since) continue; // written before `init --no-history`
             let event: PromptEvent;
             try {
               event = redactEvent(raw, { envValues: envFor(repo) });

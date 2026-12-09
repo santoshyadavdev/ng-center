@@ -27,9 +27,15 @@ export function cmdInit(args: string[], write: Write, env: Env, cwd: string): nu
   }
 
   const already = isInitialized(repo);
-  mkdirSync(repoDataDir(repo), { recursive: true });
-  new Store(repoDbPath(repo)).close();
+  // .gitignore first: if it cannot be written, the repo must not be set up, or prompts would land in a tracked folder.
   const ignored = ensureGitignore(repo);
+  mkdirSync(repoDataDir(repo), { recursive: true });
+  const store = new Store(repoDbPath(repo));
+  try {
+    store.setImportSince(values['no-history'] ? new Date().toISOString() : null);
+  } finally {
+    store.close();
+  }
 
   let history = '';
   if (!values['no-history']) {

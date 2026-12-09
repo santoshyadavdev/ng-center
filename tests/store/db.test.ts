@@ -150,3 +150,13 @@ test('countEvents counts in SQL with the same filters as listEvents', () => {
   expect(store.countEvents({ agent: 'cursor', since: '2026-10-01T00:00:00.000Z' })).toBe(1);
   expect(store.countEvents({ agent: 'copilot' })).toBe(0);
 });
+
+test('importSince round-trips and can be cleared', () => {
+  const store = new Store(':memory:');
+  expect(store.importSince()).toBeNull();
+  store.setImportSince('2026-12-10T00:00:00.000Z');
+  store.setImportSince('2026-12-11T00:00:00.000Z');
+  expect(store.importSince()).toBe('2026-12-11T00:00:00.000Z');
+  store.setImportSince(null);
+  expect(store.importSince()).toBeNull();
+});

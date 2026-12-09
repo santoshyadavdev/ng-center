@@ -1,10 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, expect, test } from 'vitest';
 import { main } from '../../src/cli/main.js';
 import { repoDbPath, statePath } from '../../src/config/paths.js';
-import { StateStore } from '../../src/store/index.js';
+import { StateStore, Store } from '../../src/store/index.js';
 import { tempRepo } from '../helpers/repo.js';
 
 let env: Record<string, string>;
@@ -87,4 +87,42 @@ test('init resets checkpoints for the repo unless --no-history', () => {
   run(repo, 'init');
   expect(checkpoint()).toBeNull();
   expect(text()).toContain('earlier prompts');
+});
+
+test('--no-history keeps prompts from before init out, even when an old log changes later', () => {
+  const repo = tempRepo();
+  const dir = join(env.NGCOACH_AGENT_HOME!, '.claude', 'projects', '-r');
+  mkdirSync(dir, { recursive: true });
+  const line = (sessionId: string, timestamp: string, content: string) =>
+    JSON.stringify({ type: 'user', sessionId, timestamp, cwd: repo, message: { role: 'user', content } });
+  const log = join(dir, 'log.jsonl');
+  writeFileSync(log, `${line('old', '2020-01-01T00:00:00.000Z', 'fix the old thing')}\n`);
+  run(repo, 'scan');
+  run(repo, 'init', '--no-history');
+  appendFileSync(log, `${line('new', new Date(Date.now() + 1000).toISOString(), 'fix the new thing')}\n`);
+  utimesSync(log, new Date(), new Date(Date.now() + 5000));
+  run(repo, 'scan');
+
+  const store = new Store(repoDbPath(repo));
+  expect(store.listEvents().map((e) => e.text)).toEqual(['fix the new thing']);
+  store.close();
+
+  out = [];
+  run(repo, 'init');
+  run(repo, 'scan');
+  const again = new Store(repoDbPath(repo));
+  expect(again.listEvents().map((e) => e.text).sort()).toEqual(['fix the new thing', 'fix the old thing']);
+  again.close();
+});
+
+test('a .gitignore that cannot be written leaves the repo not set up', () => {
+  const repo = tempRepo({ '.gitignore/': '' });
+  expect(run(repo, 'init')).toBe(1);
+  expect(existsSync(repoDbPath(repo))).toBe(false);
+});
+
+test('--repo pointing at a missing folder is a usage error', () => {
+  const repo = tempRepo();
+  expect(run(repo, 'init', '--repo', join(repo, 'nope'))).toBe(2);
+  expect(text()).toContain('No such folder');
 });

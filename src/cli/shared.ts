@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isInitialized, repoDbPath } from '../config/paths.js';
 import { repoRoot } from '../context/index.js';
@@ -13,6 +14,7 @@ export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' :
 /** The repo for `--repo <path>` (resolved against `cwd`) or for `cwd` itself; null outside a git repo. */
 export function targetRepo(repoArg: string | undefined, cwd: string): { path: string; repo: string | null } {
   const path = resolve(cwd, repoArg ?? '.');
+  if (!existsSync(path)) throw new UsageError(`No such folder: ${path}`);
   return { path, repo: repoRoot(path) };
 }
 

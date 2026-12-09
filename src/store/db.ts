@@ -39,6 +39,7 @@ const SCHEMA = `
   create index if not exists findings_event on findings(event_id);
   create index if not exists events_source on events(source);
   create table if not exists deleted (id text primary key, deleted_at text not null);
+  create table if not exists meta (key text primary key, value text not null);
 `;
 
 interface EventRow {
@@ -137,6 +138,17 @@ export class Store {
   deleteAll(now: Date = new Date()): number {
     const ids = (this.db.prepare('select id from events').all() as unknown as Array<{ id: string }>).map((r) => r.id);
     return this.deleteEvents(ids, now);
+  }
+
+  /** Prompts older than this ISO time are never stored (set by `ngcoach init --no-history`); null imports everything. */
+  importSince(): string | null {
+    const row = this.db.prepare("select value from meta where key = 'import_since'").get() as { value: string } | undefined;
+    return row ? row.value : null;
+  }
+
+  setImportSince(iso: string | null): void {
+    if (iso === null) this.db.prepare("delete from meta where key = 'import_since'").run();
+    else this.db.prepare("insert into meta (key, value) values ('import_since', ?) on conflict(key) do update set value = excluded.value").run(iso);
   }
 
   countDeleted(): number {
