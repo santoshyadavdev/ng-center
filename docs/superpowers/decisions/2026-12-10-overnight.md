@@ -46,7 +46,7 @@ reviewed and reversed. Newest at the bottom of each milestone.
   out today. Unpin after a day if you like. I did not loosen the release-age policy. The lockfile was
   re-resolved from scratch under that policy.
 - **No chart library**: charts are hand-written SVG, to keep the bundle small and avoid a dependency.
-- **The built dashboard ships inside the npm package** (`dist/dashboard`), copied by
+- **The built dashboard ships inside the npm package** (`dist/ui`), copied by
   `packages/ngcoach/scripts/copy-dashboard.mjs`. A root `pnpm build` builds the dashboard first, then the CLI.
 - **`ngcoach dashboard` security**: it binds to 127.0.0.1 only, on default port **4517**.
   - Requests whose Host header isn't `127.0.0.1:<port>` or `localhost:<port>` are refused, which blocks DNS

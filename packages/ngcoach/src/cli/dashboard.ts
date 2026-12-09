@@ -29,7 +29,7 @@ export function cmdDashboard(args: string[], write: Write, env: Env, cwd: string
   if (!opened) return 1;
   opened.store.close();
 
-  const staticDir = fileURLToPath(new URL('../dashboard', import.meta.url));
+  const staticDir = fileURLToPath(new URL('../ui', import.meta.url));
   const { server } = createDashboardServer({ repo: opened.repo, statePath: statePath(env), staticDir });
   server.on('error', (err: NodeJS.ErrnoException) => {
     write(err.code === 'EADDRINUSE' ? `Port ${port} is in use. Try ngcoach dashboard --port <another port>.\n` : `ngcoach: ${err.message}\n`);
