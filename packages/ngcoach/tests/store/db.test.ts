@@ -160,3 +160,20 @@ test('importSince round-trips and can be cleared', () => {
   store.setImportSince(null);
   expect(store.importSince()).toBeNull();
 });
+
+test('full-text search over prompts and follow-ups, kept in sync on update and delete', () => {
+  const store = new Store(':memory:');
+  store.saveEvent(ev('a', { text: 'fix the router guard' }), []);
+  store.saveEvent(ev('b', { text: 'explain forms', followUps: ['no, use the router instead'] }), []);
+  store.saveEvent(ev('c', { text: 'unrelated' }), []);
+  const ids = (q: string) => store.listEvents({ q }).map((e) => e.id).sort();
+  expect(ids('router')).toEqual(['a', 'b']);
+  expect(ids('rout')).toEqual(['a', 'b']);
+  expect(ids('fix rout')).toEqual(['a']);
+  expect(ids('"*(:')).toEqual(['a', 'b', 'c']);
+  store.saveEvent(ev('a', { text: 'now about pipes' }), []);
+  expect(ids('router')).toEqual(['b']);
+  store.deleteEvents(['b']);
+  expect(ids('router')).toEqual([]);
+  expect(store.countEvents({ q: 'pipes' })).toBe(1);
+});

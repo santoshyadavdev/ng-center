@@ -1,0 +1,119 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import type { Server } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { main } from '../../src/cli/main.js';
+import { repoDbPath } from '../../src/config/paths.js';
+import { createDashboardServer } from '../../src/dashboard/server.js';
+import { StateStore, Store } from '../../src/store/index.js';
+import { tempRepo } from '../helpers/repo.js';
+
+let repo: string;
+let server: Server;
+let base: string;
+let statePath: string;
+const TOKEN = 'test-token';
+const NOW = new Date('2026-12-10T12:00:00.000Z');
+
+const api = (path: string, init: RequestInit = {}) =>
+  fetch(`${base}${path}`, { ...init, headers: { 'x-ngcoach-token': TOKEN, ...(init.headers ?? {}) } });
+
+beforeEach(async () => {
+  const root = mkdtempSync(join(tmpdir(), 'ngc-dash-'));
+  statePath = join(root, 'state.db');
+  repo = tempRepo({ 'package.json': '{}' });
+  main(['init', '--no-history'], () => {}, { NGCOACH_HOME: root }, repo);
+  const store = new Store(repoDbPath(repo));
+  store.setImportSince(null);
+  const ev = (id: string, text: string, timestamp: string, findings: number) => {
+    store.saveEvent(
+      { id, agent: 'claude-code', sessionId: 's', timestamp, repo, text, followUps: [], outcome: 'accepted' },
+      Array.from({ length: findings }, (_, i) => ({ ruleId: i ? 'gen/no-target' : 'gen/vague-request', severity: 'warn' as const, message: 'm', evidence: 'e' })),
+    );
+  };
+  ev('aaaaaaaa11111111', 'fix the router guards', '2026-12-10T10:00:00.000Z', 1);
+  ev('bbbbbbbb22222222', 'explain the forms setup in detail please', '2026-12-09T10:00:00.000Z', 0);
+  ev('cccccccc33333333', 'fix the router again', '2026-12-08T10:00:00.000Z', 2);
+  store.close();
+  const state = new StateStore(statePath);
+  state.setReposForSource('/logs/a.jsonl', [repo, '/elsewhere/not-set-up']);
+  state.close();
+
+  const staticDir = mkdtempSync(join(tmpdir(), 'ngc-static-'));
+  writeFileSync(join(staticDir, 'index.html'), '<html>app</html>');
+  mkdirSync(join(staticDir, 'assets'));
+  writeFileSync(join(staticDir, 'assets', 'main.js'), 'console.log(1)');
+  ({ server } = createDashboardServer({ repo, statePath, staticDir, token: TOKEN, now: () => NOW }));
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const address = server.address();
+  base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
+});
+
+afterEach(() => new Promise<void>((r) => server.close(() => r())));
+
+test('config.json hands out the token; the API refuses requests without it', async () => {
+  expect(await (await fetch(`${base}/config.json`)).json()).toEqual({ mode: 'local', apiBase: '', token: TOKEN });
+  expect((await fetch(`${base}/api/overview`)).status).toBe(401);
+  expect((await fetch(`${base}/api/overview`, { headers: { 'x-ngcoach-token': 'wrong-token' } })).status).toBe(401);
+});
+
+test('a foreign Host header is refused (DNS rebinding)', async () => {
+  const { request } = await import('node:http');
+  const status = await new Promise<number>((resolve) => {
+    const req = request(`${base}/config.json`, { headers: { host: 'evil.example:80' } }, (res) => resolve(res.statusCode ?? 0));
+    req.end();
+  });
+  expect(status).toBe(403);
+});
+
+test('overview, prompts with search, sort, filters and paging', async () => {
+  expect(await (await api('/api/overview')).json()).toMatchObject({ repo, prompts: 3, toImprove: 2 });
+  const page = await (await api('/api/prompts?sort=score&limit=2')).json();
+  expect(page.total).toBe(3);
+  expect(page.items.map((p: { shortId: string }) => p.shortId)).toEqual(['cccccccc', 'aaaaaaaa']);
+  const found = await (await api('/api/prompts?q=rout')).json();
+  expect(found.items.map((p: { text: string }) => p.text)).toEqual(['fix the router guards', 'fix the router again']);
+  const recent = await (await api('/api/prompts?since=36h')).json();
+  expect(recent.total).toBe(2);
+  expect((await api('/api/prompts?agent=vim')).status).toBe(400);
+  expect((await api('/api/prompts?since=yesterday')).status).toBe(400);
+  expect((await api('/api/prompts?q=%22%3A*(')).status).toBe(200);
+});
+
+test('scores, mistakes, digest and repos', async () => {
+  const scores = await (await api('/api/scores?bucket=day&since=3d')).json();
+  expect(scores.points.at(-1)).toEqual({ start: '2026-12-10T00:00:00.000Z', prompts: 1, averageScore: 1 });
+  const m = await (await api('/api/mistakes')).json();
+  expect(m.items[0]).toMatchObject({ ruleId: 'gen/vague-request', count: 2 });
+  const d = await (await api('/api/digest')).json();
+  expect(d).toMatchObject({ prompts: 1, previous: { prompts: 1 }, trend: 'worse' });
+  const repos = await (await api('/api/repos')).json();
+  expect(repos.items).toEqual([
+    { repo: '/elsewhere/not-set-up', current: false, initialized: false, prompts: 0, averageScore: 0 },
+    { repo, current: true, initialized: true, prompts: 3, averageScore: 1 },
+  ]);
+});
+
+test('deleting one prompt by short id, then all', async () => {
+  expect(await (await api('/api/prompts/aaaaaaaa', { method: 'DELETE' })).json()).toEqual({ deleted: 1 });
+  expect((await api('/api/prompts/aaaaaaaa', { method: 'DELETE' })).status).toBe(404);
+  expect((await api('/api/prompts', { method: 'DELETE' })).status).toBe(400);
+  expect(await (await api('/api/prompts?all=1', { method: 'DELETE' })).json()).toEqual({ deleted: 2 });
+  expect(await (await api('/api/overview')).json()).toMatchObject({ prompts: 0, deleted: 3 });
+});
+
+test('static files with SPA fallback, and no path traversal', async () => {
+  expect(await (await fetch(`${base}/assets/main.js`)).text()).toBe('console.log(1)');
+  expect(await (await fetch(`${base}/history`)).text()).toBe('<html>app</html>');
+  const traversal = await fetch(`${base}/..%2f..%2fetc%2fpasswd`);
+  expect([403, 200]).toContain(traversal.status);
+  expect(await traversal.text()).not.toContain('root:');
+  expect((await fetch(`${base}/index.html`, { method: 'POST' })).status).toBe(405);
+});
+
+test('unknown API routes are 404 JSON', async () => {
+  const res = await api('/api/nope');
+  expect(res.status).toBe(404);
+  expect(await res.json()).toEqual({ error: 'Not found' });
+});

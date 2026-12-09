@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 // @ts-expect-error plain .mjs helper shipped with the plugin
-import { locateNgcoach } from '../../plugin/scripts/locate.mjs';
+import { locateNgcoach } from '../../../../plugin/scripts/locate.mjs';
 
-const pluginDir = fileURLToPath(new URL('../../plugin', import.meta.url));
+const pluginDir = fileURLToPath(new URL('../../../../plugin', import.meta.url));
 const run = join(pluginDir, 'scripts', 'run.mjs');
 
 test('manifest, hooks and marketplace files are valid and consistent', () => {
@@ -18,7 +18,7 @@ test('manifest, hooks and marketplace files are valid and consistent', () => {
   for (const entry of Object.values(hooks) as Array<Array<{ hooks: Array<{ command: string; timeout: number }> }>>) {
     expect(entry[0]!.hooks[0]!.command).toContain('${CLAUDE_PLUGIN_ROOT}/scripts/run.mjs');
   }
-  const market = JSON.parse(readFileSync(new URL('../../.claude-plugin/marketplace.json', import.meta.url), 'utf8'));
+  const market = JSON.parse(readFileSync(new URL('../../../../.claude-plugin/marketplace.json', import.meta.url), 'utf8'));
   expect(market.plugins).toEqual([expect.objectContaining({ name: 'ngcoach', source: './plugin' })]);
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
   expect(manifest.version).toBe(pkg.version);

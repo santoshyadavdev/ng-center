@@ -14,6 +14,8 @@ export interface SourceEntry {
 
 export interface EventFilter {
   agent?: AgentId;
+  /** Full-text search over prompt and follow-up text; the last word matches as a prefix. */
+  q?: string;
   since?: string;
 }
 
@@ -40,6 +42,17 @@ const SCHEMA = `
   create index if not exists events_source on events(source);
   create table if not exists deleted (id text primary key, deleted_at text not null);
   create table if not exists meta (key text primary key, value text not null);
+  create virtual table if not exists events_fts using fts5(text, follow_ups, content='events', content_rowid='rowid');
+  create trigger if not exists events_fts_insert after insert on events begin
+    insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
+  end;
+  create trigger if not exists events_fts_delete after delete on events begin
+    insert into events_fts(events_fts, rowid, text, follow_ups) values ('delete', old.rowid, old.text, old.follow_ups);
+  end;
+  create trigger if not exists events_fts_update after update on events begin
+    insert into events_fts(events_fts, rowid, text, follow_ups) values ('delete', old.rowid, old.text, old.follow_ups);
+    insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
+  end;
 `;
 
 interface EventRow {
@@ -53,11 +66,20 @@ interface EventRow {
   outcome: Outcome;
 }
 
+/** Turn free text into a safe FTS5 query: each word quoted, the last one as a prefix. Null for no words. */
+export function ftsQuery(q: string): string | null {
+  const words = q.match(/[\p{L}\p{N}_]+/gu);
+  if (!words) return null;
+  return words.map((w, i) => `"${w}"${i === words.length - 1 ? '*' : ''}`).join(' ');
+}
+
 function whereClause(filter: EventFilter): { where: string; args: string[] } {
   const where: string[] = [];
   const args: string[] = [];
   if (filter.agent) (where.push('agent = ?'), args.push(filter.agent));
   if (filter.since) (where.push('timestamp >= ?'), args.push(filter.since));
+  const match = filter.q === undefined ? null : ftsQuery(filter.q);
+  if (match !== null) (where.push('rowid in (select rowid from events_fts where events_fts match ?)'), args.push(match));
   return { where: where.length ? `where ${where.join(' and ')}` : '', args };
 }
 

@@ -6,10 +6,13 @@ import { ADAPTERS } from '../ingest/index.js';
 import { scan } from '../pipeline/scan.js';
 import { rankEvents, renderHtml, renderJson, renderText } from '../report/index.js';
 import { StateStore, Store } from '../store/index.js';
+import { cmdDashboard } from './dashboard.js';
 import { cmdDelete } from './delete.js';
+import { cmdDigest } from './digest.js';
 import { cmdHook } from './hook.js';
 import { cmdPrivacy } from './privacy.js';
 import { cmdInit } from './init.js';
+import { parseSince } from '../util/since.js';
 import { openRepoStore, plural, targetRepo, UsageError, type Env, type Write } from './shared.js';
 
 const USAGE = `Usage: ngcoach <command> [options]
@@ -30,6 +33,12 @@ Commands:
   delete <id>...          Permanently delete prompts (ids from report; 6+ characters)
   delete --all [--yes]    Permanently delete every prompt in this repo
     --repo <path>         Delete from another repo
+  dashboard [options]     Open this repo's dashboard in your browser (127.0.0.1 only)
+    --port <n>            Port (default 4517)
+    --no-open             Print the URL without opening a browser
+  digest [options]        Summary of the last 24 hours
+    --since <when>        Window, e.g. 24h, 7d or an ISO date
+    --json                Machine-readable output
   privacy [private|share] Show or set what you send to a team server (default private)
   hook <user-prompt|stop> Used by the Claude Code plugin; reads the hook JSON on stdin
   doctor                  Check adapters and this repo's setup
@@ -37,17 +46,13 @@ Commands:
 `;
 
 const AGENTS: AgentId[] = ['claude-code', 'copilot', 'cursor'];
-function parseSince(value: string | undefined, now: Date): string | undefined {
+function since(value: string | undefined, now: Date): string | undefined {
   if (value === undefined) return undefined;
-  const days = /^(\d+)d$/.exec(value);
-  if (days) {
-    const since = new Date(now.getTime() - Number(days[1]) * 86_400_000);
-    if (Number.isNaN(since.getTime())) throw new UsageError(`Invalid --since "${value}": too many days.`);
-    return since.toISOString();
+  try {
+    return parseSince(value, now);
+  } catch (err) {
+    throw new UsageError(`${(err as Error).message.replace('Invalid since', 'Invalid --since')}`);
   }
-  const date = new Date(value);
-  if (/^\d{4}-\d{2}-\d{2}/.test(value) && !Number.isNaN(date.getTime())) return date.toISOString();
-  throw new UsageError(`Invalid --since "${value}". Use an ISO date (2026-10-01) or days (7d).`);
 }
 
 function cmdScan(args: string[], write: Write, env: Env): number {
@@ -93,13 +98,13 @@ function cmdReport(args: string[], write: Write, cwd: string): number {
   if (values.json && values.html !== undefined) throw new UsageError('Use either --json or --html, not both.');
   const limit = values.limit === undefined ? 10 : Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1) throw new UsageError(`Invalid --limit "${values.limit}".`);
-  const since = parseSince(values.since, new Date());
+  const sinceIso = since(values.since, new Date());
 
   const opened = openRepoStore(values.repo, cwd, write);
   if (!opened) return 1;
   const { store } = opened;
   try {
-    const events = store.listEvents({ agent: values.agent as AgentId | undefined, since });
+    const events = store.listEvents({ agent: values.agent as AgentId | undefined, since: sinceIso });
     const ranked = rankEvents(events, limit);
     const filtered = events.length === 0 && store.countEvents() > 0;
     if (values.html) {
@@ -179,6 +184,10 @@ export function main(
         return cmdReport(rest, write, cwd);
       case 'delete':
         return cmdDelete(rest, write, cwd);
+      case 'dashboard':
+        return cmdDashboard(rest, write, env, cwd);
+      case 'digest':
+        return cmdDigest(rest, write, cwd);
       case 'privacy':
         return cmdPrivacy(rest, write, cwd);
       case 'hook':
