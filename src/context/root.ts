@@ -13,27 +13,28 @@ function isAngularRoot(dir: string): boolean {
 }
 
 /**
- * Resolve the project root for a working directory, so sessions started in `src/app` or Nx `apps/web`
- * are attributed to the workspace that owns them.
+ * Resolve the repo a working directory belongs to, for any tech stack.
  *
- * Walk up from `cwd`, never inspecting the home dir or the filesystem root:
- * 1. The first directory with a `package.json` that is also Angular (`angular.json`, or `@angular/core`
- *    in dependencies/devDependencies) wins, but only while we have not yet passed a directory that
- *    contains `.git` (the repo boundary; the `.git` directory itself is still considered).
- * 2. Otherwise the nearest directory with a `package.json` wins.
- * 3. Otherwise `cwd` is returned unchanged.
+ * 1. Find the git top-level: the first folder at or above `cwd` that contains `.git` (a folder, or a file
+ *    for worktrees and submodules). The home folder and the filesystem root are never inspected, so a
+ *    dotfiles repo in the home folder does not count. No git top-level → `null` (not captured).
+ * 2. Between `cwd` and the git top-level, the first folder whose `package.json` is an Angular project wins,
+ *    so sessions started in `src/app` or Nx `apps/web` belong to the workspace.
+ * 3. Otherwise the nearest folder with a `package.json` in that range wins.
+ * 4. Otherwise the git top-level.
  */
-export function projectRoot(cwd: string, home: string = homedir()): string {
+export function repoRoot(cwd: string, home: string = homedir()): string | null {
   const stop = resolve(home);
-  let nearest: string | null = null;
-  let insideRepo = true;
+  const chain: string[] = [];
+  let top: string | null = null;
   for (let dir = resolve(cwd); dir !== stop && dirname(dir) !== dir; dir = dirname(dir)) {
-    if (existsSync(join(dir, 'package.json'))) {
-      nearest ??= dir;
-      if (insideRepo && isAngularRoot(dir)) return dir;
+    chain.push(dir);
+    if (existsSync(join(dir, '.git'))) {
+      top = dir;
+      break;
     }
-    if (existsSync(join(dir, '.git'))) insideRepo = false;
-    if (!insideRepo && nearest) break;
   }
-  return nearest ?? cwd;
+  if (!top) return null;
+  const withPkg = chain.filter((dir) => existsSync(join(dir, 'package.json')));
+  return withPkg.find(isAngularRoot) ?? withPkg[0] ?? top;
 }
