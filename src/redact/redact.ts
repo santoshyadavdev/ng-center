@@ -2,7 +2,7 @@ import type { PromptEvent } from '../core/index.js';
 import { DETECTORS, REDACTED } from './patterns.js';
 
 export interface RedactOptions {
-  /** Literal secrets (e.g. from `envValues(repo)`), replaced wherever they appear. */
+  /** Literal secrets (e.g. from `envValues(repo)`), replaced where they appear as a whole token. */
   envValues?: string[];
 }
 
@@ -17,17 +17,19 @@ function redactLiterals(text: string, literals: string[]): RedactResult {
     .filter((v) => v.length >= 8 && !v.includes(REDACTED))
     .sort((a, b) => b.length - a.length);
   for (const value of sorted) {
-    const parts = text.split(value);
-    if (parts.length > 1) {
-      count += parts.length - 1;
-      text = parts.join(REDACTED);
-    }
+    // Only at token boundaries, so `development` does not touch `developmentMode`.
+    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`(?<![A-Za-z0-9_])${escaped}(?![A-Za-z0-9_])`, 'g');
+    text = text.replace(pattern, () => {
+      count++;
+      return REDACTED;
+    });
   }
   return { text, count };
 }
 
 /**
- * Replaces secrets with `[REDACTED]`. Known `.env` values run first (exact literals),
+ * Replaces secrets with `[REDACTED]`. Known `.env` values run first (exact literals at token boundaries),
  * then the detectors in order: specific token formats, then generic key/value, then high entropy.
  */
 export function redact(text: string, opts: RedactOptions = {}): RedactResult {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { PromptEvent } from '../../src/core/index.js';
-import { DETECTOR_NAMES, redact, redactEvent } from '../../src/redact/index.js';
+import { DETECTORS, DETECTOR_NAMES, redact, redactEvent } from '../../src/redact/index.js';
 
 // Fake secrets are assembled from pieces so secret scanners don't flag this file.
 const AWS = 'AKIA' + 'IOSFODNN7EXAMPLE';
@@ -29,12 +29,21 @@ describe('detectors', () => {
     ['google-api-key', `maps ${GOOGLE} x`, 'maps [REDACTED] x'],
     ['stripe-key', `charge with ${STRIPE}`, 'charge with [REDACTED]'],
     ['jwt', `jwt ${JWT} end`, 'jwt [REDACTED] end'],
+    ['basic-auth', 'Authorization: Basic dXNlcjpwYXNzd29yZA==', 'Authorization: Basic [REDACTED]'],
     ['bearer-token', 'curl -H "Authorization: Bearer abc.def-123/xyz==" api', 'curl -H "Authorization: Bearer [REDACTED]" api'],
     ['url-credentials', 'connect to postgres://app:pw@db:5432/main', 'connect to postgres://app:[REDACTED]@db:5432/main'],
+    ['url-credentials (empty user)', 'redis://:s3cretpassw0rd@localhost:6379', 'redis://:[REDACTED]@localhost:6379'],
     ['key-value', 'password=hunter2', 'password=[REDACTED]'],
     ['key-value (json)', '{"client_secret": "s3cr3t-value"}', '{"client_secret": "[REDACTED]"}'],
     ['key-value (yaml)', 'apiKey: abc123def', 'apiKey: [REDACTED]'],
     ['key-value (env)', 'GITHUB_TOKEN=whatever-value', 'GITHUB_TOKEN=[REDACTED]'],
+    ['key-value (= value with punctuation)', 'DB_PASSWORD=p4ss;w0rd!x', 'DB_PASSWORD=[REDACTED]'],
+    ['key-value (= value with comma)', 'password=abc,defghijk', 'password=[REDACTED]'],
+    ['key-value (quoted, short)', '"client_secret": "abc"', '"client_secret": "[REDACTED]"'],
+    ['key-value (yaml, underscore)', 'apiKey: sk_abc123def', 'apiKey: [REDACTED]'],
+    ['key-value (: long plain word)', 'token: abcdefghijklmnopqr', 'token: [REDACTED]'],
+    ['key-value (compound auth_token)', 'auth_token=xyz', 'auth_token=[REDACTED]'],
+    ['key-value (compound authToken)', 'authToken: abc-def', 'authToken: [REDACTED]'],
     ['high-entropy', `value ${HIGH_ENTROPY} end`, 'value [REDACTED] end'],
   ])('%s', (_name, input, expected) => {
     const out = redact(input);
@@ -55,6 +64,7 @@ describe('detectors', () => {
       'stripe-key',
       'jwt',
       'bearer-token',
+      'basic-auth',
       'url-credentials',
       'key-value',
       'high-entropy',
@@ -78,6 +88,16 @@ describe('negatives stay unchanged', () => {
     ['comparison', 'if (token === other) {}'],
     ['arrow function', 'tokens.map(token => token.id)'],
     ['plain prose', 'Refactor the auth service so that the token refresh works'],
+    ['prose after password:', 'Fix the password: reset flow is broken'],
+    ['Auth: heading', 'Auth: users cannot log in'],
+    ['OAuth: heading', 'OAuth: please add google login'],
+    ['await expression', 'const token = await fetchToken();'],
+    ['this assignment', 'this.auth = authService;'],
+    ['auth type annotation', 'auth: AuthService'],
+    ['this member value', 'token: this.token'],
+    ['typeof value', 'const secret = typeof x;'],
+    ['async value', 'token = async () => 1'],
+    ['function value', 'password = function () {}'],
   ])('%s', (_name, input) => {
     expect(redact(input)).toEqual({ text: input, count: 0 });
   });
@@ -113,8 +133,43 @@ describe('redact', () => {
     expect(redact('x aXb*c(d)e+f y', { envValues: ['a.b*c(d)e+f'] }).count).toBe(0);
   });
 
+  test('env values only match at token boundaries', () => {
+    const input = 'Start the development server at http://localhost:4200 and open the dashboard';
+    expect(redact(input, { envValues: ['development', 'localhost', 'dashboard'] })).toEqual({
+      text: 'Start the [REDACTED] server at http://[REDACTED]:4200 and open the [REDACTED]',
+      count: 3,
+    });
+    expect(redact('set developmentMode and mydevelopment and development_x', { envValues: ['development'] })).toEqual({
+      text: 'set developmentMode and mydevelopment and development_x',
+      count: 0,
+    });
+  });
+
   test('empty text', () => {
     expect(redact('')).toEqual({ text: '', count: 0 });
+  });
+});
+
+describe('pathological input', () => {
+  const SIZE = 200_000;
+  const fill = (unit: string): string => unit.repeat(Math.ceil(SIZE / unit.length)).slice(0, SIZE);
+  test.each([
+    ['a.'],
+    ['a-'],
+    ['eyJ-'],
+    ['a'],
+    ['1a'],
+    ['password='],
+    ['a://:'],
+    ['Bearer '],
+    ['Basic '],
+    ['-----BEGIN RSA PRIVATE KEY-----\n'],
+    ['password '],
+  ])('every detector handles 200 KB of %j quickly', (unit) => {
+    const input = fill(unit);
+    const start = performance.now();
+    for (const detector of DETECTORS) input.replace(detector.pattern, (m) => m);
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });
 
