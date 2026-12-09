@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
@@ -23,11 +23,20 @@ function isAngularRoot(dir: string): boolean {
  * 3. Otherwise the nearest folder with a `package.json` in that range wins.
  * 4. Otherwise the git top-level.
  */
+/** The physical path, following symlinks, so one repo always gets the same key; `resolve` if it doesn't exist. */
+function physical(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return resolve(path);
+  }
+}
+
 export function repoRoot(cwd: string, home: string = homedir()): string | null {
-  const stop = resolve(home);
+  const stop = physical(home);
   const chain: string[] = [];
   let top: string | null = null;
-  for (let dir = resolve(cwd); dir !== stop && dirname(dir) !== dir; dir = dirname(dir)) {
+  for (let dir = physical(cwd); dir !== stop && dirname(dir) !== dir; dir = dirname(dir)) {
     chain.push(dir);
     if (existsSync(join(dir, '.git'))) {
       top = dir;

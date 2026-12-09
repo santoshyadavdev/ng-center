@@ -1,3 +1,4 @@
+import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
@@ -63,4 +64,11 @@ test('the home folder is never a repo, even when it contains .git', () => {
 test('a repo inside the home folder still resolves', () => {
   const home = tempRepo({ 'code/app/.git/': '', 'code/app/src/': '' }, { git: false });
   expect(repoRoot(join(home, 'code/app/src'), home)).toBe(join(home, 'code/app'));
+});
+
+test('a symlinked path resolves to the same physical repo', () => {
+  const root = tempRepo({ 'src/': '' });
+  const link = `${root}-link`;
+  symlinkSync(root, link);
+  expect(repoRoot(join(link, 'src'), HOME)).toBe(root);
 });

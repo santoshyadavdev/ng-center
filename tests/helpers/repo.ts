@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -8,7 +8,8 @@ import { join } from 'node:path';
  * `fixture` copies a fixture folder in first.
  */
 export function tempRepo(files: Record<string, string> = {}, opts: { fixture?: string; git?: boolean } = {}): string {
-  const root = mkdtempSync(join(tmpdir(), 'ngc-repo-'));
+  // Physical path (macOS tmpdir is behind a symlink), matching what repoRoot returns.
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ngc-repo-')));
   if (opts.fixture) cpSync(opts.fixture, root, { recursive: true });
   if (opts.git !== false) mkdirSync(join(root, '.git'), { recursive: true });
   for (const [path, content] of Object.entries(files)) {
