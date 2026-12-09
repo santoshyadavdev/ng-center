@@ -232,12 +232,54 @@ In team mode, the team server serves the same app, reading from Postgres. Views 
 3. **Dashboard and digest**
 4. **Analysis:** `/ngcoach:review`, `review export` / `review save`, suggestions with approval
 5. **Team:** server, Postgres schema, GitHub sign-in, sync on idle / 30 minutes, private mode, remote deletion, team dashboard, team `AGENTS.md` pull requests
-6. **Self-hosting:** Docker images, `docker-compose.yml`, deployment guide
+6. **Self-hosting:** Docker images, `docker-compose.yml`, deployment guide, Cloudflare guide for the team dashboard (§12)
 7. **Publish:** npm, plugin marketplace, Docker images
 
 Each milestone ships with tests, following v1 §7. Redaction gets its own test suite of known secrets, which must all be removed.
 
 **To check against the Claude Code docs during milestone 2:** the exact hook input fields (`prompt`, `cwd`, `transcript_path`, `session_id`), how a hook shows a message to the user, the plugin and marketplace manifest formats, and how a committed `.claude/settings.json` enables a plugin for the whole team.
+
+## 12. Deployment
+
+What runs where. Nothing here is a hosted ngcoach service: developers install the CLI and plugin themselves, and teams host the server and team dashboard themselves.
+
+| Part | Runs on | Shipped as | Notes |
+|---|---|---|---|
+| CLI (`ngcoach`) | Each developer's machine | npm package `ngcoach` | Includes the built local dashboard |
+| Claude Code plugin | Each developer's Claude Code | Plugin marketplace entry `ngcoach` | Calls the installed CLI |
+| Local dashboard | Each developer's machine (`ngcoach dashboard`, `127.0.0.1` only) | Inside the npm package | Reads the repo's own database. Never deployed anywhere |
+| Team server | The team's infrastructure | Docker image `ngcoach-server` | Needs Postgres. Can't run on a static host |
+| Team dashboard | The team's infrastructure, or any static host | Docker image `ngcoach-dashboard`, or the static build files | Talks to the team server over HTTPS |
+| Postgres | The team's infrastructure or a managed provider | — | Any Postgres the server can reach |
+
+### 12.1 Team server and Postgres
+
+- `docker-compose.yml` runs the server, the dashboard and Postgres together. This is the simplest setup.
+- The server reads its settings from environment variables:
+  - `DATABASE_URL`
+  - GitHub OAuth app id and secret
+  - `NGCOACH_GITHUB_ORGS`
+  - `NGCOACH_STORE_UPLOADER`
+  - the public URL of the server
+  - `NGCOACH_ALLOWED_ORIGINS`: the dashboard origins the server accepts requests from
+- The server runs database migrations on start.
+- The deployment guide covers TLS (put the server behind a reverse proxy that handles HTTPS), backups of Postgres, and upgrading.
+
+### 12.2 Team dashboard on a static host (including Cloudflare)
+
+The team dashboard is a static Angular build, so it can be deployed to any static host. Cloudflare is the documented example. Three things make this work:
+
+1. **The server address is set at deploy time, not at build time.** The app loads a `config.json` next to `index.html` at startup, containing the team server's URL. One build then works for every team, and the Docker image writes the same file from an environment variable.
+2. **The server accepts the dashboard's origin.** The team adds the dashboard's address (for example its Cloudflare URL or custom domain) to `NGCOACH_ALLOWED_ORIGINS`. The server answers browser requests only from listed origins.
+3. **GitHub sign-in returns to the dashboard.** The team adds the dashboard's address to its GitHub OAuth app's allowed callback URLs.
+
+The dashboard holds no data and no secrets. Everything it shows comes from the team server after sign-in, so a public static host is fine.
+
+The Cloudflare guide (milestone 6) covers building the dashboard, adding `config.json`, deploying the files, setting a custom domain, and the two server/GitHub settings above. Cloudflare's current product names and steps are checked when the guide is written.
+
+### 12.3 Releases
+
+npm package, plugin marketplace entry and both Docker images share one version number and are released together. The server rejects uploads from a CLI version it does not support, with a message saying which version to install.
 
 ## 11. Open questions
 
