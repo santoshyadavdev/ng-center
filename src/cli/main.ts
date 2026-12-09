@@ -1,37 +1,38 @@
 import { writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { agentHome, dbPath, ngcoachHome } from '../config/paths.js';
-import { projectRoot } from '../context/index.js';
+import { agentHome, isInitialized, repoDbPath, statePath } from '../config/paths.js';
 import type { AgentId } from '../core/index.js';
 import { ADAPTERS } from '../ingest/index.js';
 import { scan } from '../pipeline/scan.js';
 import { rankEvents, renderHtml, renderJson, renderText } from '../report/index.js';
-import { Store } from '../store/index.js';
-
-type Env = Record<string, string | undefined>;
-type Write = (s: string) => void;
+import { StateStore, Store } from '../store/index.js';
+import { cmdDelete } from './delete.js';
+import { cmdInit } from './init.js';
+import { openRepoStore, plural, targetRepo, UsageError, type Env, type Write } from './shared.js';
 
 const USAGE = `Usage: ngcoach <command> [options]
 
 Commands:
+  init [options]          Set up ngcoach in this repo
+    --repo <path>         Set up another repo
+    --no-history          Don't import prompts from before setup
   scan [--rebuild]        Import prompts from Claude Code, Copilot CLI and Cursor
-  report [options]        Show the prompts most worth improving
-    --repo <path>         Only prompts from this repository
+                          into the repos where ngcoach is set up
+  report [options]        Show this repo's prompts most worth improving
+    --repo <path>         Report on another repo
     --agent <id>          claude-code | copilot | cursor
     --since <when>        ISO date or relative days, e.g. 7d
     --limit <n>           Number of prompts (default 10)
     --json                Machine-readable output
     --html <file>         Write a self-contained HTML report
-  doctor                  Check adapters and local state
+  delete <id>...          Permanently delete prompts (ids from report; 6+ characters)
+  delete --all [--yes]    Permanently delete every prompt in this repo
+    --repo <path>         Delete from another repo
+  doctor                  Check adapters and this repo's setup
   help                    Show this help
 `;
 
 const AGENTS: AgentId[] = ['claude-code', 'copilot', 'cursor'];
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-class UsageError extends Error {}
-
 function parseSince(value: string | undefined, now: Date): string | undefined {
   if (value === undefined) return undefined;
   const days = /^(\d+)d$/.exec(value);
@@ -47,20 +48,30 @@ function parseSince(value: string | undefined, now: Date): string | undefined {
 
 function cmdScan(args: string[], write: Write, env: Env): number {
   const { values } = parseArgs({ args, options: { rebuild: { type: 'boolean', default: false } } });
-  const store = new Store(dbPath(env));
+  const state = new StateStore(statePath(env));
+  const stores: Store[] = [];
+  const openRepo = (repo: string): Store | null => {
+    if (!isInitialized(repo)) return null;
+    const store = new Store(repoDbPath(repo));
+    stores.push(store);
+    return store;
+  };
   try {
-    const result = scan({ store, adapters: ADAPTERS, home: agentHome(env), rebuild: values.rebuild });
+    const result = scan({ state, openRepo, adapters: ADAPTERS, home: agentHome(env), rebuild: values.rebuild });
     for (const a of result.adapters) {
-      const line = `${a.adapter.padEnd(12)} ${plural(a.sources, 'source')}  ${plural(a.events, 'event')}  ${a.skipped} skipped`;
+      let line = `${a.adapter.padEnd(12)} ${plural(a.sources, 'source')}  ${plural(a.events, 'event')}  ${a.skipped} skipped`;
+      if (a.notInitialized) line += `  ${a.notInitialized} in repos without ngcoach init`;
+      if (a.outsideRepo) line += `  ${a.outsideRepo} outside a git repo`;
       write(`${line}${a.error ? `  error: ${a.error}` : ''}\n`);
     }
     return result.adapters.some((a) => a.error) ? 1 : 0;
   } finally {
-    store.close();
+    for (const store of stores) store.close();
+    state.close();
   }
 }
 
-function cmdReport(args: string[], write: Write, env: Env): number {
+function cmdReport(args: string[], write: Write, cwd: string): number {
   const { values } = parseArgs({
     args,
     options: {
@@ -79,12 +90,12 @@ function cmdReport(args: string[], write: Write, env: Env): number {
   const limit = values.limit === undefined ? 10 : Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1) throw new UsageError(`Invalid --limit "${values.limit}".`);
   const since = parseSince(values.since, new Date());
-  // Events are stored under their project root (see projectRoot), so resolve --repo the same way.
-  const repo = values.repo === undefined ? undefined : projectRoot(resolve(values.repo).replace(/(?<=.)[\\/]+$/, ''));
 
-  const store = new Store(dbPath(env));
+  const opened = openRepoStore(values.repo, cwd, write);
+  if (!opened) return 1;
+  const { store } = opened;
   try {
-    const events = store.listEvents({ repo, agent: values.agent as AgentId | undefined, since });
+    const events = store.listEvents({ agent: values.agent as AgentId | undefined, since });
     const ranked = rankEvents(events, limit);
     const filtered = events.length === 0 && store.countEvents() > 0;
     if (values.html) {
@@ -101,12 +112,29 @@ function cmdReport(args: string[], write: Write, env: Env): number {
   }
 }
 
-function cmdDoctor(write: Write, env: Env): number {
+function cmdDoctor(write: Write, env: Env, cwd: string): number {
   let healthy = true;
-  write(`state: ${ngcoachHome(env)}\nagent home: ${agentHome(env)}\n\n`);
-  const store = new Store(dbPath(env));
+  write(`state: ${statePath(env)}\nagent home: ${agentHome(env)}\n`);
+
+  const { path, repo } = targetRepo(undefined, cwd);
+  if (repo === null) {
+    write(`repo: ${path} is not inside a git repository\n\n`);
+  } else if (!isInitialized(repo)) {
+    write(`repo: ${repo} (not set up; run \`ngcoach init\`)\n\n`);
+  } else {
+    const store = new Store(repoDbPath(repo));
+    try {
+      write(
+        `repo: ${repo}\ndatabase: ${repoDbPath(repo)}  ${plural(store.countEvents(), 'stored prompt')}  ${plural(store.countDeleted(), 'deleted prompt')}\n\n`,
+      );
+    } finally {
+      store.close();
+    }
+  }
+
+  const state = new StateStore(statePath(env));
   try {
-    const stats = new Map(store.listAdapterStats().map((s) => [s.adapter, s]));
+    const stats = new Map(state.listAdapterStats().map((s) => [s.adapter, s]));
     for (const adapter of ADAPTERS) {
       let status: string;
       try {
@@ -115,31 +143,39 @@ function cmdDoctor(write: Write, env: Env): number {
         healthy = false;
         status = `error  ${err instanceof Error ? err.message : String(err)}`;
       }
-      const stored = store.countEvents({ agent: adapter.id });
       const last = stats.get(adapter.id);
-      const lastScan = last ? `last scan ${last.scannedAt}` : 'never scanned';
-      write(`${adapter.id.padEnd(12)} ${status}  ${plural(stored, 'stored event')}  ${lastScan}\n`);
+      const lastScan = last ? `last scan ${last.scannedAt}, ${plural(last.events, 'event')} imported` : 'never scanned';
+      write(`${adapter.id.padEnd(12)} ${status}  ${lastScan}\n`);
       if (last?.error) {
         healthy = false;
         write(`${''.padEnd(12)} last error: ${last.error}\n`);
       }
     }
   } finally {
-    store.close();
+    state.close();
   }
   return healthy ? 0 : 1;
 }
 
-export function main(argv: string[], write: Write = (s) => void process.stdout.write(s), env: Env = process.env): number {
+export function main(
+  argv: string[],
+  write: Write = (s) => void process.stdout.write(s),
+  env: Env = process.env,
+  cwd: string = process.cwd(),
+): number {
   const [command, ...rest] = argv;
   try {
     switch (command) {
+      case 'init':
+        return cmdInit(rest, write, env, cwd);
       case 'scan':
         return cmdScan(rest, write, env);
       case 'report':
-        return cmdReport(rest, write, env);
+        return cmdReport(rest, write, cwd);
+      case 'delete':
+        return cmdDelete(rest, write, cwd);
       case 'doctor':
-        return cmdDoctor(write, env);
+        return cmdDoctor(write, env, cwd);
       case 'help':
       case '--help':
       case '-h':

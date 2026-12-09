@@ -7,22 +7,12 @@ export interface StoredEvent extends PromptEvent {
   findings: Finding[];
 }
 
-export interface AdapterStats {
-  adapter: AgentId;
-  sources: number;
-  events: number;
-  skipped: number;
-  error: string | null;
-  scannedAt: string;
-}
-
 export interface SourceEntry {
   event: PromptEvent;
   findings: Finding[];
 }
 
 export interface EventFilter {
-  repo?: string;
   agent?: AgentId;
   since?: string;
 }
@@ -47,15 +37,9 @@ const SCHEMA = `
     evidence text not null
   );
   create index if not exists findings_event on findings(event_id);
-  create table if not exists checkpoints (source text primary key, adapter text not null, mtime_ms real not null);
-  create table if not exists adapter_stats (
-    adapter text primary key,
-    sources integer not null,
-    events integer not null,
-    skipped integer not null,
-    error text,
-    scanned_at text not null
-  );
+  create index if not exists events_source on events(source);
+  create table if not exists deleted (id text primary key, deleted_at text not null);
+  create table if not exists meta (key text primary key, value text not null);
 `;
 
 interface EventRow {
@@ -72,7 +56,6 @@ interface EventRow {
 function whereClause(filter: EventFilter): { where: string; args: string[] } {
   const where: string[] = [];
   const args: string[] = [];
-  if (filter.repo) (where.push('repo = ?'), args.push(filter.repo));
   if (filter.agent) (where.push('agent = ?'), args.push(filter.agent));
   if (filter.since) (where.push('timestamp >= ?'), args.push(filter.since));
   return { where: where.length ? `where ${where.join(' and ')}` : '', args };
@@ -84,11 +67,10 @@ export class Store {
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
-    this.db.exec('pragma foreign_keys = on; pragma busy_timeout = 5000;');
+    // WAL lets hooks, scans and the dashboard use the database at the same time. secure_delete overwrites
+    // deleted rows so deleted prompts do not stay readable in free pages.
+    this.db.exec('pragma journal_mode = wal; pragma secure_delete = on; pragma foreign_keys = on; pragma busy_timeout = 5000;');
     this.db.exec(SCHEMA);
-    const columns = this.db.prepare('pragma table_info(events)').all() as unknown as Array<{ name: string }>;
-    if (!columns.some((c) => c.name === 'source')) this.db.exec('alter table events add column source text;');
-    this.db.exec('create index if not exists events_source on events(source);');
   }
 
   saveEvent(e: PromptEvent, findings: Finding[], source: string | null = null): void {
@@ -131,53 +113,55 @@ export class Store {
     return row.n;
   }
 
-  getCheckpoint(source: string): number | null {
-    const row = this.db.prepare('select mtime_ms from checkpoints where source = ?').get(source) as
-      | { mtime_ms: number }
-      | undefined;
-    return row ? row.mtime_ms : null;
+  /** Ids of stored prompts that start with `prefix`. */
+  resolveId(prefix: string): string[] {
+    const rows = this.db
+      .prepare("select id from events where substr(id, 1, length(?)) = ? order by id")
+      .all(prefix, prefix) as unknown as Array<{ id: string }>;
+    return rows.map((r) => r.id);
   }
 
-  setCheckpoint(source: string, adapter: AgentId, mtimeMs: number): void {
-    this.db
-      .prepare(
-        `insert into checkpoints (source, adapter, mtime_ms) values (?, ?, ?)
-         on conflict(source) do update set adapter = excluded.adapter, mtime_ms = excluded.mtime_ms`,
-      )
-      .run(source, adapter, mtimeMs);
+  /** Delete prompts and remember their ids so no later scan imports them again. Returns how many were stored. */
+  deleteEvents(ids: string[], now: Date = new Date()): number {
+    let removed = 0;
+    this.tx(() => {
+      const del = this.db.prepare('delete from events where id = ?');
+      const mark = this.db.prepare('insert or ignore into deleted (id, deleted_at) values (?, ?)');
+      for (const id of ids) {
+        removed += Number(del.run(id).changes);
+        mark.run(id, now.toISOString());
+      }
+    });
+    return removed;
   }
 
-  setAdapterStats(s: AdapterStats): void {
-    this.db
-      .prepare(
-        `insert into adapter_stats (adapter, sources, events, skipped, error, scanned_at) values (?, ?, ?, ?, ?, ?)
-         on conflict(adapter) do update set sources = excluded.sources, events = excluded.events,
-           skipped = excluded.skipped, error = excluded.error, scanned_at = excluded.scanned_at`,
-      )
-      .run(s.adapter, s.sources, s.events, s.skipped, s.error, s.scannedAt);
+  deleteAll(now: Date = new Date()): number {
+    const ids = (this.db.prepare('select id from events').all() as unknown as Array<{ id: string }>).map((r) => r.id);
+    return this.deleteEvents(ids, now);
   }
 
-  listAdapterStats(): AdapterStats[] {
-    const rows = this.db.prepare('select * from adapter_stats order by adapter').all() as unknown as Array<{
-      adapter: AgentId;
-      sources: number;
-      events: number;
-      skipped: number;
-      error: string | null;
-      scanned_at: string;
-    }>;
-    return rows.map((r) => ({
-      adapter: r.adapter,
-      sources: r.sources,
-      events: r.events,
-      skipped: r.skipped,
-      error: r.error,
-      scannedAt: r.scanned_at,
-    }));
+  /** Prompts older than this ISO time are never stored (set by `ngcoach init --no-history`); null imports everything. */
+  importSince(): string | null {
+    const row = this.db.prepare("select value from meta where key = 'import_since'").get() as { value: string } | undefined;
+    return row ? row.value : null;
   }
 
+  setImportSince(iso: string | null): void {
+    if (iso === null) this.db.prepare("delete from meta where key = 'import_since'").run();
+    else this.db.prepare("insert into meta (key, value) values ('import_since', ?) on conflict(key) do update set value = excluded.value").run(iso);
+  }
+
+  countDeleted(): number {
+    return (this.db.prepare('select count(*) as n from deleted').get() as { n: number }).n;
+  }
+
+  isDeleted(id: string): boolean {
+    return this.db.prepare('select 1 from deleted where id = ?').get(id) !== undefined;
+  }
+
+  /** Remove all prompts so a rebuild can re-import them. Deleted ids are kept, so deleted prompts stay deleted. */
   clear(): void {
-    this.db.exec('delete from findings; delete from events; delete from checkpoints; delete from adapter_stats;');
+    this.db.exec('delete from findings; delete from events;');
   }
 
   close(): void {
@@ -185,6 +169,7 @@ export class Store {
   }
 
   private insertEvent(e: PromptEvent, findings: Finding[], source: string | null): void {
+    if (this.isDeleted(e.id)) return;
     this.db
       .prepare(
         `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source)

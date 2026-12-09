@@ -10,6 +10,9 @@ export interface RenderOptions {
 
 const FILTERED = 'No prompts matched the filters.';
 
+/** The first 8 characters of an id: enough for `ngcoach delete`, short enough to read. */
+export const shortId = (id: string) => id.slice(0, 8);
+
 export function renderText(ranked: Ranked[], opts: RenderOptions = {}): string {
   if (ranked.length === 0) {
     if (opts.filtered) return `${FILTERED}\n`;
@@ -17,7 +20,7 @@ export function renderText(ranked: Ranked[], opts: RenderOptions = {}): string {
   }
   const lines: string[] = [`Top ${ranked.length} prompts to improve`, ''];
   ranked.forEach(({ event: e, score }, i) => {
-    lines.push(`${i + 1}. [${e.agent}] ${e.timestamp.slice(0, 10)} ${e.repo ?? '(no repo)'}  score ${score}`);
+    lines.push(`${i + 1}. [${e.agent}] ${e.timestamp.slice(0, 10)} ${e.repo ?? '(no repo)'}  score ${score}  id ${shortId(e.id)}`);
     for (const line of e.text.split('\n').slice(0, 6)) lines.push(`   > ${line}`);
     if (e.followUps.length) lines.push(`   ${plural(e.followUps.length, 'follow-up correction')}, outcome: ${e.outcome}`);
     for (const f of e.findings) {
@@ -51,7 +54,7 @@ export function renderHtml(ranked: Ranked[], opts: RenderOptions = {}): string {
       const follow = e.followUps.length
         ? `<p class="meta">${esc(plural(e.followUps.length, 'follow-up correction'))}: ${e.followUps.map(esc).join(' · ')}</p>`
         : '';
-      return `<section><p class="meta">${esc(e.agent)} · ${esc(e.timestamp.slice(0, 10))} · ${esc(e.repo ?? '(no repo)')} · score ${score}</p><pre>${esc(e.text)}</pre>${follow}<ol>${findings}</ol></section>`;
+      return `<section><p class="meta">${esc(e.agent)} · ${esc(e.timestamp.slice(0, 10))} · ${esc(e.repo ?? '(no repo)')} · score ${score} · id ${esc(shortId(e.id))}</p><pre>${esc(e.text)}</pre>${follow}<ol>${findings}</ol></section>`;
     })
     .join('\n');
   const empty = opts.filtered ? `<p>${FILTERED}</p>` : '<p>No prompts to coach yet. Run <code>ngcoach scan</code>.</p>';

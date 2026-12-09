@@ -4,136 +4,173 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, expect, test } from 'vitest';
 import { main } from '../../src/cli/main.js';
+import { tempRepo } from '../helpers/repo.js';
 
 const ng20 = fileURLToPath(new URL('../fixtures/repos/ng20-standalone', import.meta.url));
 let env: Record<string, string>;
 let out: string[];
+let repo: string;
+let cwd: string;
 const write = (s: string) => void out.push(s);
-const run = (...argv: string[]) => main(argv, write, env);
+const run = (...argv: string[]) => main(argv, write, env, cwd);
+const text = () => out.join('');
+
+function claudeLog(name: string, sessionId: string, dir: string, prompt: string) {
+  const projectDir = join(env.NGCOACH_AGENT_HOME!, '.claude', 'projects', name);
+  mkdirSync(projectDir, { recursive: true });
+  const ts = new Date().toISOString();
+  const lines = [
+    { type: 'user', sessionId, timestamp: ts, cwd: dir, message: { role: 'user', content: prompt } },
+    { type: 'assistant', sessionId, timestamp: ts, cwd: dir, message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] } },
+  ];
+  writeFileSync(join(projectDir, `${sessionId}.jsonl`), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+}
 
 beforeEach(() => {
   const root = mkdtempSync(join(tmpdir(), 'ngc-cli-'));
   env = { NGCOACH_HOME: join(root, 'state'), NGCOACH_AGENT_HOME: join(root, 'home') };
   out = [];
-  const projectDir = join(env.NGCOACH_AGENT_HOME!, '.claude', 'projects', '-work-ng20');
-  mkdirSync(projectDir, { recursive: true });
-  const ts = new Date().toISOString();
-  const lines = [
-    { type: 'user', sessionId: 's1', timestamp: ts, cwd: ng20, message: { role: 'user', content: 'In Angular 20, wrap the list in *ngIf' } },
-    { type: 'assistant', sessionId: 's1', timestamp: ts, cwd: ng20, message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] } },
-  ];
-  writeFileSync(join(projectDir, 's1.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+  repo = tempRepo({}, { fixture: ng20 });
+  cwd = repo;
+  claudeLog('-work-ng20', 's1', repo, 'In Angular 20, wrap the list in *ngIf');
 });
 
-test('scan then report --json end to end', () => {
+test('init, scan, then report --json end to end', () => {
+  expect(run('init')).toBe(0);
+  out = [];
   expect(run('scan')).toBe(0);
-  expect(out.join('')).toMatch(/claude-code\s+1 sources?\s+1 events?/);
+  expect(text()).toMatch(/claude-code\s+1 sources?\s+1 events?/);
 
   out = [];
-  expect(run('report', '--json', '--since', '7d', '--repo', ng20)).toBe(0);
-  const report = JSON.parse(out.join(''));
+  expect(run('report', '--json', '--since', '7d')).toBe(0);
+  const report = JSON.parse(text());
   expect(report.prompts).toHaveLength(1);
+  expect(report.prompts[0].repo).toBe(repo);
   expect(report.prompts[0].findings.map((f: { ruleId: string }) => f.ruleId)).toEqual(['ng/control-flow']);
 });
 
-test('report text, html file and filters', () => {
+test('scan skips repos without init and reports the count', () => {
+  expect(run('scan')).toBe(0);
+  expect(text()).toMatch(/claude-code\s+1 source\s+0 events\s+0 skipped\s+1 in repos without ngcoach init/);
+});
+
+test('report text with short ids, html file and filters', () => {
+  run('init');
   run('scan');
   out = [];
   expect(run('report')).toBe(0);
-  expect(out.join('')).toContain('ng/control-flow');
+  expect(text()).toContain('ng/control-flow');
+  expect(text()).toMatch(/id [0-9a-f]{8}\n/);
 
   out = [];
   expect(run('report', '--agent', 'cursor')).toBe(0);
-  expect(out.join('')).toBe('No prompts matched the filters.\n');
+  expect(text()).toBe('No prompts matched the filters.\n');
 
   const file = join(env.NGCOACH_HOME!, 'report.html');
+  mkdirSync(env.NGCOACH_HOME!, { recursive: true });
   out = [];
   expect(run('report', '--html', file)).toBe(0);
   expect(readFileSync(file, 'utf8')).toContain('ng/control-flow');
-  expect(out.join('')).toContain(file);
+  expect(text()).toContain(file);
 });
 
-test('an empty database still hints at scan even with filters', () => {
+test('an empty repo database still hints at scan even with filters', () => {
+  run('init');
+  out = [];
   expect(run('report', '--agent', 'cursor')).toBe(0);
-  expect(out.join('')).toContain('ngcoach scan');
+  expect(text()).toContain('ngcoach scan');
+});
+
+test('report in a repo without init, or outside git, says what to do and exits 1', () => {
+  expect(run('report')).toBe(1);
+  expect(text()).toContain('Run `ngcoach init`');
+
+  out = [];
+  cwd = mkdtempSync(join(tmpdir(), 'ngc-nogit-'));
+  expect(run('report')).toBe(1);
+  expect(text()).toContain('not inside a git repository');
+});
+
+test('report --repo accepts relative paths, trailing slashes and subfolders', () => {
+  run('init');
+  claudeLog('-work-ng20-src-app', 's2', join(repo, 'src', 'app'), 'In Angular 20, loop with *ngFor');
+  run('scan');
+  cwd = mkdtempSync(join(tmpdir(), 'ngc-elsewhere-'));
+  const sub = join(repo, 'src', 'app');
+  for (const arg of [relative(cwd, repo), relative(cwd, sub), `${repo}/`, `${sub}/`]) {
+    out = [];
+    expect(run('report', '--json', '--repo', arg)).toBe(0);
+    expect(JSON.parse(text()).prompts.map((p: { repo: string }) => p.repo)).toEqual([repo, repo]);
+  }
 });
 
 test('rebuild re-reads everything', () => {
+  run('init');
   run('scan');
   out = [];
   run('scan');
-  expect(out.join('')).toMatch(/claude-code\s+1 source\s+0 events/);
+  expect(text()).toMatch(/claude-code\s+1 source\s+0 events/);
   out = [];
   run('scan', '--rebuild');
-  expect(out.join('')).toMatch(/claude-code\s+1 source\s+1 event\b/);
+  expect(text()).toMatch(/claude-code\s+1 source\s+1 event\b/);
 });
 
-test('doctor reports adapters and stored totals', () => {
+test('doctor reports the repo, adapters and the state path', () => {
+  run('init');
   run('scan');
   out = [];
   expect(run('doctor')).toBe(0);
-  const text = out.join('');
-  expect(text).toMatch(/claude-code\s+ok\s+1 source/);
-  expect(text).toMatch(/1 stored event/);
-  expect(text).toContain(env.NGCOACH_HOME!);
+  expect(text()).toMatch(/claude-code\s+ok\s+1 source/);
+  expect(text()).toContain(`repo: ${repo}`);
+  expect(text()).toMatch(/1 stored prompt\s+0 deleted prompts/);
+  expect(text()).toContain(env.NGCOACH_HOME!);
+
+  out = [];
+  cwd = mkdtempSync(join(tmpdir(), 'ngc-nogit-'));
+  expect(run('doctor')).toBe(0);
+  expect(text()).toContain('is not inside a git repository');
 });
 
 test('bad input exits with 2 and usage', () => {
+  run('init');
+  out = [];
   expect(run('nope')).toBe(2);
-  expect(out.join('')).toContain('Usage: ngcoach');
+  expect(text()).toContain('Usage: ngcoach');
   out = [];
   expect(run('report', '--since', 'yesterday')).toBe(2);
-  expect(out.join('')).toContain('--since');
+  expect(text()).toContain('--since');
   out = [];
   expect(run('report', '--since', '99999999999999d')).toBe(2);
-  expect(out.join('')).toContain('--since');
+  expect(text()).toContain('--since');
   out = [];
   expect(run('report', '--agent', 'vim')).toBe(2);
   out = [];
   expect(run('report', '--json', '--html', join(env.NGCOACH_HOME!, 'x.html'))).toBe(2);
-  expect(out.join('')).toMatch(/--json.*--html/);
+  expect(text()).toMatch(/--json.*--html/);
   out = [];
   expect(run('help')).toBe(0);
-  expect(out.join('')).toContain('Usage: ngcoach');
-});
-
-test('--repo accepts relative paths, trailing slashes and subdirectories of the project', () => {
-  const projectDir = join(env.NGCOACH_AGENT_HOME!, '.claude', 'projects', '-work-ng20-src-app');
-  mkdirSync(projectDir, { recursive: true });
-  const ts = new Date().toISOString();
-  const cwd = join(ng20, 'src', 'app');
-  const lines = [
-    { type: 'user', sessionId: 's2', timestamp: ts, cwd, message: { role: 'user', content: 'In Angular 20, loop with *ngFor' } },
-    { type: 'assistant', sessionId: 's2', timestamp: ts, cwd, message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] } },
-  ];
-  writeFileSync(join(projectDir, 's2.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
-  run('scan');
-
-  for (const repo of [relative(process.cwd(), ng20), relative(process.cwd(), cwd) || '.', `${ng20}/`, `${cwd}/`]) {
-    out = [];
-    expect(run('report', '--json', '--repo', repo)).toBe(0);
-    const report = JSON.parse(out.join(''));
-    expect(report.prompts.map((p: { repo: string }) => p.repo)).toEqual([ng20, ng20]);
-  }
+  expect(text()).toContain('Usage: ngcoach');
+  expect(text()).toContain('delete');
 });
 
 test('I/O errors print one ngcoach: line and exit 1', () => {
+  run('init');
   run('scan');
   out = [];
   expect(run('report', '--html', '/nonexistent/dir/x.html')).toBe(1);
-  const text = out.join('');
-  expect(text).toMatch(/^ngcoach: .*ENOENT.*\/nonexistent\/dir\/x\.html.*\n$/);
-  expect(text.trim().split('\n')).toHaveLength(1);
+  expect(text()).toMatch(/^ngcoach: .*ENOENT.*\/nonexistent\/dir\/x\.html.*\n$/);
+  expect(text().trim().split('\n')).toHaveLength(1);
 });
 
 const cannotLockFiles = process.platform === 'win32' || process.getuid?.() === 0;
 
 test.skipIf(cannotLockFiles)('scan prints the summary and exits 1 when an adapter reports an error', () => {
+  run('init');
+  out = [];
   const bad = join(env.NGCOACH_AGENT_HOME!, '.claude', 'projects', '-work-ng20', 'locked.jsonl');
   writeFileSync(bad, '');
   chmodSync(bad, 0o000);
   expect(run('scan')).toBe(1);
-  const text = out.join('');
-  expect(text).toMatch(/claude-code\s+2 sources\s+1 event\s+0 skipped\s+error: .*locked\.jsonl/);
-  expect(text).toMatch(/copilot\s+/);
+  expect(text()).toMatch(/claude-code\s+2 sources\s+1 event\s+0 skipped\s+error: .*locked\.jsonl/);
+  expect(text()).toMatch(/copilot\s+/);
 });

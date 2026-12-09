@@ -1,18 +1,24 @@
 import { existsSync, statSync } from 'node:fs';
-import { buildProfile, EMPTY_PROFILE, projectRoot } from '../context/index.js';
-import type { ProjectProfile } from '../core/index.js';
+import { buildProfile, EMPTY_PROFILE, repoRoot } from '../context/index.js';
+import type { ProjectProfile, PromptEvent } from '../core/index.js';
 import { buildEvents, type Adapter } from '../ingest/index.js';
+import { envValues as readEnvValues, redactEvent } from '../redact/index.js';
 import { runRules } from '../rules/index.js';
-import type { AdapterStats, Store } from '../store/index.js';
+import type { AdapterStats, SourceEntry, StateStore, Store } from '../store/index.js';
 
 export interface ScanOptions {
-  store: Store;
+  /** Machine-level bookkeeping: checkpoints, which repos each source fed, adapter status. */
+  state: StateStore;
+  /** A repo's store, or null when the repo has not run `ngcoach init`. Called once per repo per scan; the caller closes stores. */
+  openRepo: (repo: string) => Store | null;
   adapters: Adapter[];
   home: string;
   rebuild?: boolean;
+  /** Maps an event's working directory to its repo, or null outside a git repo. Default `repoRoot`. */
+  root?: (cwd: string) => string | null;
   profile?: (repo: string) => ProjectProfile;
-  /** Maps an event's working directory to the project root stored as its `repo`. */
-  root?: (cwd: string) => string;
+  /** Literal values from the repo's `.env*` files, redacted wherever they appear. */
+  envValues?: (repo: string) => string[];
   mtime?: (source: string) => number;
   now?: () => Date;
 }
@@ -30,51 +36,47 @@ export function sourceMtime(source: string): number {
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** Memoize a per-key lookup for one scan; a lookup that throws yields `fallback`. */
+function cached<T>(fn: (key: string) => T, fallback: (key: string) => T): (key: string) => T {
+  const cache = new Map<string, T>();
+  return (key) => {
+    if (!cache.has(key)) {
+      let value: T;
+      try {
+        value = fn(key);
+      } catch {
+        value = fallback(key);
+      }
+      cache.set(key, value);
+    }
+    return cache.get(key)!;
+  };
+}
+
 export function scan(opts: ScanOptions): ScanResult {
-  const { store, adapters, home } = opts;
-  const profileOf = opts.profile ?? buildProfile;
-  const rootOf = opts.root ?? ((cwd: string) => projectRoot(cwd));
+  const { state, adapters, home } = opts;
+  const rootFor = cached(opts.root ?? ((cwd) => repoRoot(cwd)), () => null);
+  const profileFor = cached(opts.profile ?? buildProfile, () => EMPTY_PROFILE);
+  const envFor = cached(opts.envValues ?? readEnvValues, () => []);
   const mtimeOf = opts.mtime ?? sourceMtime;
   const now = opts.now ?? (() => new Date());
 
-  if (opts.rebuild) store.clear();
-
-  const profiles = new Map<string, ProjectProfile>();
-  const profileFor = (repo: string | null): ProjectProfile => {
-    if (!repo) return EMPTY_PROFILE;
-    let p = profiles.get(repo);
-    if (!p) {
-      try {
-        p = profileOf(repo);
-      } catch {
-        p = EMPTY_PROFILE;
-      }
-      profiles.set(repo, p);
-    }
-    return p;
+  const stores = new Map<string, Store | null>();
+  const storeFor = (repo: string): Store | null => {
+    if (!stores.has(repo)) stores.set(repo, opts.openRepo(repo));
+    return stores.get(repo)!;
   };
 
-  const roots = new Map<string, string>();
-  const rootFor = (cwd: string | null): string | null => {
-    if (!cwd) return cwd;
-    let r = roots.get(cwd);
-    if (r === undefined) {
-      try {
-        r = rootOf(cwd);
-      } catch {
-        r = cwd;
-      }
-      roots.set(cwd, r);
-    }
-    return r;
-  };
+  if (opts.rebuild) {
+    state.clearCheckpoints();
+    for (const repo of state.allRepos()) storeFor(repo)?.clear();
+  }
 
   const results: AdapterStats[] = [];
   for (const adapter of adapters) {
     const errors: string[] = [];
     let sources: string[] = [];
-    let events = 0;
-    let skipped = 0;
+    const stats = { events: 0, skipped: 0, outsideRepo: 0, notInitialized: 0 };
 
     try {
       sources = adapter.discover(home);
@@ -85,36 +87,73 @@ export function scan(opts: ScanOptions): ScanResult {
     for (const source of sources) {
       try {
         const mtime = mtimeOf(source);
-        if (store.getCheckpoint(source) === mtime) continue;
+        if (state.getCheckpoint(source) === mtime) continue;
         const read = adapter.read(source);
-        const entries = buildEvents(read.turns).map((built) => {
-          const event = { ...built, repo: rootFor(built.repo) };
-          return { event, findings: runRules(event, profileFor(event.repo)) };
-        });
-        store.replaceSource(source, entries);
-        store.setCheckpoint(source, adapter.id, mtime);
-        events += entries.length;
-        skipped += read.skipped;
+        const counts = { events: 0, skipped: read.skipped, outsideRepo: 0, notInitialized: 0 };
+
+        const byRepo = new Map<string, PromptEvent[]>();
+        for (const built of buildEvents(read.turns)) {
+          const repo = built.repo === null ? null : rootFor(built.repo);
+          if (repo === null) {
+            counts.outsideRepo++;
+            continue;
+          }
+          const list = byRepo.get(repo) ?? [];
+          list.push({ ...built, repo });
+          byRepo.set(repo, list);
+        }
+
+        // Also revisit repos this source fed last time, so prompts that moved or vanished are cleared there.
+        const repos = new Set([...byRepo.keys(), ...state.reposForSource(source)]);
+        for (const repo of repos) {
+          const events = byRepo.get(repo) ?? [];
+          const store = storeFor(repo);
+          if (!store) {
+            counts.notInitialized += events.length;
+            continue;
+          }
+          const entries: SourceEntry[] = [];
+          const since = store.importSince();
+          for (const raw of events) {
+            if (since !== null && raw.timestamp < since) continue; // written before `init --no-history`
+            let event: PromptEvent;
+            try {
+              event = redactEvent(raw, { envValues: envFor(repo) });
+            } catch {
+              counts.skipped++; // fail closed: a prompt that cannot be redacted is not stored
+              continue;
+            }
+            entries.push({ event, findings: runRules(event, profileFor(repo)) });
+          }
+          store.replaceSource(source, entries);
+          counts.events += entries.length;
+        }
+
+        state.setReposForSource(source, [...byRepo.keys()]);
+        state.setCheckpoint(source, adapter.id, mtime);
+        stats.events += counts.events;
+        stats.skipped += counts.skipped;
+        stats.outsideRepo += counts.outsideRepo;
+        stats.notInitialized += counts.notInitialized;
       } catch (err) {
         errors.push(`${source}: ${message(err)}`);
       }
     }
 
-    const stats: AdapterStats = {
+    const result: AdapterStats = {
       adapter: adapter.id,
       sources: sources.length,
-      events,
-      skipped,
+      ...stats,
       error: errors.length ? errors.join('; ') : null,
       scannedAt: now().toISOString(),
     };
     try {
-      store.setAdapterStats(stats);
+      state.setAdapterStats(result);
     } catch (err) {
       const failure = `stats: ${message(err)}`;
-      stats.error = stats.error ? `${stats.error}; ${failure}` : failure;
+      result.error = result.error ? `${result.error}; ${failure}` : failure;
     }
-    results.push(stats);
+    results.push(result);
   }
   return { adapters: results };
 }

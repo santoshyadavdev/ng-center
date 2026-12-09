@@ -2,9 +2,9 @@
 
 An Angular-aware coach for the prompts you give AI coding agents.
 
-ngcoach reads your local history from **Claude Code**, **GitHub Copilot CLI** and **Cursor**. It finds prompts that led to corrections, retries or vague results. It checks each one against your project (Angular version, standalone, signals, zoneless, test runner) and tells you how to ask better.
+ngcoach reads your local history from **Claude Code**, **GitHub Copilot CLI** and **Cursor**. It finds prompts that led to corrections, retries or vague results, and tells you how to ask better. It works in any git repo. In Angular projects it also checks each prompt against your project (Angular version, standalone, signals, zoneless, test runner).
 
-Everything stays on your machine. ngcoach never sends prompts anywhere.
+Everything stays on your machine. ngcoach never sends prompts anywhere. Prompts are stored inside the repo they belong to, with secrets replaced by `[REDACTED]`.
 
 ## Requirements
 
@@ -23,49 +23,83 @@ Or skip the link and run `node dist/bin.js <command>` from the clone.
 ## Usage
 
 ```bash
+cd my-app
+ngcoach init              # set up this repo (once)
 ngcoach scan              # import new prompts (incremental)
-ngcoach report            # top 10 prompts worth improving
-ngcoach report --repo . --since 7d
+ngcoach report            # this repo's top 10 prompts worth improving
+ngcoach report --since 7d
 ngcoach report --html report.html
-ngcoach doctor            # check which agents were found
+ngcoach delete 3fa9c2e1   # permanently delete a prompt (id from report)
+ngcoach doctor            # check this repo's setup and which agents were found
 ```
 
-`ngcoach scan --rebuild` re-imports everything, for example after upgrading ngcoach.
+`ngcoach scan --rebuild` re-imports everything, for example after upgrading ngcoach. Deleted prompts stay deleted.
+
+### Set up a repo
+
+`ngcoach init` creates `.ngcoach/data/` in the repo, holding its database, and adds `.ngcoach/data/` to `.gitignore`. Only repos where you ran `init` get prompts; `scan` drops prompts from other repos and from folders outside any git repo, and shows how many it dropped.
+
+By default the next `scan` also imports prompts you wrote in that repo before running `init`. Use `ngcoach init --no-history` to start from now instead. `ngcoach init --repo <path>` sets up another repo.
 
 ### `report` options
 
 | Option | Meaning |
 |---|---|
-| `--repo <path>` | Only prompts from this project. Accepts `.`, relative paths and subdirectories (see below) |
+| `--repo <path>` | Report on another repo instead of the current one. Accepts relative paths and subfolders (see below) |
 | `--agent <id>` | Only prompts from `claude-code`, `copilot` or `cursor` |
 | `--since <when>` | Only prompts on or after an ISO date (`2026-10-01`) or within the last N days (`7d`) |
 | `--limit <n>` | How many prompts to show (default 10) |
 | `--json` | Print machine-readable JSON instead of text |
 | `--html <file>` | Write a self-contained HTML report to `<file>` |
 
-`--json` and `--html` cannot be combined. If your filters match nothing, `report` says "No prompts matched the filters."
+`--json` and `--html` cannot be combined. If your filters match nothing, `report` says "No prompts matched the filters." Each prompt shows a short id for `ngcoach delete`.
 
 ### How repos are resolved
 
-Each prompt is stored under the project root of the directory the agent ran in, not the raw working directory. So a session started in `src/app` or an Nx `apps/web` folder still counts for the workspace. ngcoach walks up from that directory, stopping before your home dir and the filesystem root:
+A prompt belongs to the git repo of the folder the agent ran in. ngcoach walks up from that folder to the first one containing `.git` (a folder, or a file for worktrees and submodules). The home folder is never a repo, so a dotfiles repo there doesn't count. No `.git` found means the prompt is not captured.
 
-1. The first folder with a `package.json` that is also an Angular project (`angular.json`, or `@angular/core` in its dependencies) wins, as long as the walk has not gone past a folder containing `.git`.
+Inside the repo, sessions started in a subfolder such as `src/app` or an Nx `apps/web` still count for the workspace:
+
+1. The first folder between the session's folder and the git root whose `package.json` is an Angular project (`angular.json`, or `@angular/core` in its dependencies) wins.
 2. Otherwise the nearest folder with a `package.json` wins.
-3. Otherwise the original directory is kept.
+3. Otherwise the git root.
 
-`--repo` resolves its argument the same way, so `ngcoach report --repo .` works from the project root or any subdirectory. Data scanned by an older ngcoach still uses raw directories; run `ngcoach scan --rebuild` once to re-attribute it.
+`--repo` resolves its argument the same way, so `ngcoach report --repo .` works from any subfolder.
+
+### Deleting prompts
+
+```bash
+ngcoach delete 3fa9c2e1 7b01d4aa   # one or more ids, or any unique start of 6+ characters
+ngcoach delete --all               # shows how many prompts would be deleted
+ngcoach delete --all --yes         # deletes them
+```
+
+Deleting is permanent. ngcoach remembers deleted ids, so neither `scan` nor `scan --rebuild` brings them back. The database overwrites deleted rows on disk.
 
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | `scan`: at least one adapter reported an error (the summary is still printed). `doctor`: a problem was found. Any command: an I/O error such as an unwritable `--html` path, shown as `ngcoach: <message>` |
-| `2` | Invalid usage, such as an unknown command or bad option |
+| `1` | `scan`: at least one adapter reported an error (the summary is still printed). `doctor`: a problem was found. `init`, `report`, `delete`: not inside a git repo, or ngcoach is not set up there. Any command: an I/O error such as an unwritable `--html` path, shown as `ngcoach: <message>` |
+| `2` | Invalid usage, such as an unknown command or bad option, or `delete` ids that match no prompt or several |
 
 ## What gets skipped
 
 Noise is dropped at import: empty turns, slash-command output, injected system notifications, interruptions and terminal escape sequences. Long pastes that start with an H1 title (`# Something`) and are over 1500 characters are treated as skill or prompt templates, not your own prompts, and are skipped.
+
+## What gets redacted
+
+Before anything is stored, ngcoach replaces secrets with `[REDACTED]` in prompts and follow-ups, so rule findings never contain them either. For key/value pairs and URLs only the secret part is replaced (`password=[REDACTED]`, `postgres://app:[REDACTED]@db`).
+
+- Private key blocks
+- AWS access key ids; GitHub, npm, Slack, Anthropic, OpenAI-style, Google API and Stripe keys; JWTs; `Bearer` and `Basic` auth tokens
+- Passwords in URLs (`scheme://user:password@host`, also with an empty user: `redis://:password@host`)
+- Values of secret-looking keys (`password`, `secret`, `token`, `api_key`, `client_secret`, `authToken`, …). Quoted values are always replaced. An unquoted value after `=` is replaced up to the next whitespace (`DB_PASSWORD=p4ss;w0rd!x`). An unquoted value after `:` is replaced only if it looks like a secret (has a digit or punctuation, is 16+ characters, or is high entropy), so prose like `password: reset flow is broken` is left alone. `auth` on its own is not a secret key (`Auth: users cannot log in`). Code such as `token = inject(Token)`, `token: string`, `token = await fetchToken()` or `token: this.token` is left alone
+- Values of 8+ characters from the repo's `.env` and `.env.*` files, when the key looks secret (the words above, or a name ending in `_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD`, `_PASS` or `_PWD`) or the value is high entropy. They are replaced only as whole tokens, so `NODE_ENV=development` never touches the word "development". `.env.example`, `.env.sample` and `.env.template` are skipped
+- Long random-looking strings (24+ characters mixing letters and digits, high entropy)
+
+Limits: hex-only secrets are not caught by the random-string check, a secret split across lines is not found, and a short all-letter secret after `:` (`password: hunter`) is not caught. If redaction fails for a prompt, the prompt is not stored.
 
 ## What it checks
 
@@ -84,17 +118,23 @@ Noise is dropped at import: empty turns, slash-command output, injected system n
 | `ng/test-runner` | You name a different test runner than the project uses |
 | `ng/version-unstated` | You use Angular terms without stating a version |
 
+The `ng/*` rules only run in Angular projects; the `gen/*` rules run in every repo.
+
 Prompts that ask to migrate away from a legacy API ("migrate", "convert", "replace", "remove", "refactor", "upgrade", "instead of") are not flagged by `ng/control-flow`, `ng/signal-io`, `ng/inject-fn`, `ng/zoneless` or `ng/test-runner`, since naming the old API is the point.
 
 ## Where data lives
 
-| Path | Override |
-|---|---|
-| `~/.ngcoach/ngcoach.db` | `NGCOACH_HOME` |
-| Agent logs under `~` | `NGCOACH_AGENT_HOME` |
+| Path | Holds | Override |
+|---|---|---|
+| `<repo>/.ngcoach/data/ngcoach.db` | That repo's prompts, findings and deleted ids. Git-ignored | — |
+| `~/.ngcoach/state.db` | Which agent log files were read and which repos they fed, and adapter status. No prompt text | `NGCOACH_HOME` |
+| Agent logs under `~` | Read only | `NGCOACH_AGENT_HOME` |
 
 ## Roadmap
 
-- LLM-powered prompt rewrites with a local model or your own API key
-- `agents.md` suggestions from recurring prompt patterns
-- Team sharing of anonymized summaries via git
+See `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`. Next:
+
+- A Claude Code plugin that captures prompts as you type them
+- `ngcoach dashboard`, a local Angular dashboard, and `ngcoach digest`
+- `/ngcoach:review` hints and approved `AGENTS.md` suggestions
+- A self-hosted team server
