@@ -8,7 +8,9 @@
     "ngcoach": "dist/bin.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22.13"
@@ -16,7 +18,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/copy-dashboard.mjs",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "prepack": "node scripts/copy-docs.mjs"
   },
   "dependencies": {
     "semver": "^7",
@@ -36,10 +39,27 @@
   "exports": {
     ".": "./dist/bin.js",
     "./team": {
-      "types": "./src/team/index.ts",
       "source": "./src/team/index.ts",
       "default": "./dist/team/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "keywords": [
+    "angular",
+    "prompts",
+    "claude-code",
+    "ai",
+    "coding-agents",
+    "copilot",
+    "cursor",
+    "prompt-engineering"
+  ],
+  "homepage": "https://github.com/santoshyadavdev/ng-center#readme",
+  "bugs": {
+    "url": "https://github.com/santoshyadavdev/ng-center/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

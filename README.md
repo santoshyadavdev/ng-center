@@ -12,7 +12,7 @@ Node.js 22.13 or newer (uses the built-in `node:sqlite`).
 
 ## Install
 
-ngcoach is not published to npm yet. Build it from a clone:
+ngcoach is not published to npm yet (see [docs/releasing.md](docs/releasing.md)). Build it from a clone:
 
 ```bash
 pnpm install && pnpm build                 # builds the dashboard, then the CLI
@@ -247,4 +247,4 @@ cp .env.example .env && docker compose up -d --build   # server, dashboard and P
 
 See `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`. Next:
 
-- Publishing to npm, the plugin marketplace and a container registry
+- The first published release: npm, the plugin marketplace and GHCR images ([docs/releasing.md](docs/releasing.md))

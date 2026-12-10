@@ -203,3 +203,25 @@ reviewed and reversed. Newest at the bottom of each milestone.
 - **Not verified on this machine**: there is no Docker or nginx here. I checked the image build steps by
   running them in clean folders with only the files each Dockerfile copies, and both produced a working build.
   The real image builds run in CI.
+
+## Milestone 7: release prep (nothing published)
+
+- **Nothing was published**: no npm publish, no image push, no marketplace change, no tag. Publishing needs your
+  go-ahead and your npm account.
+- **Version stays 0.2.0.** `scripts/set-version.mjs <version>` sets it in every shipped file (root, ngcoach,
+  server, dashboard, plugin.json). A test fails if they differ or if CHANGELOG.md has no section for it. Choosing
+  the first public version number is yours.
+- **Added a LICENSE file (MIT, "Copyright (c) 2026 Santosh Yadav")**. Every package.json and plugin.json already
+  said MIT, but the repo had no license text. Change the holder if it should be someone else.
+- **The npm package** now includes README.md and LICENSE, copied in `prepack`, plus keywords, homepage, bugs,
+  `publishConfig.access: public` and provenance.
+  - The `ngcoach/team` export no longer points types at `src/`, which isn't published. The server still gets the
+    types through the `source` condition.
+  - Checked by packing the tarball, installing it in a fresh project, and running `init` and `dashboard` from
+    it. The dashboard UI was served from the package.
+- **Release workflow** (`.github/workflows/release.yml`) runs only on a `v*.*.*` tag.
+  - It checks the tag against every version and the changelog, then tests and builds.
+  - It then publishes to npm (needs an `NPM_TOKEN` secret) and pushes both images to GHCR.
+  - The publishing jobs use a `release` environment. `docs/releasing.md` says to add yourself as a required
+    reviewer, so even a pushed tag publishes nothing without your approval.
+- **The plugin marketplace is this repo**, so the plugin "release" is the plugin.json version on master.
