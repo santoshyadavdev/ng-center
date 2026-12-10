@@ -225,3 +225,21 @@ reviewed and reversed. Newest at the bottom of each milestone.
   - The publishing jobs use a `release` environment. `docs/releasing.md` says to add yourself as a required
     reviewer, so even a pushed tag publishes nothing without your approval.
 - **The plugin marketplace is this repo**, so the plugin "release" is the plugin.json version on master.
+
+## Review fixes (CodeRabbit on PR #3)
+
+CodeRabbit found six real problems in milestone 2. I fixed them on `feat/v2-m2-plugin-capture` and merged up through
+every stacked branch (merge commits, no force pushes):
+- **Windows `.cmd` shim paths are quoted** for the shell, so installs under paths with spaces still capture.
+- **A prompt deleted while pending no longer comes back.** When the Stop hook gives it its final id, the store
+  remembers the deleted pending prompt by source and text, and drops the complete version once. That id is then
+  deleted for good, including for `scan --rebuild`.
+- **`local.json` is written atomically** (temp file and rename). Every change re-reads the file first
+  (`updateLocalSettings`), so the hook, `ngcoach privacy` and sync don't overwrite each other's fields.
+- **The first-capture notice now reflects both the privacy mode and whether team mode is on.**
+- **Stop now logs unreadable transcripts** to `hook.log`.
+- **The README explains how to install the CLI before it is on npm.**
+
+The fix commit on M2 also picked up the Angular build cache by mistake, because that older branch didn't ignore
+`.angular`. The next commit removes it and ignores `.angular`. It is still in that branch's history; squash-merging
+PR #3 keeps it out of master.
