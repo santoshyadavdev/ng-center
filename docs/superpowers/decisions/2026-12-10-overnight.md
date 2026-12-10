@@ -249,3 +249,5 @@ PR #3 keeps it out of master.
 - **Version 0.3.0** for the first public release (set everywhere with `scripts/set-version.mjs`).
 - **Keep team AGENTS.md pull requests, and the `read:org repo` OAuth scopes they need.** `repo` is also what lets
   the server check access to private repos.
+- **npm package name `ngcoach`, license MIT** (LICENSE: "Copyright (c) 2026 Santosh Yadav"). `npm view ngcoach`
+  returned 404 on 2026-12-10, so the name was free then. Nothing has been published.
