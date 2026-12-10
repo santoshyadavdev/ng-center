@@ -1,0 +1,54 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export const AGENTS_FILE = 'AGENTS.md';
+export const SECTION = '## Learned from ngcoach';
+
+export const agentsPath = (repo: string) => join(repo, AGENTS_FILE);
+
+/** Compare lines without list markers, case or surrounding space. */
+export const normalizeLine = (line: string) =>
+  line
+    .replace(/^\s*[-*+]\s+/, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
+export function readAgentsLines(repo: string): string[] {
+  const file = agentsPath(repo);
+  return existsSync(file) ? readFileSync(file, 'utf8').split(/\r?\n/) : [];
+}
+
+/** True if AGENTS.md already contains this line (ignoring list markers and case). */
+export function agentsHasLine(repo: string, line: string): boolean {
+  const want = normalizeLine(line);
+  return readAgentsLines(repo).some((l) => normalizeLine(l) === want);
+}
+
+/**
+ * Append `line` as a list item under "## Learned from ngcoach" in AGENTS.md, creating the file or the section.
+ * Returns false (and changes nothing) if the line is already there.
+ */
+export function appendAgentsLine(repo: string, line: string): boolean {
+  if (agentsHasLine(repo, line)) return false;
+  const file = agentsPath(repo);
+  const item = `- ${line.replace(/^\s*[-*+]\s+/, '').trim()}`;
+  if (!existsSync(file)) {
+    writeFileSync(file, `# AGENTS.md\n\n${SECTION}\n\n${item}\n`);
+    return true;
+  }
+  const lines = readFileSync(file, 'utf8').replace(/\s+$/, '').split(/\r?\n/);
+  const start = lines.findIndex((l) => l.trim() === SECTION);
+  if (start === -1) {
+    lines.push('', SECTION, '', item);
+  } else {
+    // Insert after the last list item of the section (before the next heading).
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i++) if (/^#{1,6}\s/.test(lines[i]!)) (end = i), (i = lines.length);
+    let at = end;
+    while (at > start + 1 && lines[at - 1]!.trim() === '') at--;
+    lines.splice(at, 0, item);
+  }
+  writeFileSync(file, `${lines.join('\n')}\n`);
+  return true;
+}

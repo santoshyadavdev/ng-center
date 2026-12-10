@@ -1,7 +1,7 @@
 import { HttpClient, HttpResourceRequest } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { DeleteResult } from '../api.types';
+import { DecideResult, DeleteResult } from '../api.types';
 import { ConfigService } from './config.service';
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
@@ -39,6 +39,13 @@ export class ApiService {
 
   deletePrompt(id: string): Observable<DeleteResult> {
     return this.http.delete<DeleteResult>(this.url(`prompts/${encodeURIComponent(id)}`), {
+      headers: this.headers(),
+    });
+  }
+
+  /** Approve writes the line to the repo's AGENTS.md. 409 if already decided, 404 if unknown. */
+  decideSuggestion(id: number, decision: 'approve' | 'reject'): Observable<DecideResult> {
+    return this.http.post<DecideResult>(this.url(`suggestions/${encodeURIComponent(String(id))}/${decision}`), null, {
       headers: this.headers(),
     });
   }

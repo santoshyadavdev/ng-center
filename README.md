@@ -85,6 +85,27 @@ The dashboard has these views:
 
 It listens on 127.0.0.1 only, and each run uses a new access token, so other websites and other computers can't read your prompts. Stop it with Ctrl+C.
 
+### Hints and AGENTS.md suggestions
+
+In Claude Code, run **`/ngcoach:review`**. Your current Claude session reads your recent redacted prompts with `ngcoach review export` and looks for patterns, then stores:
+- a short summary
+- hints for you
+- lines for `AGENTS.md` that would stop the agent needing the same corrections again
+
+These go through `ngcoach review save`. Nothing is sent anywhere else.
+
+```bash
+ngcoach digest            # shows the latest hints and how many suggestions are waiting
+ngcoach suggest           # go through suggestions: y adds the line to AGENTS.md, n rejects it
+ngcoach suggest list      # or approve/reject by number: ngcoach suggest approve 3
+```
+
+ngcoach also suggests a line itself when an Angular rule fires in 3 or more prompts within 30 days, for example "use `@if`/`@for`".
+- Approved lines go under a `## Learned from ngcoach` heading in `AGENTS.md`. ngcoach never edits `CLAUDE.md`.
+- A line that is already in the file is never added twice.
+- You can also approve and reject suggestions on the dashboard's **Suggestions** page.
+- Review and commit `AGENTS.md` yourself.
+
 ### Set up a repo
 
 `ngcoach init` creates `.ngcoach/data/` in the repo, holding its database, and adds `.ngcoach/data/` to `.gitignore`. Only repos where you ran `init` get prompts; `scan` drops prompts from other repos and from folders outside any git repo, and shows how many it dropped.
@@ -180,7 +201,7 @@ Prompts that ask to migrate away from a legacy API ("migrate", "convert", "repla
 
 | Path | Holds | Override |
 |---|---|---|
-| `<repo>/.ngcoach/data/ngcoach.db` | That repo's prompts, findings and deleted ids. Git-ignored | — |
+| `<repo>/.ngcoach/data/ngcoach.db` | That repo's prompts, findings, deleted ids, reviews, hints and suggestions. Git-ignored | — |
 | `~/.ngcoach/state.db` | Which agent log files were read and which repos they fed, and adapter status. No prompt text | `NGCOACH_HOME` |
 | Agent logs under `~` | Read only | `NGCOACH_AGENT_HOME` |
 
@@ -188,7 +209,5 @@ Prompts that ask to migrate away from a legacy API ("migrate", "convert", "repla
 
 See `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`. Next:
 
-- A Claude Code plugin that captures prompts as you type them
-- `ngcoach dashboard`, a local Angular dashboard, and `ngcoach digest`
-- `/ngcoach:review` hints and approved `AGENTS.md` suggestions
-- A self-hosted team server
+- A self-hosted team server (Node and Postgres) with GitHub sign-in, sync and team `AGENTS.md` pull requests
+- Docker images and deployment guides

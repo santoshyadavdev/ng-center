@@ -60,3 +60,13 @@ test.skipIf(process.platform === 'win32')('run.mjs passes stdin to ngcoach and p
   const bad = spawnSync(process.execPath, [run, 'user-prompt'], { input: 'nope', encoding: 'utf8', env: { PATH } });
   expect([bad.status, bad.stdout]).toEqual([0, '']);
 });
+
+test('/ngcoach:review command has frontmatter, only allows ngcoach review commands, and saves through stdin', () => {
+  const md = readFileSync(join(pluginDir, 'commands', 'review.md'), 'utf8');
+  const front = /^---\n([\s\S]*?)\n---\n/.exec(md)?.[1] ?? '';
+  expect(front).toMatch(/^description: .+/m);
+  const allowed = /^allowed-tools: (.+)$/m.exec(front)?.[1] ?? '';
+  for (const tool of allowed.split(/,\s*/)) expect(tool).toMatch(/^Bash\((npx )?ngcoach review (export|save):\*\)$/);
+  expect(md).toContain("ngcoach review save <<'NGCOACH_REVIEW'");
+  expect(md).toContain('Do not edit AGENTS.md yourself');
+});

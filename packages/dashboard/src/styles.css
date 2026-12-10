@@ -275,3 +275,10 @@ details table { margin-top: 0.5rem; }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .segmented button, .sidebar a { transition: background-color 120ms ease; }
 }
+
+/* Suggestions */
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+.suggestion-line { margin: 0 0 0.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.suggestion-line code { display: block; padding: 0.5rem 0.75rem; }
+.decided li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }

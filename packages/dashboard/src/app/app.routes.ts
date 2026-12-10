@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path: 'repos', title: t('Repos'), loadComponent: () => import('./views/repos').then((m) => m.ReposView) },
   { path: 'search', title: t('Search'), loadComponent: () => import('./views/search').then((m) => m.SearchView) },
   { path: 'digest', title: t('Digest'), loadComponent: () => import('./views/digest').then((m) => m.DigestView) },
+  { path: 'suggestions', title: t('Suggestions'), loadComponent: () => import('./views/suggestions').then((m) => m.SuggestionsView) },
   { path: '**', redirectTo: '' },
 ];
 
@@ -21,4 +22,5 @@ export const NAV = [
   { path: '/repos', label: 'Repos', exact: false },
   { path: '/search', label: 'Search', exact: false },
   { path: '/digest', label: 'Digest', exact: false },
+  { path: '/suggestions', label: 'Suggestions', exact: false },
 ];

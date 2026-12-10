@@ -7,7 +7,11 @@ import type { AgentId } from '../core/index.js';
 import { weaknessScore } from '../report/score.js';
 import { StateStore, Store } from '../store/index.js';
 import { parseSince } from '../util/since.js';
-import type { DashboardConfig, PromptPage, Repos } from './api.js';
+import { buildProfile, EMPTY_PROFILE } from '../context/index.js';
+import { approve } from '../suggest/approve.js';
+import { digestExtras } from '../suggest/extras.js';
+import { refreshRuleSuggestions } from '../suggest/rules.js';
+import type { DashboardConfig, DecideResult, LatestReview, PromptPage, Repos, Suggestions } from './api.js';
 import { digest, mistakes, overview, scoreSeries, toApiPrompt, type DigestExtras } from './data.js';
 
 export interface DashboardOptions {
@@ -140,7 +144,41 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
       const from = new Date(since(q.get('since'), '24h')!);
       const span = now().getTime() - from.getTime();
       const prevFrom = new Date(from.getTime() - span).toISOString();
-      return withStore((s) => digest(s.listEvents({ since: prevFrom }), from, now(), opts.digestExtras?.(s)));
+      return withStore((s) => digest(s.listEvents({ since: prevFrom }), from, now(), (opts.digestExtras ?? digestExtras)(s)));
+    }
+    if (req.method === 'GET' && path === '/suggestions') {
+      return withStore((s): Suggestions => {
+        let profile = EMPTY_PROFILE;
+        try {
+          profile = buildProfile(opts.repo);
+        } catch {
+          // Generic project: only review-based suggestions.
+        }
+        refreshRuleSuggestions(s, opts.repo, profile, now());
+        const order = { pending: 0, approved: 1, rejected: 2 };
+        return { items: s.listSuggestions().sort((a, b) => order[a.status] - order[b.status] || b.id - a.id) };
+      });
+    }
+    const decide = /^\/suggestions\/(\d+)\/(approve|reject)$/.exec(path);
+    if (req.method === 'POST' && decide) {
+      return withStore((s): DecideResult => {
+        const id = Number(decide[1]);
+        const found = s.getSuggestion(id);
+        if (!found) throw new HttpError(404, 'No such suggestion');
+        if (found.status !== 'pending') throw new HttpError(409, `Already ${found.status}`);
+        if (decide[2] === 'reject') {
+          s.decideSuggestion(id, 'rejected', now());
+          return { status: 'rejected' };
+        }
+        const r = approve(s, opts.repo, id, now());
+        return { status: r === 'already-in-file' ? 'already-in-file' : 'approved' };
+      });
+    }
+    if (req.method === 'GET' && path === '/review') {
+      return withStore((s): LatestReview => {
+        const latest = s.latestReview();
+        return { latest: latest && { createdAt: latest.createdAt, summary: latest.summary, hints: s.latestHints(10).map(({ text, promptIds }) => ({ text, promptIds })) } };
+      });
     }
     if (req.method === 'GET' && path === '/repos') {
       const state = new StateStore(opts.statePath);

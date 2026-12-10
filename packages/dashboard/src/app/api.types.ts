@@ -108,3 +108,28 @@ export interface Digest {
 export interface ApiError {
   error: string;
 }
+
+/** Milestone 4. GET /api/suggestions (pending first, then decided; rule-based suggestions are refreshed first) */
+export interface ApiSuggestion {
+  id: number;
+  line: string;
+  reason: string;
+  source: 'review' | 'rule';
+  ruleId: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  decidedAt: string | null;
+}
+export interface Suggestions {
+  items: ApiSuggestion[];
+}
+
+/** POST /api/suggestions/:id/approve (writes the line to AGENTS.md)  and  POST /api/suggestions/:id/reject */
+export interface DecideResult {
+  status: 'approved' | 'already-in-file' | 'rejected';
+}
+
+/** GET /api/review: the latest /ngcoach:review result, or null if none yet. */
+export interface LatestReview {
+  latest: { createdAt: string; summary: string; hints: Array<{ text: string; promptIds: string[] }> } | null;
+}

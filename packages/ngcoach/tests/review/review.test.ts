@@ -1,0 +1,123 @@
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { beforeEach, expect, test } from 'vitest';
+import { main } from '../../src/cli/main.js';
+import * as suggestModule from '../../src/cli/suggest.js';
+import { repoDbPath } from '../../src/config/paths.js';
+import { ANGULAR_20 } from '../rules/helpers.js';
+import { refreshRuleSuggestions, ruleLine } from '../../src/suggest/rules.js';
+import { Store } from '../../src/store/index.js';
+import { tempRepo } from '../helpers/repo.js';
+
+const ng20 = fileURLToPath(new URL('../fixtures/repos/ng20-standalone', import.meta.url));
+let repo: string;
+let out: string[];
+const run = (stdin: string, ...argv: string[]) => main(argv, (s) => void out.push(s), { NGCOACH_HOME: mkdtempSync(join(tmpdir(), 'ngc-rv-')) }, repo, () => stdin);
+const text = () => out.join('');
+
+function seed(n: number, ruleId = 'ng/control-flow') {
+  const store = new Store(repoDbPath(repo));
+  for (let i = 0; i < n; i++) {
+    store.saveEvent(
+      { id: `e${i}`.padEnd(16, '0'), agent: 'claude-code', sessionId: 's', timestamp: new Date(Date.now() - i * 3_600_000).toISOString(), repo, text: `wrap it in *ngIf ${i}`, followUps: i ? [] : ['no, use @if'], outcome: i ? 'accepted' : 'retried' },
+      [{ ruleId, severity: 'warn', message: 'm', evidence: '*ngIf' }],
+    );
+  }
+  store.close();
+}
+
+beforeEach(() => {
+  repo = tempRepo({}, { fixture: ng20 });
+  out = [];
+  run('', 'init');
+  out = [];
+});
+
+test('review export prints redacted prompts weakest first, with profile and AGENTS.md', () => {
+  seed(3);
+  expect(run('', 'review', 'export', '--limit', '2')).toBe(0);
+  const data = JSON.parse(text());
+  expect(data.repo).toBe(repo);
+  expect(data.profile.angularVersion).toMatch(/^20/);
+  expect(data.window.prompts).toBe(3);
+  expect(data.prompts).toHaveLength(2);
+  expect(data.prompts[0].followUps).toEqual(['no, use @if']);
+  expect(data.prompts[0].findings[0].guidance).toMatch(/@if/);
+  expect(data.expectedOutput).toHaveProperty('hints');
+});
+
+test('review save validates, stores hints, adds new suggestions and skips known ones', () => {
+  seed(1);
+  const good = {
+    summary: 'You often ask for old syntax.',
+    hints: [{ text: 'Ask for @if.', promptIds: ['e0'.padEnd(16, '0'), 'unknown'] }],
+    agentsMd: [
+      { line: 'Use @if and @for in templates.', reason: 'Corrected twice.' },
+      { line: 'use @IF and @for in templates.', reason: 'duplicate' },
+    ],
+  };
+  expect(run(JSON.stringify(good), 'review', 'save')).toBe(0);
+  expect(text()).toContain('Saved review with 1 hint. 1 AGENTS.md suggestion added (1 already known).');
+  const store = new Store(repoDbPath(repo));
+  expect(store.latestHints()).toEqual([{ text: 'Ask for @if.', createdAt: expect.any(String), promptIds: ['e0'.padEnd(16, '0')] }]);
+  expect(store.listSuggestions('pending').map((s) => s.line)).toEqual(['Use @if and @for in templates.']);
+  store.close();
+
+  out = [];
+  expect(run('{"summary": "", "hints": []}', 'review', 'save')).toBe(2);
+  expect(text()).toContain('summary');
+  out = [];
+  expect(run('nope', 'review', 'save')).toBe(2);
+  expect(run('', 'review', 'bogus')).toBe(2);
+});
+
+test('rule suggestions appear once a rule fires 3 times, and not if AGENTS.md has the line', () => {
+  seed(2);
+  const store = new Store(repoDbPath(repo));
+  expect(refreshRuleSuggestions(store, repo, ANGULAR_20)).toBe(0);
+  store.close();
+  seed(3);
+  const again = new Store(repoDbPath(repo));
+  expect(refreshRuleSuggestions(again, repo, ANGULAR_20)).toBe(1);
+  expect(refreshRuleSuggestions(again, repo, ANGULAR_20)).toBe(0);
+  expect(again.listSuggestions()[0]).toMatchObject({ source: 'rule', ruleId: 'ng/control-flow', status: 'pending' });
+  again.close();
+  expect(ruleLine('gen/vague-request', ANGULAR_20)).toBeNull();
+  expect(ruleLine('ng/version-unstated', ANGULAR_20)).toMatch(/Angular 20/);
+});
+
+test('suggest: interactive approve, reject, skip; list; approve/reject by number', () => {
+  const store = new Store(repoDbPath(repo));
+  for (const line of ['Line A.', 'Line B.', 'Line C.', 'Line D.']) store.addSuggestion({ line, reason: 'r', source: 'review' });
+  store.close();
+  const lines = ['y', 'n', ''];
+  expect(main(['suggest'], (s) => void out.push(s), {}, repo)).toBe(0);
+  expect(text()).toContain('#1  Line A.');
+  out = [];
+  const { cmdSuggest } = suggestModule;
+  expect(cmdSuggest([], (s) => void out.push(s), repo, () => lines.shift() ?? 'q')).toBe(0);
+  expect(readFileSync(join(repo, 'AGENTS.md'), 'utf8')).toContain('- Line A.');
+  expect(readFileSync(join(repo, 'AGENTS.md'), 'utf8')).not.toContain('Line B.');
+  expect(text()).toContain('1 line added to AGENTS.md');
+
+  out = [];
+  run('', 'suggest', 'list');
+  expect(text()).toMatch(/#3\s+Line C\.[\s\S]*#4\s+Line D\./);
+  out = [];
+  run('', 'suggest', 'approve', '#4');
+  run('', 'suggest', 'reject', '3');
+  run('', 'suggest', 'approve', '1');
+  expect(text()).toContain('Added #4 to AGENTS.md.');
+  expect(text()).toContain('Rejected #3.');
+  expect(text()).toContain('#1 is not waiting for a decision.');
+  expect(run('', 'suggest', 'approve')).toBe(2);
+});
+
+
+test('a repo without AGENTS.md gets none created until something is approved', () => {
+  seed(1);
+  run(JSON.stringify({ summary: 's', hints: [{ text: 'h' }], agentsMd: [{ line: 'L', reason: 'r' }] }), 'review', 'save');
+  expect(existsSync(join(repo, 'AGENTS.md'))).toBe(false);
+});

@@ -12,6 +12,20 @@ export interface SourceEntry {
   findings: Finding[];
 }
 
+export type SuggestionSource = 'review' | 'rule';
+export type SuggestionStatus = 'pending' | 'approved' | 'rejected';
+
+export interface Suggestion {
+  id: number;
+  line: string;
+  reason: string;
+  source: SuggestionSource;
+  ruleId: string | null;
+  status: SuggestionStatus;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
 export interface EventFilter {
   agent?: AgentId;
   /** Full-text search over prompt and follow-up text; the last word matches as a prefix. */
@@ -42,6 +56,12 @@ const SCHEMA = `
   create index if not exists events_source on events(source);
   create table if not exists deleted (id text primary key, deleted_at text not null);
   create table if not exists meta (key text primary key, value text not null);
+  create table if not exists reviews (id integer primary key, created_at text not null, summary text not null);
+  create table if not exists hints (id integer primary key, review_id integer not null references reviews(id) on delete cascade,
+    created_at text not null, text text not null, prompt_ids text not null);
+  create table if not exists suggestions (id integer primary key, line text not null, reason text not null,
+    source text not null, rule_id text, status text not null, created_at text not null, decided_at text);
+  create unique index if not exists suggestions_line on suggestions(lower(line));
   create virtual table if not exists events_fts using fts5(text, follow_ups, content='events', content_rowid='rowid');
   create trigger if not exists events_fts_insert after insert on events begin
     insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
@@ -184,6 +204,76 @@ export class Store {
   /** Remove all prompts so a rebuild can re-import them. Deleted ids are kept, so deleted prompts stay deleted. */
   clear(): void {
     this.db.exec('delete from findings; delete from events;');
+  }
+
+  /** Save one `/ngcoach:review` result: its summary and hints. Returns the review id. */
+  saveReview(summary: string, hints: Array<{ text: string; promptIds: string[] }>, now: Date = new Date()): number {
+    let id = 0;
+    this.tx(() => {
+      const at = now.toISOString();
+      id = Number(this.db.prepare('insert into reviews (created_at, summary) values (?, ?)').run(at, summary).lastInsertRowid);
+      const insert = this.db.prepare('insert into hints (review_id, created_at, text, prompt_ids) values (?, ?, ?, ?)');
+      for (const h of hints) insert.run(id, at, h.text, JSON.stringify(h.promptIds));
+    });
+    return id;
+  }
+
+  /** The hints of the most recent review, newest review first. */
+  latestHints(limit = 10): Array<{ text: string; createdAt: string; promptIds: string[] }> {
+    const rows = this.db
+      .prepare('select text, created_at, prompt_ids from hints where review_id = (select max(id) from reviews) order by id limit ?')
+      .all(limit) as unknown as Array<{ text: string; created_at: string; prompt_ids: string }>;
+    return rows.map((r) => ({ text: r.text, createdAt: r.created_at, promptIds: JSON.parse(r.prompt_ids) as string[] }));
+  }
+
+  latestReview(): { id: number; createdAt: string; summary: string } | null {
+    const row = this.db.prepare('select id, created_at, summary from reviews order by id desc limit 1').get() as
+      | { id: number; created_at: string; summary: string }
+      | undefined;
+    return row ? { id: row.id, createdAt: row.created_at, summary: row.summary } : null;
+  }
+
+  /** Add a pending AGENTS.md suggestion unless the same line (ignoring case) was suggested before. Returns its id or null. */
+  addSuggestion(s: { line: string; reason: string; source: SuggestionSource; ruleId?: string }, now: Date = new Date()): number | null {
+    const result = this.db
+      .prepare(
+        `insert into suggestions (line, reason, source, rule_id, status, created_at) values (?, ?, ?, ?, 'pending', ?)
+         on conflict do nothing`,
+      )
+      .run(s.line, s.reason, s.source, s.ruleId ?? null, now.toISOString());
+    return result.changes ? Number(result.lastInsertRowid) : null;
+  }
+
+  listSuggestions(status?: SuggestionStatus): Suggestion[] {
+    const sql = `select * from suggestions ${status ? 'where status = ?' : ''} order by id`;
+    const rows = (status ? this.db.prepare(sql).all(status) : this.db.prepare(sql).all()) as unknown as Array<{
+      id: number;
+      line: string;
+      reason: string;
+      source: SuggestionSource;
+      rule_id: string | null;
+      status: SuggestionStatus;
+      created_at: string;
+      decided_at: string | null;
+    }>;
+    return rows.map((r) => ({
+      id: r.id,
+      line: r.line,
+      reason: r.reason,
+      source: r.source,
+      ruleId: r.rule_id,
+      status: r.status,
+      createdAt: r.created_at,
+      decidedAt: r.decided_at,
+    }));
+  }
+
+  getSuggestion(id: number): Suggestion | null {
+    return this.listSuggestions().find((s) => s.id === id) ?? null;
+  }
+
+  decideSuggestion(id: number, status: 'approved' | 'rejected', now: Date = new Date()): void {
+    this.db.prepare("update suggestions set status = ?, decided_at = ? where id = ? and status = 'pending'").run(status, now.toISOString(), id);
   }
 
   close(): void {

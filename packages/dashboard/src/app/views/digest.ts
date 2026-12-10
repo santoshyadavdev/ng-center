@@ -1,5 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Digest } from '../api.types';
 import { ApiService } from '../core/api.service';
 import { TREND_TEXT, formatDate, formatScore } from '../core/format';
@@ -13,7 +14,7 @@ export const DIGEST_WINDOWS = [
 
 @Component({
   selector: 'app-digest',
-  imports: [ViewState],
+  imports: [ViewState, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Digest</h1>
@@ -78,12 +79,13 @@ export const DIGEST_WINDOWS = [
           <h2 id="sugg-h">Pending suggestions</h2>
           @if (d.pendingSuggestions > 0) {
             <p>
-              {{ d.pendingSuggestions }} suggested <code>AGENTS.md</code> line{{ d.pendingSuggestions === 1 ? ' is' : 's are' }}
-              waiting for your approval.
+              <a routerLink="/suggestions">{{ d.pendingSuggestions }} suggested <code>AGENTS.md</code> line{{ d.pendingSuggestions === 1 ? '' : 's' }}</a>
+              {{ d.pendingSuggestions === 1 ? 'is' : 'are' }} waiting for your approval.
             </p>
           } @else {
             <p class="notice notice-empty">
               No suggestions waiting. <code>/ngcoach:review</code> proposes <code>AGENTS.md</code> lines when it spots a pattern.
+              <a routerLink="/suggestions">See all suggestions</a>.
             </p>
           }
         </section>

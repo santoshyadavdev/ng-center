@@ -117,3 +117,29 @@ test('unknown API routes are 404 JSON', async () => {
   expect(res.status).toBe(404);
   expect(await res.json()).toEqual({ error: 'Not found' });
 });
+
+test('suggestions: list, approve writes AGENTS.md, reject, conflicts; latest review', async () => {
+  const { readFileSync } = await import('node:fs');
+  const store = new Store(repoDbPath(repo));
+  store.addSuggestion({ line: 'Use signals for state.', reason: 'r', source: 'review' });
+  store.addSuggestion({ line: 'Never use NgModules.', reason: 'r', source: 'review' });
+  store.saveReview('You are vague.', [{ text: 'Name files.', promptIds: ['aaaaaaaa11111111'] }]);
+  store.close();
+
+  expect(await (await api('/api/review')).json()).toEqual({
+    latest: { createdAt: expect.any(String), summary: 'You are vague.', hints: [{ text: 'Name files.', promptIds: ['aaaaaaaa11111111'] }] },
+  });
+  const list = await (await api('/api/suggestions')).json();
+  expect(list.items.map((s: { line: string; status: string }) => [s.line, s.status])).toEqual([
+    ['Never use NgModules.', 'pending'],
+    ['Use signals for state.', 'pending'],
+  ]);
+  expect(await (await api('/api/suggestions/1/approve', { method: 'POST' })).json()).toEqual({ status: 'approved' });
+  expect(readFileSync(join(repo, 'AGENTS.md'), 'utf8')).toContain('- Use signals for state.');
+  expect((await api('/api/suggestions/1/reject', { method: 'POST' })).status).toBe(409);
+  expect(await (await api('/api/suggestions/2/reject', { method: 'POST' })).json()).toEqual({ status: 'rejected' });
+  expect((await api('/api/suggestions/99/approve', { method: 'POST' })).status).toBe(404);
+  expect((await api('/api/suggestions/1/approve')).status).toBe(404);
+  const d = await (await api('/api/digest')).json();
+  expect(d.hints).toEqual([{ text: 'Name files.', createdAt: expect.any(String) }]);
+});

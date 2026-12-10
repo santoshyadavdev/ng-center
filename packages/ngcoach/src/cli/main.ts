@@ -11,6 +11,9 @@ import { cmdDelete } from './delete.js';
 import { cmdDigest } from './digest.js';
 import { cmdHook } from './hook.js';
 import { cmdPrivacy } from './privacy.js';
+import { cmdReview } from './review.js';
+import { cmdSuggest } from './suggest.js';
+import { digestExtras } from '../suggest/extras.js';
 import { cmdInit } from './init.js';
 import { parseSince } from '../util/since.js';
 import { openRepoStore, plural, targetRepo, UsageError, type Env, type Write } from './shared.js';
@@ -39,6 +42,9 @@ Commands:
   digest [options]        Summary of the last 24 hours
     --since <when>        Window, e.g. 24h, 7d or an ISO date
     --json                Machine-readable output
+  review export|save      Used by /ngcoach:review in Claude Code
+  suggest                 Approve or reject AGENTS.md suggestions one by one
+  suggest list|approve <n>|reject <n>
   privacy [private|share] Show or set what you send to a team server (default private)
   hook <user-prompt|stop> Used by the Claude Code plugin; reads the hook JSON on stdin
   doctor                  Check adapters and this repo's setup
@@ -187,7 +193,11 @@ export function main(
       case 'dashboard':
         return cmdDashboard(rest, write, env, cwd);
       case 'digest':
-        return cmdDigest(rest, write, cwd);
+        return cmdDigest(rest, write, cwd, digestExtras);
+      case 'review':
+        return cmdReview(rest, write, cwd, readStdin);
+      case 'suggest':
+        return cmdSuggest(rest, write, cwd);
       case 'privacy':
         return cmdPrivacy(rest, write, cwd);
       case 'hook':

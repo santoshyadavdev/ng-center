@@ -63,3 +63,32 @@ reviewed and reversed. Newest at the bottom of each milestone.
   24h, as decided.
 - **Repos view (local)** lists every repo this machine has seen prompts for (from `~/.ngcoach/state.db`),
   marking which are set up. Prompt counts are shown only for repos that are set up.
+
+## Milestone 4: /ngcoach:review, hints and AGENTS.md suggestions
+
+- **No model or API key in ngcoach.** `/ngcoach:review` is a plugin slash command, and the developer's own Claude
+  session does the analysis, as decided. ngcoach only provides two plain commands:
+  - `ngcoach review export`: redacted prompts, weakest first, plus profile and current AGENTS.md, as JSON
+  - `ngcoach review save`: validates Claude's JSON with zod and stores it
+- **The command's `allowed-tools` only permits `ngcoach review export/save`** (plus the `npx` forms), so the
+  review can't run anything else without asking. It is told never to edit AGENTS.md itself.
+- **Save input travels by stdin through a quoted heredoc**, so nothing in the JSON is expanded by the shell.
+- **Limits on what Claude can store**: a summary of up to 2000 characters, 1 to 10 hints, and up to 10
+  suggestions. Prompt ids in hints that don't exist in the database are dropped, not trusted.
+- **Two sources of suggestions**:
+  - review: lines Claude proposes
+  - rule: a hard-coded line for each Angular rule, suggested once that rule fires in 3 or more prompts within
+    30 days
+  
+  Generic prompt-quality rules (vague, no target, no acceptance) have no AGENTS.md line, because they are
+  about how the developer writes prompts, not about how the agent behaves.
+- **No duplicates**: a suggestion is skipped if AGENTS.md already contains the line, or if the same line was ever
+  suggested before, even if it was rejected. Comparison ignores case, list markers and extra spaces. A
+  rejection is therefore permanent for that wording.
+- **Approved lines are appended under `## Learned from ngcoach`** in AGENTS.md. The file or the section is
+  created if missing, and other content is never rewritten. AGENTS.md only, never CLAUDE.md, as decided.
+  Nothing is committed: the developer reviews and commits it.
+- **`ngcoach suggest` asks y/n/skip/quit for each suggestion in a terminal**. When stdin isn't a terminal it
+  lists instead of waiting, so scripts and CI never hang. `suggest approve|reject <n>` exists for scripts.
+- **The digest shows the latest review's hints** (up to 5) and the number of pending suggestions. The dashboard
+  gets a Suggestions page and a "Latest review" card.
