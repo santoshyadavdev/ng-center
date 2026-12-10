@@ -123,3 +123,35 @@ test('local settings survive a corrupt file by falling back to defaults', () => 
   writeFileSync(join(repo, '.ngcoach', 'data', 'local.json'), '{oops');
   expect(readLocalSettings(repo)).toEqual({ mode: 'private', noticeShown: false });
 });
+
+test('a prompt deleted while pending does not come back when Claude stops, but a new one in the same session does', () => {
+  init();
+  onUserPrompt({ session_id: 's1', transcript_path: transcript, cwd: repo, prompt: 'fix the router with my secret plan' });
+  const pending = events()[0]!;
+  expect(pending.outcome).toBe('pending');
+  main(['delete', pending.id.slice(0, 8)], () => {}, env, repo);
+  const ts = new Date().toISOString();
+  const line = (content: string, role = 'user') =>
+    JSON.stringify({ type: role, sessionId: 's1', timestamp: ts, cwd: repo, message: { role, content: role === 'user' ? content : [{ type: 'text', text: content }] } });
+  writeFileSync(transcript, [line('fix the router with my secret plan'), line('Done.', 'assistant'), line('now add a test for the cart service')].join('\n') + '\n');
+  onStop({ session_id: 's1', transcript_path: transcript, cwd: repo }, env);
+  onStop({ session_id: 's1', transcript_path: transcript, cwd: repo }, env);
+  expect(events().map((e) => e.text)).toEqual(['now add a test for the cart service']);
+  main(['scan', '--rebuild'], () => {}, env, repo);
+  expect(events().map((e) => e.text)).not.toContain('fix the router with my secret plan');
+});
+
+test('the notice matches the current privacy mode', () => {
+  init();
+  main(['privacy', 'share'], () => {}, env, repo);
+  const notice = JSON.parse(onUserPrompt({ session_id: 's', transcript_path: transcript, cwd: repo, prompt: 'fix the router' }).stdout!).systemMessage;
+  expect(notice).toContain('You are in sharing mode');
+  expect(notice).not.toContain('private mode');
+  expect(readLocalSettings(repo)).toMatchObject({ mode: 'share', noticeShown: true });
+});
+
+test('Stop logs a transcript it cannot read to hook.log', () => {
+  init();
+  onStop({ session_id: 's1', transcript_path: join(repo, 'missing.jsonl'), cwd: repo }, env);
+  expect(readFileSync(join(repo, '.ngcoach', 'data', 'hook.log'), 'utf8')).toMatch(/Stop: .*missing\.jsonl/);
+});

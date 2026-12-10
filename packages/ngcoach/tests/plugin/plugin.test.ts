@@ -60,3 +60,9 @@ test.skipIf(process.platform === 'win32')('run.mjs passes stdin to ngcoach and p
   const bad = spawnSync(process.execPath, [run, 'user-prompt'], { input: 'nope', encoding: 'utf8', env: { PATH } });
   expect([bad.status, bad.stdout]).toEqual([0, '']);
 });
+
+test('run.mjs quotes Windows .cmd shims for the shell', () => {
+  const src = readFileSync(run, 'utf8');
+  expect(src).toContain('shell ? `"${found.command}"` : found.command');
+  expect(src).toMatch(/\\\.\(cmd\|bat\)\$\/i/);
+});
