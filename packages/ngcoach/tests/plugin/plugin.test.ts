@@ -70,3 +70,9 @@ test('/ngcoach:review command has frontmatter, only allows ngcoach review comman
   expect(md).toContain("ngcoach review save <<'NGCOACH_REVIEW'");
   expect(md).toContain('Do not edit AGENTS.md yourself');
 });
+
+test('run.mjs quotes Windows .cmd shims for the shell', () => {
+  const src = readFileSync(run, 'utf8');
+  expect(src).toContain('shell ? `"${found.command}"` : found.command');
+  expect(src).toMatch(/\\\.\(cmd\|bat\)\$\/i/);
+});

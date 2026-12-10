@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { readLocalSettings, writeLocalSettings } from '../config/local.js';
+import { readLocalSettings, updateLocalSettings } from '../config/local.js';
 import { openRepoStore, UsageError, type Write } from './shared.js';
 
 const EXPLAIN = {
@@ -16,7 +16,7 @@ export function cmdPrivacy(args: string[], write: Write, cwd: string): number {
   if (!opened) return 1;
   opened.store.close();
   const settings = readLocalSettings(opened.repo);
-  if (mode && mode !== settings.mode) writeLocalSettings(opened.repo, { ...settings, mode });
+  if (mode && mode !== settings.mode) updateLocalSettings(opened.repo, { mode });
   write(`${mode ? 'Now ' : ''}${EXPLAIN[mode ?? settings.mode]}\n`);
   return 0;
 }

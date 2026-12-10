@@ -55,6 +55,7 @@ const SCHEMA = `
   create index if not exists findings_event on findings(event_id);
   create index if not exists events_source on events(source);
   create table if not exists deleted (id text primary key, deleted_at text not null);
+  create table if not exists deleted_pending (source text not null, text text not null, primary key (source, text));
   create table if not exists meta (key text primary key, value text not null);
   create table if not exists reviews (id integer primary key, created_at text not null, summary text not null);
   create table if not exists hints (id integer primary key, review_id integer not null references reviews(id) on delete cascade,
@@ -169,7 +170,13 @@ export class Store {
     this.tx(() => {
       const del = this.db.prepare('delete from events where id = ?');
       const mark = this.db.prepare('insert or ignore into deleted (id, deleted_at) values (?, ?)');
+      const find = this.db.prepare('select source, text, outcome from events where id = ?');
+      const markPending = this.db.prepare('insert or ignore into deleted_pending (source, text) values (?, ?)');
       for (const id of ids) {
+        // A pending prompt (from the hook) gets a new id once its turn is complete. Remember it by source and
+        // text, so the Stop hook and scan don't bring it back under that new id.
+        const row = find.get(id) as { source: string | null; text: string; outcome: string } | undefined;
+        if (row?.outcome === 'pending' && row.source) markPending.run(row.source, row.text);
         removed += Number(del.run(id).changes);
         mark.run(id, now.toISOString());
       }
@@ -282,6 +289,14 @@ export class Store {
 
   private insertEvent(e: PromptEvent, findings: Finding[], source: string | null): void {
     if (this.isDeleted(e.id)) return;
+    if (source && e.outcome !== 'pending') {
+      const gone = this.db.prepare('delete from deleted_pending where source = ? and text = ?').run(source, e.text);
+      if (gone.changes) {
+        // The complete form of a prompt deleted while pending: delete it for good under its final id too.
+        this.db.prepare('insert or ignore into deleted (id, deleted_at) values (?, ?)').run(e.id, new Date().toISOString());
+        return;
+      }
+    }
     this.db
       .prepare(
         `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source)

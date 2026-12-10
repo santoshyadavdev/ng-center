@@ -20,11 +20,14 @@ try {
 }
 const found = locateNgcoach(cwd);
 if (!found || (event !== 'user-prompt' && event !== 'stop')) process.exit(0);
-const result = spawnSync(found.command, [...found.args, 'hook', event], {
+// npm's Windows shims (.cmd) only run through the shell, which splits an unquoted path at spaces
+// (C:\Users\Jane Doe\...). Quote it; the other arguments are fixed words.
+const shell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(found.command);
+const result = spawnSync(shell ? `"${found.command}"` : found.command, [...found.args, 'hook', event], {
   input,
   encoding: 'utf8',
   timeout: event === 'stop' ? 25_000 : 8_000,
-  shell: process.platform === 'win32' && found.command.endsWith('.cmd'),
+  shell,
 });
 if (result.status === 0 && result.stdout) process.stdout.write(result.stdout);
 process.exit(0);
