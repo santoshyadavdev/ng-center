@@ -140,7 +140,7 @@ git pull && docker compose up -d --build
 - Migrations run automatically on start.
 - By default the server accepts CLIs from its own `major.minor.0` upward. After an upgrade, older CLIs are told
   which version to install, and their data waits on their machines until they update.
-- To give developers time to update, set `NGCOACH_MIN_CLI_VERSION` to the older version for a while. The CLI
+- To give developers time to update, set `NGCOACH_MIN_CLI_VERSION` to the older version for a while.
 
 ## Privacy, in short
 
