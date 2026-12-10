@@ -243,3 +243,9 @@ every stacked branch (merge commits, no force pushes):
 The fix commit on M2 also picked up the Angular build cache by mistake, because that older branch didn't ignore
 `.angular`. The next commit removes it and ignores `.angular`. It is still in that branch's history; squash-merging
 PR #3 keeps it out of master.
+
+## Confirmed by you (2026-12-10)
+
+- **Version 0.3.0** for the first public release (set everywhere with `scripts/set-version.mjs`).
+- **Keep team AGENTS.md pull requests, and the `read:org repo` OAuth scopes they need.** `repo` is also what lets
+  the server check access to private repos.
