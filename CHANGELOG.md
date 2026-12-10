@@ -3,7 +3,7 @@
 The npm package `ngcoach`, the Claude Code plugin `ngcoach` and the Docker images `ngcoach-server` and
 `ngcoach-dashboard` share one version.
 
-## 0.2.0 (unreleased)
+## 0.3.0 (unreleased)
 
 ngcoach v2: capture in every repo, a dashboard, hints, and optional team mode. Spec:
 `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`.
