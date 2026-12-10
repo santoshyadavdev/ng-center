@@ -1,0 +1,59 @@
+{
+  "name": "dashboard",
+  "root": "/Users/santoshyadavdev/code/ng-center/packages/dashboard",
+  "modules": {
+    "client": {
+      "/init-compiler.js": "edc1d1613f3bbe296ccd67a6b4bd43f781fcbb9b",
+      "/init-testbed.js": "069ff1290ae1f435ba850c988a2a03dfead3d101",
+      "/chunk-RSTWSNOR.js": "25a11c11f808b153cacc34a6cb596d8062ef8679",
+      "/vitest-mock-patch.js": "0ddb5c0153dafb3eb4fa75d9d3911d9120880011",
+      "/src/app/shared/prompt-card.spec.ts": "7b0a393e6a3a697d62b0012c8af1709d09dbf246",
+      "/src/app/views/suggestions.spec.ts": "ee33d763cf59a6add08a5b2f73d8e8b84450816b",
+      "/src/app/shared/delete-all-dialog.spec.ts": "9ac318f0888b0e2235c450957c28a24291ea7892",
+      "/src/app/shared/score-chart.spec.ts": "d551735f15a5befe5e648e861448db35c02724f4",
+      "/src/app/core/api.service.spec.ts": "5c2e5745f61a7b1dbf70f4fbb9b5f51420dba85c",
+      "/src/app/views/history.spec.ts": "91a6584b7b9a19b1f291fab28295fed050a1e1c1",
+      "/src/app/app.spec.ts": "7df7bcb14405a0cd08c30de02d8c256091cd33eb",
+      "/chunk-AL2JL2MF.js": "d3c0389674c2f0d4d45479dbaf800455ffc47d02",
+      "/chunk-OPVYM5CH.js": "706c02b76631c06d27876c9a787b6cf67de9d392",
+      "/chunk-VHOUDP5P.js": "8ec6f75d5ec758c6481874594e4316cfc6d0bfdc",
+      "/chunk-DVKJCBXY.js": "3adb905d762850c3d29acf6fc9e5bc2a7d7dde39",
+      "/chunk-ZFE2VNTZ.js": "388fa4bee9cbba59484547c768ea2687c0d0dfa5",
+      "/chunk-5MA572MI.js": "77de1ec8f5667057a4eb82fa364b895df577e548",
+      "/chunk-G7U5WCSS.js": "062c9b5cd94c0cf1ced627daa6078eae6febc219",
+      "/chunk-S6RLC347.js": "0d679bc47fa5a84f7d8fc7d6003dc7350fe18056",
+      "/chunk-FGYAA64O.js": "8aa7c5e9dbf16a9c79477dc325632613fd6a06b4",
+      "/src/app/team-mode.spec.ts": "6c0d155632ce3310dedca0a9524b11893996ebb5",
+      "/chunk-I6LCTMOB.js": "d7ac9647344ef186dd68d16ab85b5db3b1a6e3d7",
+      "/chunk-MJSN2KWQ.js": "330973403db353abf16071deea3f1f9aa2f8a81f",
+      "/chunk-VVX4FC2P.js": "05798d5eae6b3c4aecb169e352b5949a7d45d1a5",
+      "/chunk-7FUON3U7.js": "0c2f97f8723a530681b2c94c9c509e7937c94f51",
+      "/chunk-G4YGHGWS.js": "7a861442a18b150adcaa5a005ff0f4539e26f141",
+      "/chunk-A4AIG2JF.js": "fc20c592267301e16c02b487b4b791c289f8e499",
+      "/chunk-2XBEUHEQ.js": "c603b94fc5771811df80e3094142f961833471f2",
+      "/chunk-IEOFSBSW.js": "900f7050413b0815254750f5202813bbb36a4a33",
+      "/chunk-5WO43EXX.js": "5b6984611b9421a0371758e06aecd0d1dab31994",
+      "/chunk-32GCTB7V.js": "ddbea9db8f8b628f564a2bcda76b19b6fcda0009",
+      "/chunk-WGCRITKD.js": "fe3ecd6844c7b2a5d2982b67cc30da84b61037f6",
+      "/chunk-PYYZAOAC.js": "657ef522886f680356ef70b698a8f12866f003a1",
+      "/chunk-FGQVJQHX.js": "b540cf730c522cdfd7b676de8ca15f0382efc93e",
+      "/chunk-7YNNW46M.js": "0a613c235086a160d2e1afe8c6cc104cc85e2127",
+      "/chunk-INWVGMTT.js": "ba56b6e4fc65c09154ec4acfa4f2487807b74cc4",
+      "/chunk-PZLWNIYM.js": "71a68d458375dc021eb3101603a97e605ee47371"
+    }
+  },
+  "externalized": {
+    "client": {
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+compiler@22.3.2/node_modules/@angular/compiler/fesm2022/compiler.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+compiler@22.3.2/node_modules/@angular/compiler/fesm2022/compiler.mjs",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/testing.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/testing.mjs",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+platform-browser@22.3.2_@angular+common@22.3.2_@angular+core@22.3.2_@angular+c_4d4b2b85f30411e8032a83e39c5924db/node_modules/@angular/platform-browser/fesm2022/testing.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+platform-browser@22.3.2_@angular+common@22.3.2_@angular+core@22.3.2_@angular+c_4d4b2b85f30411e8032a83e39c5924db/node_modules/@angular/platform-browser/fesm2022/testing.mjs",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/common.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/common.mjs",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http.mjs",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/dist/cjs/index.js": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/dist/cjs/index.js",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http-testing.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http-testing.mjs",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+router@22.3.2_@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22_2f0b7b921d92301055fc60f7fb348451/node_modules/@angular/router/fesm2022/router.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+router@22.3.2_@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22_2f0b7b921d92301055fc60f7fb348451/node_modules/@angular/router/fesm2022/router.mjs",
+      "/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/rxjs-interop.mjs": "/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/rxjs-interop.mjs"
+    }
+  }
+}

@@ -1,0 +1,103 @@
+__vite_ssr_exportName__("AuthCallbackView", () => { try { return AuthCallbackView } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-7YNNW46M.js", {"importedNames":["CodeText"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-FGQVJQHX.js", {"importedNames":["SignInError","TeamService"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["ChangeDetectionStrategy","Component","inject","signal"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+router@22.3.2_@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22_2f0b7b921d92301055fc60f7fb348451/node_modules/@angular/router/fesm2022/router.mjs", {"importedNames":["ActivatedRoute","Router","RouterLink"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs");
+
+
+
+// src/app/views/auth-callback.ts
+
+
+
+function AuthCallbackView_Conditional_2_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_4__.\u0275\u0275elementStart(0, "div", 1);
+    __vite_ssr_import_4__.\u0275\u0275element(1, "app-code-text", 2);
+    __vite_ssr_import_4__.\u0275\u0275elementEnd();
+    __vite_ssr_import_4__.\u0275\u0275elementStart(2, "a", 3);
+    __vite_ssr_import_4__.\u0275\u0275text(3, "Back to sign-in");
+    __vite_ssr_import_4__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    __vite_ssr_import_4__.\u0275\u0275advance();
+    __vite_ssr_import_4__.\u0275\u0275property("text", ctx);
+  }
+}
+function AuthCallbackView_Conditional_3_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_4__.\u0275\u0275elementStart(0, "p", 0);
+    __vite_ssr_import_4__.\u0275\u0275text(1, "Finishing sign-in with GitHub\u2026");
+    __vite_ssr_import_4__.\u0275\u0275elementEnd();
+  }
+}
+var AuthCallbackView = class _AuthCallbackView {
+  team = (0,__vite_ssr_import_2__.inject)((0,__vite_ssr_import_1__.TeamService));
+  router = (0,__vite_ssr_import_2__.inject)((0,__vite_ssr_import_3__.Router));
+  error = (0,__vite_ssr_import_2__.signal)(
+    null,
+    ...ngDevMode ? [{ debugName: "error" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  constructor() {
+    if (this.team.signedIn()) {
+      void this.router.navigateByUrl("/", { replaceUrl: true });
+      return;
+    };
+    const q = (0,__vite_ssr_import_2__.inject)((0,__vite_ssr_import_3__.ActivatedRoute)).snapshot.queryParamMap;
+    this.team.completeSignIn({
+      code: q.get("code"),
+      state: q.get("state"),
+      error: q.get("error"),
+      errorDescription: q.get("error_description")
+    }).then(() => this.router.navigateByUrl("/", { replaceUrl: true }), (err) => this.error.set(err instanceof __vite_ssr_import_1__.SignInError ? err.message : "Sign-in failed. Sign in again."));
+  }
+  static \u0275fac = function AuthCallbackView_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _AuthCallbackView)();
+  };
+  static \u0275cmp = /* @__PURE__ */ __vite_ssr_import_4__.\u0275\u0275defineComponent({ type: _AuthCallbackView, selectors: [["app-auth-callback"]], decls: 4, vars: 1, consts: [["role", "status", "aria-live", "polite", 1, "notice", "notice-loading"], ["role", "alert", 1, "notice", "notice-error"], [3, "text"], ["routerLink", "/", 1, "btn", "btn-primary"]], template: function AuthCallbackView_Template(rf, ctx) {
+    if (rf & 1) {
+      __vite_ssr_import_4__.\u0275\u0275elementStart(0, "h1");
+      __vite_ssr_import_4__.\u0275\u0275text(1, "Signing in");
+      __vite_ssr_import_4__.\u0275\u0275elementEnd();
+      __vite_ssr_import_4__.\u0275\u0275conditionalCreate(2, AuthCallbackView_Conditional_2_Template, 4, 1)(3, AuthCallbackView_Conditional_3_Template, 2, 0, "p", 0);
+    };
+    if (rf & 2) {
+      let tmp_0_0;
+      __vite_ssr_import_4__.\u0275\u0275advance(2);
+      __vite_ssr_import_4__.\u0275\u0275conditional((tmp_0_0 = ctx.error()) ? 2 : 3, tmp_0_0);
+    }
+  }, dependencies: [__vite_ssr_import_3__.RouterLink, __vite_ssr_import_0__.CodeText], encapsulation: 2 });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_4__.\u0275setClassMetadata(AuthCallbackView, [{
+    type: __vite_ssr_import_2__.Component,
+    args: [{
+      selector: "app-auth-callback",
+      imports: [__vite_ssr_import_3__.RouterLink, __vite_ssr_import_0__.CodeText],
+      changeDetection: __vite_ssr_import_2__.ChangeDetectionStrategy.OnPush,
+      template: `
+    <h1>Signing in</h1>
+    @if (error(); as e) {
+      <div class="notice notice-error" role="alert"><app-code-text [text]="e" /></div>
+      <a class="btn btn-primary" routerLink="/">Back to sign-in</a>
+    } @else {
+      <p class="notice notice-loading" role="status" aria-live="polite">Finishing sign-in with GitHub\u2026</p>
+    }
+  `
+    }]
+  }], () => [], null);
+})();
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_4__.\u0275setClassDebugInfo(AuthCallbackView, { className: "AuthCallbackView", filePath: "src/app/views/auth-callback.ts", lineNumber: 24 });
+})();
+
+
+//# debugId=47e44fd5-e7b7-5aa5-88e1-b1709edfee41
+//# sourceMappingURL=chunk-5WO43EXX.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL2NodW5rLTVXTzQzRVhYLmpzIix7InVybHMiOiI1IiwiaWRzIjoiNiJ9LFsiNyIsIjgiLCI5IiwiMTAiXSxbXSxbIjciLCI4IiwiOSIsIjEwIl0se30sIi9jaHVuay03WU5OVzQ2TS5qcyIsIi9jaHVuay1GR1FWSlFIWC5qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb3JlQDIyLjMuMl9AYW5ndWxhcitjb21waWxlckAyMi4zLjJfcnhqc0A3LjguMi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29yZS9mZXNtMjAyMi9jb3JlLm1qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcityb3V0ZXJAMjIuMy4yX0Bhbmd1bGFyK2NvbW1vbkAyMi4zLjJfQGFuZ3VsYXIrY29yZUAyMi4zLjJfQGFuZ3VsYXIrY29tcGlsZXJAMjJfMmYwYjdiOTIxZDkyMzAxMDU1ZmM2MGY3ZmIzNDg0NTEvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL3JvdXRlci9mZXNtMjAyMi9yb3V0ZXIubWpzIl0=
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;;;AAAA;AACA;;;;;;;;;;;AAeM;AAA8C;AAA4B;AAC1E;AAA0C;AAAe;;;AADI;AAAA;;;;;AAG7D;AAAkE;AAA8B;;;AAIhG,IAAO,mBAAP,MAAO,kBAAgB;EACV,OAAO,oCAAO,kCAAW;EACzB,SAAS,oCAAO,6BAAM;EACpB,QAAQ;AAAA,IAAsB;;;;;;EAEjD;AAEE,QAAI,KAAK,KAAK,SAAQ,GAAI;AACxB,WAAK,KAAK,OAAO,cAAc,KAAK,EAAE,YAAY,KAAI,CAAE;AACxD;IACF;AACA,UAAM,IAAI,oCAAO,qCAAc,EAAE,SAAS;AAC1C,SAAK,KACF,eAAe;MACd,MAAM,EAAE,IAAI,MAAM;MAClB,OAAO,EAAE,IAAI,OAAO;MACpB,OAAO,EAAE,IAAI,OAAO;MACpB,kBAAkB,EAAE,IAAI,mBAAmB;KAC5C,EACA,KACC,MAAM,KAAK,OAAO,cAAc,KAAK,EAAE,YAAY,KAAI,CAAE,GACzD,CAAC,QAAiB,KAAK,MAAM,IAAI,eAAe,oCAAc,IAAI,UAAU,gCAAgC,CAAC;EAEnH;;qCAvBW,mBAAgB;EAAA;+FAAhB,mBAAgB;AAAA;AATzB;AAAI;AAAU;AACd,4GAAqB;;;;AAArB;AAAA;;oBAJQ,kCAAY,8BAAQ;;;kGAYnB,kBAAgB;UAd5B;WAAU;MACT,UAAU;MACV,SAAS,CAAC,kCAAY,8BAAQ;MAC9B,iBAAiB,8CAAwB;MACzC,UAAU;;;;;;;;;KASX;;;;mGACY,kBAAgB;AAAA","names":[],"ignoreList":[],"sources":["src/app/views/auth-callback.ts"],"sourcesContent":["import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';\nimport { ActivatedRoute, Router, RouterLink } from '@angular/router';\nimport { SignInError, TeamService } from '../core/team.service';\nimport { CodeText } from '../shared/view-state';\n\n/**\n * /auth/callback (team mode): GitHub redirects here with `?code=&state=`. Checks the state, trades the\n * code for a session through the team server, then goes to the overview.\n */\n@Component({\n  selector: 'app-auth-callback',\n  imports: [RouterLink, CodeText],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    <h1>Signing in</h1>\n    @if (error(); as e) {\n      <div class=\"notice notice-error\" role=\"alert\"><app-code-text [text]=\"e\" /></div>\n      <a class=\"btn btn-primary\" routerLink=\"/\">Back to sign-in</a>\n    } @else {\n      <p class=\"notice notice-loading\" role=\"status\" aria-live=\"polite\">Finishing sign-in with GitHub…</p>\n    }\n  `,\n})\nexport class AuthCallbackView {\n  private readonly team = inject(TeamService);\n  private readonly router = inject(Router);\n  protected readonly error = signal<string | null>(null);\n\n  constructor() {\n    // The shell re-creates this view once the session is set; by then there is nothing left to do.\n    if (this.team.signedIn()) {\n      void this.router.navigateByUrl('/', { replaceUrl: true });\n      return;\n    }\n    const q = inject(ActivatedRoute).snapshot.queryParamMap;\n    this.team\n      .completeSignIn({\n        code: q.get('code'),\n        state: q.get('state'),\n        error: q.get('error'),\n        errorDescription: q.get('error_description'),\n      })\n      .then(\n        () => this.router.navigateByUrl('/', { replaceUrl: true }),\n        (err: unknown) => this.error.set(err instanceof SignInError ? err.message : 'Sign-in failed. Sign in again.'),\n      );\n  }\n}\n"],"file":"/chunk-5WO43EXX.js"}

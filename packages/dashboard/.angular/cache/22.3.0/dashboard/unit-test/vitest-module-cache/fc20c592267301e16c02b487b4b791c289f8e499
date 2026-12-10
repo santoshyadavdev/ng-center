@@ -1,0 +1,218 @@
+__vite_ssr_exportName__("CodeText", () => { try { return CodeText } catch {} });
+__vite_ssr_exportName__("ViewState", () => { try { return ViewState } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-MJSN2KWQ.js", {"importedNames":["ConfigService"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-S6RLC347.js", {"importedNames":["codeParts","describeError"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["ChangeDetectionStrategy","Component","computed","inject","input"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs");
+
+
+
+// src/app/shared/view-state.ts
+
+
+function CodeText_For_1_Conditional_0_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_3__.\u0275\u0275domElementStart(0, "code");
+    __vite_ssr_import_3__.\u0275\u0275text(1);
+    __vite_ssr_import_3__.\u0275\u0275domElementEnd();
+  };
+  if (rf & 2) {
+    const part_r1 = __vite_ssr_import_3__.\u0275\u0275nextContext().$implicit;
+    __vite_ssr_import_3__.\u0275\u0275advance();
+    __vite_ssr_import_3__.\u0275\u0275textInterpolate(part_r1.text);
+  }
+}
+function CodeText_For_1_Conditional_1_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_3__.\u0275\u0275text(0);
+  };
+  if (rf & 2) {
+    const part_r1 = __vite_ssr_import_3__.\u0275\u0275nextContext().$implicit;
+    __vite_ssr_import_3__.\u0275\u0275textInterpolate(part_r1.text);
+  }
+}
+function CodeText_For_1_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_3__.\u0275\u0275conditionalCreate(0, CodeText_For_1_Conditional_0_Template, 2, 1, "code")(1, CodeText_For_1_Conditional_1_Template, 1, 1);
+  };
+  if (rf & 2) {
+    const part_r1 = ctx.$implicit;
+    __vite_ssr_import_3__.\u0275\u0275conditional(part_r1.code ? 0 : 1);
+  }
+}
+var _c0 = [[["", "empty", ""]], "*"];
+var _c1 = ["[empty]", "*"];
+function ViewState_Conditional_0_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_3__.\u0275\u0275elementStart(0, "div", 0);
+    __vite_ssr_import_3__.\u0275\u0275element(1, "app-code-text", 3);
+    __vite_ssr_import_3__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_3__.\u0275\u0275nextContext();
+    __vite_ssr_import_3__.\u0275\u0275advance();
+    __vite_ssr_import_3__.\u0275\u0275property("text", ctx_r0.message());
+  }
+}
+function ViewState_Conditional_1_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_3__.\u0275\u0275elementStart(0, "p", 1);
+    __vite_ssr_import_3__.\u0275\u0275text(1);
+    __vite_ssr_import_3__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_3__.\u0275\u0275nextContext();
+    __vite_ssr_import_3__.\u0275\u0275advance();
+    __vite_ssr_import_3__.\u0275\u0275textInterpolate(ctx_r0.loadingText());
+  }
+}
+function ViewState_Conditional_2_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_3__.\u0275\u0275elementStart(0, "div", 2);
+    __vite_ssr_import_3__.\u0275\u0275element(1, "app-code-text", 3);
+    __vite_ssr_import_3__.\u0275\u0275projection(2);
+    __vite_ssr_import_3__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_3__.\u0275\u0275nextContext();
+    __vite_ssr_import_3__.\u0275\u0275advance();
+    __vite_ssr_import_3__.\u0275\u0275property("text", ctx_r0.emptyText());
+  }
+}
+function ViewState_Conditional_3_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_3__.\u0275\u0275projection(0, 1);
+  }
+}
+var CodeText = class _CodeText {
+  text = __vite_ssr_import_2__.input.required(
+    ...ngDevMode ? [{ debugName: "text" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  parts = (0,__vite_ssr_import_2__.computed)(
+    () => (0,__vite_ssr_import_1__.codeParts)(this.text()),
+    ...ngDevMode ? [{ debugName: "parts" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  static \u0275fac = function CodeText_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _CodeText)();
+  };
+  static \u0275cmp = /* @__PURE__ */ __vite_ssr_import_3__.\u0275\u0275defineComponent({ type: _CodeText, selectors: [["app-code-text"]], inputs: { text: [1, "text"] }, decls: 2, vars: 0, template: function CodeText_Template(rf, ctx) {
+    if (rf & 1) {
+      __vite_ssr_import_3__.\u0275\u0275repeaterCreate(0, CodeText_For_1_Template, 2, 1, null, null, __vite_ssr_import_3__.\u0275\u0275repeaterTrackByIndex);
+    };
+    if (rf & 2) {
+      __vite_ssr_import_3__.\u0275\u0275repeater(ctx.parts());
+    }
+  }, encapsulation: 2 });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_3__.\u0275setClassMetadata(CodeText, [{
+    type: __vite_ssr_import_2__.Component,
+    args: [{
+      selector: "app-code-text",
+      changeDetection: __vite_ssr_import_2__.ChangeDetectionStrategy.OnPush,
+      template: `@for (part of parts(); track $index) {@if (part.code) {<code>{{ part.text }}</code>} @else {{{ part.text }}}}`
+    }]
+  }], null, { text: [{ type: __vite_ssr_import_3__.Input, args: [{ isSignal: true, alias: "text", required: true }] }] });
+})();
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_3__.\u0275setClassDebugInfo(CodeText, { className: "CodeText", filePath: "src/app/shared/view-state.ts", lineNumber: 11 });
+})();
+var ViewState = class _ViewState {
+  loading = (0,__vite_ssr_import_2__.input)(
+    false,
+    ...ngDevMode ? [{ debugName: "loading" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  error = (0,__vite_ssr_import_2__.input)(
+    void 0,
+    ...ngDevMode ? [{ debugName: "error" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  empty = (0,__vite_ssr_import_2__.input)(
+    false,
+    ...ngDevMode ? [{ debugName: "empty" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  emptyText = (0,__vite_ssr_import_2__.input)(
+    "Nothing here yet.",
+    ...ngDevMode ? [{ debugName: "emptyText" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  loadingText = (0,__vite_ssr_import_2__.input)(
+    "Loading\u2026",
+    ...ngDevMode ? [{ debugName: "loadingText" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  config = (0,__vite_ssr_import_2__.inject)((0,__vite_ssr_import_0__.ConfigService));
+  message = (0,__vite_ssr_import_2__.computed)(
+    () => (0,__vite_ssr_import_1__.describeError)(this.error(), this.config.isTeam() ? "team" : "local"),
+    ...ngDevMode ? [{ debugName: "message" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  static \u0275fac = function ViewState_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _ViewState)();
+  };
+  static \u0275cmp = /* @__PURE__ */ __vite_ssr_import_3__.\u0275\u0275defineComponent({ type: _ViewState, selectors: [["app-view-state"]], inputs: { loading: [1, "loading"], error: [1, "error"], empty: [1, "empty"], emptyText: [1, "emptyText"], loadingText: [1, "loadingText"] }, ngContentSelectors: _c1, decls: 4, vars: 1, consts: [["role", "alert", 1, "notice", "notice-error"], ["role", "status", "aria-live", "polite", 1, "notice", "notice-loading"], [1, "notice", "notice-empty"], [3, "text"]], template: function ViewState_Template(rf, ctx) {
+    if (rf & 1) {
+      __vite_ssr_import_3__.\u0275\u0275projectionDef(_c0);
+      __vite_ssr_import_3__.\u0275\u0275conditionalCreate(0, ViewState_Conditional_0_Template, 2, 1, "div", 0)(1, ViewState_Conditional_1_Template, 2, 1, "p", 1)(2, ViewState_Conditional_2_Template, 3, 1, "div", 2)(3, ViewState_Conditional_3_Template, 1, 0);
+    };
+    if (rf & 2) {
+      __vite_ssr_import_3__.\u0275\u0275conditional(ctx.error() ? 0 : ctx.loading() ? 1 : ctx.empty() ? 2 : 3);
+    }
+  }, dependencies: [CodeText], encapsulation: 2 });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_3__.\u0275setClassMetadata(ViewState, [{
+    type: __vite_ssr_import_2__.Component,
+    args: [{
+      selector: "app-view-state",
+      imports: [CodeText],
+      changeDetection: __vite_ssr_import_2__.ChangeDetectionStrategy.OnPush,
+      template: `
+    @if (error()) {
+      <div class="notice notice-error" role="alert">
+        <app-code-text [text]="message()" />
+      </div>
+    } @else if (loading()) {
+      <p class="notice notice-loading" role="status" aria-live="polite">{{ loadingText() }}</p>
+    } @else if (empty()) {
+      <div class="notice notice-empty">
+        <app-code-text [text]="emptyText()" />
+        <ng-content select="[empty]" />
+      </div>
+    } @else {
+      <ng-content />
+    }
+  `
+    }]
+  }], null, { loading: [{ type: __vite_ssr_import_3__.Input, args: [{ isSignal: true, alias: "loading", required: false }] }], error: [{ type: __vite_ssr_import_3__.Input, args: [{ isSignal: true, alias: "error", required: false }] }], empty: [{ type: __vite_ssr_import_3__.Input, args: [{ isSignal: true, alias: "empty", required: false }] }], emptyText: [{ type: __vite_ssr_import_3__.Input, args: [{ isSignal: true, alias: "emptyText", required: false }] }], loadingText: [{ type: __vite_ssr_import_3__.Input, args: [{ isSignal: true, alias: "loadingText", required: false }] }] });
+})();
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_3__.\u0275setClassDebugInfo(ViewState, { className: "ViewState", filePath: "src/app/shared/view-state.ts", lineNumber: 41 });
+})();
+
+
+//# debugId=cc89b35c-acd0-5ad1-aaa3-74c4bc255d82
+//# sourceMappingURL=chunk-A4AIG2JF.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL2NodW5rLUE0QUlHMkpGLmpzIix7InVybHMiOiI1IiwiaWRzIjoiNiJ9LFsiNyIsIjgiLCI5Il0sW10sWyI3IiwiOCIsIjkiXSx7fSwiL2NodW5rLU1KU04yS1dRLmpzIiwiL2NodW5rLVM2UkxDMzQ3LmpzIiwiL0Bmcy9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuMl9yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb3JlL2Zlc20yMDIyL2NvcmUubWpzIl0=
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;;;;AAAA;;;;;;;;;;AAQoE;AAAM;AAAe;;;;AAAf;AAAA;;;;;AAA+B;;;;AAAA;;;;;AAAtD,gHAAiB;;;;AAAjB;;;;;;;AAiB7C;AACE;AACF;;;;AADiB;AAAA;;;;;AAGjB;AAAkE;AAAmB;;;;AAAnB;AAAA;;;;;AAElE;AACE;AACA;AACF;;;;AAFiB;AAAA;;;;;AAIjB;;;AA1BA,IAAO,WAAP,MAAO,UAAQ;EACV,OAAO,4BAAM;;;;;;EACH,QAAQ;AAAA,IAAS,MAAM,oCAAU,KAAK,KAAI,CAAE;;;;;;;qCAFpD,WAAQ;EAAA;+FAAR,WAAQ;AAAA;AAFR;;;AAAA,4DAAO;;;;;kGAEP,UAAQ;UALpB;WAAU;MACT,UAAU;MACV,iBAAiB,8CAAwB;MACzC,UAAU;KACX;;;;mGACY,UAAQ;AAAA;AA8Bf,IAAO,YAAP,MAAO,WAAS;EACX,UAAU;AAAA,IAAM;;;;;;EAChB,QAAQ;AAAA,IAAe;;;;;;EACvB,QAAQ;AAAA,IAAM;;;;;;EACd,YAAY;AAAA,IAAM;;;;;;EAClB,cAAc;AAAA,IAAM;;;;;;EACZ,SAAS,oCAAO,oCAAa;EAC3B,UAAU;AAAA,IAAS,MAAM,wCAAc,KAAK,MAAK,GAAI,KAAK,OAAO,OAAM,IAAK,SAAS,OAAO;;;;;;;qCAPpG,YAAS;EAAA;+FAAT,YAAS;AAAA;;AAhBlB,+GAAe,mDAIS,qDAEF;;;AANtB;;oBAdS,QAAQ;;;kGA8BR,WAAS;UArBrB;WAAU;MACT,UAAU;MACV,SAAS,CAAC,QAAQ;MAClB,iBAAiB,8CAAwB;MACzC,UAAU;;;;;;;;;;;;;;;;KAgBX;;;;mGACY,WAAS;AAAA","names":[],"ignoreList":[],"sources":["src/app/shared/view-state.ts"],"sourcesContent":["import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';\nimport { ConfigService } from '../core/config.service';\nimport { codeParts, describeError } from '../core/format';\n\n/** Renders text, turning `backtick` spans into <code>. */\n@Component({\n  selector: 'app-code-text',\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `@for (part of parts(); track $index) {@if (part.code) {<code>{{ part.text }}</code>} @else {{{ part.text }}}}`,\n})\nexport class CodeText {\n  readonly text = input.required<string>();\n  protected readonly parts = computed(() => codeParts(this.text()));\n}\n\n/**\n * Loading / error / empty wrapper used by every view. Projected content is shown only when there\n * is data. `error` takes anything a resource or HttpClient call can throw.\n */\n@Component({\n  selector: 'app-view-state',\n  imports: [CodeText],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    @if (error()) {\n      <div class=\"notice notice-error\" role=\"alert\">\n        <app-code-text [text]=\"message()\" />\n      </div>\n    } @else if (loading()) {\n      <p class=\"notice notice-loading\" role=\"status\" aria-live=\"polite\">{{ loadingText() }}</p>\n    } @else if (empty()) {\n      <div class=\"notice notice-empty\">\n        <app-code-text [text]=\"emptyText()\" />\n        <ng-content select=\"[empty]\" />\n      </div>\n    } @else {\n      <ng-content />\n    }\n  `,\n})\nexport class ViewState {\n  readonly loading = input(false);\n  readonly error = input<unknown>(undefined);\n  readonly empty = input(false);\n  readonly emptyText = input('Nothing here yet.');\n  readonly loadingText = input('Loading…');\n  private readonly config = inject(ConfigService);\n  protected readonly message = computed(() => describeError(this.error(), this.config.isTeam() ? 'team' : 'local'));\n}\n"],"file":"/chunk-A4AIG2JF.js"}

@@ -1,0 +1,68 @@
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-OPVYM5CH.js", {"importedNames":["PromptCard"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-S6RLC347.js");
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/chunk-RSTWSNOR.js");
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/testing.mjs", {"importedNames":["TestBed"]});
+
+
+
+// src/app/shared/prompt-card.spec.ts
+
+var prompt = {
+	id: "abcdef1234567890",
+	shortId: "abcdef12",
+	agent: "claude-code",
+	sessionId: "s1",
+	timestamp: "2026-12-09T10:00:00Z",
+	repo: "ng-center",
+	text: "fix it",
+	followUps: ["still broken", "try again"],
+	outcome: "retried",
+	score: 3,
+	findings: [{
+		ruleId: "vague-reference",
+		severity: "warn",
+		message: "Says \"it\" without saying what.",
+		evidence: "fix it",
+		guidance: "Name the file and the error."
+	}]
+};
+describe("PromptCard", () => {
+	async function setup() {
+		const fixture = __vite_ssr_import_3__.TestBed.createComponent((0,__vite_ssr_import_0__.PromptCard));
+		fixture.componentRef.setInput("prompt", prompt);
+		await fixture.whenStable();
+		return {
+			fixture,
+			el: fixture.nativeElement
+		};
+	}
+	it("shows the text, meta, findings with guidance and collapsed follow-ups", async () => {
+		const { el } = await setup();
+		expect(el.textContent).toContain("fix it");
+		expect(el.textContent).toContain("abcdef12");
+		expect(el.textContent).toContain("Claude Code");
+		expect(el.textContent).toContain("retried");
+		expect(el.querySelector(".finding")?.textContent).toContain("vague-reference");
+		expect(el.querySelector(".guidance")?.textContent).toContain("Name the file and the error.");
+		const details = el.querySelector("details.follow-ups");
+		expect(details.open).toBe(false);
+		expect(details.querySelectorAll("li").length).toBe(2);
+	});
+	it("emits delete only after the confirm step", async () => {
+		const { fixture, el } = await setup();
+		const emitted = [];
+		fixture.componentInstance.delete.subscribe((id) => emitted.push(id));
+		el.querySelector(".prompt-actions button").click();
+		await fixture.whenStable();
+		expect(emitted).toEqual([]);
+		const yes = [...el.querySelectorAll(".prompt-actions button")].find((b) => b.textContent?.includes("Yes, delete"));
+		yes.click();
+		await fixture.whenStable();
+		expect(emitted).toEqual([prompt.id]);
+	});
+});
+//# debugId=919ca998-d9fb-5de2-a6a9-f38df6dcde62
+//# sourceMappingURL=spec-app-shared-prompt-card.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL3NyYy9hcHAvc2hhcmVkL3Byb21wdC1jYXJkLnNwZWMudHMiLHsidXJscyI6IjUiLCJpZHMiOiI2In0sWyI3IiwiOCIsIjkiLCIxMCJdLFtdLFsiNyIsIjgiLCI5IiwiMTAiXSx7fSwiL2NodW5rLU9QVllNNUNILmpzIiwiL2NodW5rLVM2UkxDMzQ3LmpzIiwiL2NodW5rLVJTVFdTTk9SLmpzIiwiL0Bmcy9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuMl9yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb3JlL2Zlc20yMDIyL3Rlc3RpbmcubWpzIl0=
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;;;AAAA;;;;;;AAIA,IAAM,SAAoB;CACxB,IAAI;CACJ,SAAS;CACT,OAAO;CACP,WAAW;CACX,WAAW;CACX,MAAM;CACN,MAAM;CACN,WAAW,CAAC,gBAAgB,WAAW;CACvC,SAAS;CACT,OAAO;CACP,UAAU,CACR;EAAE,QAAQ;EAAmB,UAAU;EAAQ,SAAS;EAAkC,UAAU;EAAU,UAAU;CAA+B,CACzJ;AACF;AAEA,SAAS,oBAAoB;CAC3B,eAAe,QAAQ;EACrB,MAAM,UAAU,8BAAQ,mBAAgB,iCAAU;EAClD,QAAQ,aAAa,SAAS,UAAU,MAAM;EAC9C,MAAM,QAAQ,WAAW;EACzB,OAAO;GAAE;GAAS,IAAI,QAAQ;EAA6B;CAC7D;CAEA,GAAG,yEAAyE,YAAY;EACtF,MAAM,EAAE,OAAO,MAAM,MAAM;EAC3B,OAAO,GAAG,WAAW,EAAE,UAAU,QAAQ;EACzC,OAAO,GAAG,WAAW,EAAE,UAAU,UAAU;EAC3C,OAAO,GAAG,WAAW,EAAE,UAAU,aAAa;EAC9C,OAAO,GAAG,WAAW,EAAE,UAAU,SAAS;EAC1C,OAAO,GAAG,cAAc,UAAU,GAAG,WAAW,EAAE,UAAU,iBAAiB;EAC7E,OAAO,GAAG,cAAc,WAAW,GAAG,WAAW,EAAE,UAAU,8BAA8B;EAC3F,MAAM,UAAU,GAAG,cAAc,oBAAoB;EACrD,OAAO,QAAQ,IAAI,EAAE,KAAK,KAAK;EAC/B,OAAO,QAAQ,iBAAiB,IAAI,EAAE,MAAM,EAAE,KAAK,CAAC;CACtD,CAAC;CAED,GAAG,4CAA4C,YAAY;EACzD,MAAM,EAAE,SAAS,OAAO,MAAM,MAAM;EACpC,MAAM,UAAoB,CAAC;EAC3B,QAAQ,kBAAkB,OAAO,WAAW,OAAO,QAAQ,KAAK,EAAE,CAAC;EAElE,GAAG,cAAc,wBAAwB,EAAwB,MAAM;EACxE,MAAM,QAAQ,WAAW;EACzB,OAAO,OAAO,EAAE,QAAQ,CAAC,CAAC;EAE1B,MAAM,MAAM,CAAC,GAAG,GAAG,iBAAiB,wBAAwB,CAAC,EAAE,MAAM,MAAM,EAAE,aAAa,SAAS,aAAa,CAAC;EACjH,IAAI,MAAM;EACV,MAAM,QAAQ,WAAW;EACzB,OAAO,OAAO,EAAE,QAAQ,CAAC,OAAO,EAAE,CAAC;CACrC,CAAC;AACH,CAAC","names":[],"ignoreList":[],"sources":["prompt-card.spec.ts"],"sourcesContent":["import { TestBed } from '@angular/core/testing';\nimport { ApiPrompt } from '../api.types';\nimport { PromptCard } from './prompt-card';\n\nconst prompt: ApiPrompt = {\n  id: 'abcdef1234567890',\n  shortId: 'abcdef12',\n  agent: 'claude-code',\n  sessionId: 's1',\n  timestamp: '2026-12-09T10:00:00Z',\n  repo: 'ng-center',\n  text: 'fix it',\n  followUps: ['still broken', 'try again'],\n  outcome: 'retried',\n  score: 3,\n  findings: [\n    { ruleId: 'vague-reference', severity: 'warn', message: 'Says \"it\" without saying what.', evidence: 'fix it', guidance: 'Name the file and the error.' },\n  ],\n};\n\ndescribe('PromptCard', () => {\n  async function setup() {\n    const fixture = TestBed.createComponent(PromptCard);\n    fixture.componentRef.setInput('prompt', prompt);\n    await fixture.whenStable();\n    return { fixture, el: fixture.nativeElement as HTMLElement };\n  }\n\n  it('shows the text, meta, findings with guidance and collapsed follow-ups', async () => {\n    const { el } = await setup();\n    expect(el.textContent).toContain('fix it');\n    expect(el.textContent).toContain('abcdef12');\n    expect(el.textContent).toContain('Claude Code');\n    expect(el.textContent).toContain('retried');\n    expect(el.querySelector('.finding')?.textContent).toContain('vague-reference');\n    expect(el.querySelector('.guidance')?.textContent).toContain('Name the file and the error.');\n    const details = el.querySelector('details.follow-ups') as HTMLDetailsElement;\n    expect(details.open).toBe(false);\n    expect(details.querySelectorAll('li').length).toBe(2);\n  });\n\n  it('emits delete only after the confirm step', async () => {\n    const { fixture, el } = await setup();\n    const emitted: string[] = [];\n    fixture.componentInstance.delete.subscribe((id) => emitted.push(id));\n\n    (el.querySelector('.prompt-actions button') as HTMLButtonElement).click();\n    await fixture.whenStable();\n    expect(emitted).toEqual([]);\n\n    const yes = [...el.querySelectorAll('.prompt-actions button')].find((b) => b.textContent?.includes('Yes, delete')) as HTMLButtonElement;\n    yes.click();\n    await fixture.whenStable();\n    expect(emitted).toEqual([prompt.id]);\n  });\n});\n"],"file":"/src/app/shared/prompt-card.spec.ts"}

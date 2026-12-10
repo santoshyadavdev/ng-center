@@ -1,0 +1,168 @@
+__vite_ssr_exportName__("DeleteAllDialog", () => { try { return DeleteAllDialog } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["ChangeDetectionStrategy","Component","computed","input","output","signal","viewChild"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs");
+// src/app/shared/delete-all-dialog.ts
+
+
+var _c0 = ["dialog"];
+var CONFIRM_WORD = "DELETE";
+var DeleteAllDialog = class _DeleteAllDialog {
+  busy = (0,__vite_ssr_import_0__.input)(
+    false,
+    ...ngDevMode ? [{ debugName: "busy" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  confirmed = (0,__vite_ssr_import_0__.output)();
+  word = CONFIRM_WORD;
+  typed = (0,__vite_ssr_import_0__.signal)(
+    "",
+    ...ngDevMode ? [{ debugName: "typed" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  canConfirm = (0,__vite_ssr_import_0__.computed)(
+    () => this.typed().trim() === CONFIRM_WORD,
+    ...ngDevMode ? [{ debugName: "canConfirm" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  dialog = __vite_ssr_import_0__.viewChild.required(
+    "dialog",
+    ...ngDevMode ? [{ debugName: "dialog" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  open() {
+    const el = this.dialog().nativeElement;
+    this.typed.set("");
+    if (typeof el.showModal === "function")
+      el.showModal();
+    else
+      el.setAttribute("open", "");
+  }
+  close() {
+    const el = this.dialog().nativeElement;
+    if (typeof el.close === "function")
+      el.close();
+    else
+      el.removeAttribute("open");
+    this.typed.set("");
+  }
+  submit(event) {
+    event.preventDefault();
+    if (!this.canConfirm())
+      return;
+    this.close();
+    this.confirmed.emit();
+  }
+  static \u0275fac = function DeleteAllDialog_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _DeleteAllDialog)();
+  };
+  static \u0275cmp = /* @__PURE__ */ __vite_ssr_import_1__.\u0275\u0275defineComponent({ type: _DeleteAllDialog, selectors: [["app-delete-all-dialog"]], viewQuery: function DeleteAllDialog_Query(rf, ctx) {
+    if (rf & 1) {
+      __vite_ssr_import_1__.\u0275\u0275viewQuerySignal(ctx.dialog, _c0, 5);
+    };
+    if (rf & 2) {
+      __vite_ssr_import_1__.\u0275\u0275queryAdvance();
+    }
+  }, inputs: { busy: [1, "busy"] }, outputs: { confirmed: "confirmed" }, decls: 20, vars: 4, consts: [["dialog", ""], ["type", "button", 1, "btn", "btn-danger-outline", 3, "click", "disabled"], ["aria-labelledby", "delete-all-title", 1, "dialog", 3, "close"], ["method", "dialog", 3, "submit"], ["id", "delete-all-title"], ["for", "delete-all-input"], ["id", "delete-all-input", "type", "text", "autocomplete", "off", "spellcheck", "false", 3, "input", "value"], [1, "dialog-actions"], ["type", "button", 1, "btn", 3, "click"], ["type", "submit", 1, "btn", "btn-danger", 3, "disabled"]], template: function DeleteAllDialog_Template(rf, ctx) {
+    if (rf & 1) {
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(0, "button", 1);
+      __vite_ssr_import_1__.\u0275\u0275domListener("click", function DeleteAllDialog_Template_button_click_0_listener() {
+        return ctx.open();
+      });
+      __vite_ssr_import_1__.\u0275\u0275text(1, "Delete all prompts");
+      __vite_ssr_import_1__.\u0275\u0275domElementEnd();
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(2, "dialog", 2, 0);
+      __vite_ssr_import_1__.\u0275\u0275domListener("close", function DeleteAllDialog_Template_dialog_close_2_listener() {
+        return ctx.typed.set("");
+      });
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(4, "form", 3);
+      __vite_ssr_import_1__.\u0275\u0275domListener("submit", function DeleteAllDialog_Template_form_submit_4_listener($event) {
+        return ctx.submit($event);
+      });
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(5, "h2", 4);
+      __vite_ssr_import_1__.\u0275\u0275text(6, "Delete all prompts?");
+      __vite_ssr_import_1__.\u0275\u0275domElementEnd();
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(7, "p");
+      __vite_ssr_import_1__.\u0275\u0275text(8, "This removes every captured prompt for this repo. It can't be undone.");
+      __vite_ssr_import_1__.\u0275\u0275domElementEnd();
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(9, "label", 5);
+      __vite_ssr_import_1__.\u0275\u0275text(10, "Type ");
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(11, "strong");
+      __vite_ssr_import_1__.\u0275\u0275text(12);
+      __vite_ssr_import_1__.\u0275\u0275domElementEnd();
+      __vite_ssr_import_1__.\u0275\u0275text(13, " to confirm");
+      __vite_ssr_import_1__.\u0275\u0275domElementEnd();
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(14, "input", 6);
+      __vite_ssr_import_1__.\u0275\u0275domListener("input", function DeleteAllDialog_Template_input_input_14_listener($event) {
+        return ctx.typed.set($event.target.value);
+      });
+      __vite_ssr_import_1__.\u0275\u0275domElementEnd();
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(15, "div", 7)(16, "button", 8);
+      __vite_ssr_import_1__.\u0275\u0275domListener("click", function DeleteAllDialog_Template_button_click_16_listener() {
+        return ctx.close();
+      });
+      __vite_ssr_import_1__.\u0275\u0275text(17, "Cancel");
+      __vite_ssr_import_1__.\u0275\u0275domElementEnd();
+      __vite_ssr_import_1__.\u0275\u0275domElementStart(18, "button", 9);
+      __vite_ssr_import_1__.\u0275\u0275text(19, "Delete all prompts");
+      __vite_ssr_import_1__.\u0275\u0275domElementEnd()()()();
+    };
+    if (rf & 2) {
+      __vite_ssr_import_1__.\u0275\u0275domProperty("disabled", ctx.busy());
+      __vite_ssr_import_1__.\u0275\u0275advance(12);
+      __vite_ssr_import_1__.\u0275\u0275textInterpolate(ctx.word);
+      __vite_ssr_import_1__.\u0275\u0275advance(2);
+      __vite_ssr_import_1__.\u0275\u0275domProperty("value", ctx.typed());
+      __vite_ssr_import_1__.\u0275\u0275advance(4);
+      __vite_ssr_import_1__.\u0275\u0275domProperty("disabled", !ctx.canConfirm());
+    }
+  }, encapsulation: 2 });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_1__.\u0275setClassMetadata(DeleteAllDialog, [{
+    type: __vite_ssr_import_0__.Component,
+    args: [{
+      selector: "app-delete-all-dialog",
+      changeDetection: __vite_ssr_import_0__.ChangeDetectionStrategy.OnPush,
+      template: `
+    <button type="button" class="btn btn-danger-outline" (click)="open()" [disabled]="busy()">Delete all prompts</button>
+    <dialog #dialog class="dialog" aria-labelledby="delete-all-title" (close)="typed.set('')">
+      <form method="dialog" (submit)="submit($event)">
+        <h2 id="delete-all-title">Delete all prompts?</h2>
+        <p>This removes every captured prompt for this repo. It can't be undone.</p>
+        <label for="delete-all-input">Type <strong>{{ word }}</strong> to confirm</label>
+        <input
+          id="delete-all-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="typed()"
+          (input)="typed.set($any($event.target).value)"
+        />
+        <div class="dialog-actions">
+          <button type="button" class="btn" (click)="close()">Cancel</button>
+          <button type="submit" class="btn btn-danger" [disabled]="!canConfirm()">Delete all prompts</button>
+        </div>
+      </form>
+    </dialog>
+  `
+    }]
+  }], null, { busy: [{ type: __vite_ssr_import_1__.Input, args: [{ isSignal: true, alias: "busy", required: false }] }], confirmed: [{ type: __vite_ssr_import_1__.Output, args: ["confirmed"] }], dialog: [{ type: __vite_ssr_import_1__.ViewChild, args: ["dialog", { isSignal: true }] }] });
+})();
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_1__.\u0275setClassDebugInfo(DeleteAllDialog, { className: "DeleteAllDialog", filePath: "src/app/shared/delete-all-dialog.ts", lineNumber: 32 });
+})();
+
+
+//# debugId=759ff8d5-0c4b-5b76-a595-bdd39ffed115
+//# sourceMappingURL=chunk-VHOUDP5P.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL2NodW5rLVZIT1VEUDVQLmpzIix7InVybHMiOiI1IiwiaWRzIjoiNiJ9LFsiNyJdLFtdLFsiNyJdLHt9LCIvQGZzL1VzZXJzL3NhbnRvc2h5YWRhdmRldi9jb2RlL25nLWNlbnRlci9ub2RlX21vZHVsZXMvLnBucG0vQGFuZ3VsYXIrY29yZUAyMi4zLjJfQGFuZ3VsYXIrY29tcGlsZXJAMjIuMy4yX3J4anNANy44LjIvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL2NvcmUvZmVzbTIwMjIvY29yZS5tanMiXQ==
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;AAAA;;;;;;AAEO,IAAM,eAAe;AA6BtB,IAAO,kBAAP,MAAO,iBAAe;EACjB,OAAO;AAAA,IAAM;;;;;;EACb,YAAY,kCAAW;EAEb,OAAO;EACP,QAAQ;AAAA,IAAO;;;;;;EACf,aAAa;AAAA,IAAS,MAAM,KAAK,MAAK,EAAG,KAAI,MAAO;;;;;;EACtD,SAAS,gCAAU;IAAwC;;;;;;EAE5E,OAAY;AACV,UAAM,KAAK,KAAK,OAAM,EAAG;AACzB,SAAK,MAAM,IAAI,EAAE;AAEjB,QAAI,OAAO,GAAG,cAAc;AAAY,SAAG,UAAS;;AAC/C,SAAG,aAAa,QAAQ,EAAE;EACjC;EAEA,QAAa;AACX,UAAM,KAAK,KAAK,OAAM,EAAG;AACzB,QAAI,OAAO,GAAG,UAAU;AAAY,SAAG,MAAK;;AACvC,SAAG,gBAAgB,MAAM;AAC9B,SAAK,MAAM,IAAI,EAAE;EACnB;EAEU,OAAO,OAAmB;AAClC,UAAM,eAAc;AACpB,QAAI,CAAC,KAAK,WAAU;AAAI;AACxB,SAAK,MAAK;AACV,SAAK,UAAU,KAAI;EACrB;;qCA7BW,kBAAe;EAAA;+FAAf,kBAAe;AAAA;;;;;;;;AAtBxB;AAAqD;AAAA,eAAS;MAAM;AAAsB;AAAkB;AAC5G;AAAkE;AAAA,eAAS,cAAU,EAAE;MAAC;AACtF;AAAsB;AAAA,eAAU;MAAc;AAC5C;AAA0B;AAAmB;AAC7C;AAAG;AAAqE;AACxE;AAA8B;AAAK;AAAQ;AAAU;AAAU;AAAU;AACzE;AAME;AAAA,eAAS;MAAoC;AAN/C;AAQA,sEAA4B;AACQ;AAAA,eAAS;MAAO;AAAE;AAAM;AAC1D;AAAwE;AAAkB,wDAAS,EAC/F,EACD;;;AAlB6D;AAKvB;AAAA;AAMzC;AAAA;AAK6C;AAAA;;;;;kGAM1C,iBAAe;UA1B3B;WAAU;MACT,UAAU;MACV,iBAAiB,8CAAwB;MACzC,UAAU;;;;;;;;;;;;;;;;;;;;;;KAsBX;4PAQ6E,UAAQ;AAAA;;mGAPzE,iBAAe;AAAA","names":[],"ignoreList":[],"sources":["src/app/shared/delete-all-dialog.ts"],"sourcesContent":["import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';\n\nexport const CONFIRM_WORD = 'DELETE';\n\n/** \"Delete all prompts\" behind a native <dialog>. The confirm button stays disabled until DELETE is typed. */\n@Component({\n  selector: 'app-delete-all-dialog',\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    <button type=\"button\" class=\"btn btn-danger-outline\" (click)=\"open()\" [disabled]=\"busy()\">Delete all prompts</button>\n    <dialog #dialog class=\"dialog\" aria-labelledby=\"delete-all-title\" (close)=\"typed.set('')\">\n      <form method=\"dialog\" (submit)=\"submit($event)\">\n        <h2 id=\"delete-all-title\">Delete all prompts?</h2>\n        <p>This removes every captured prompt for this repo. It can't be undone.</p>\n        <label for=\"delete-all-input\">Type <strong>{{ word }}</strong> to confirm</label>\n        <input\n          id=\"delete-all-input\"\n          type=\"text\"\n          autocomplete=\"off\"\n          spellcheck=\"false\"\n          [value]=\"typed()\"\n          (input)=\"typed.set($any($event.target).value)\"\n        />\n        <div class=\"dialog-actions\">\n          <button type=\"button\" class=\"btn\" (click)=\"close()\">Cancel</button>\n          <button type=\"submit\" class=\"btn btn-danger\" [disabled]=\"!canConfirm()\">Delete all prompts</button>\n        </div>\n      </form>\n    </dialog>\n  `,\n})\nexport class DeleteAllDialog {\n  readonly busy = input(false);\n  readonly confirmed = output<void>();\n\n  protected readonly word = CONFIRM_WORD;\n  protected readonly typed = signal('');\n  protected readonly canConfirm = computed(() => this.typed().trim() === CONFIRM_WORD);\n  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');\n\n  open(): void {\n    const el = this.dialog().nativeElement;\n    this.typed.set('');\n    // jsdom has no showModal(); fall back to the open attribute.\n    if (typeof el.showModal === 'function') el.showModal();\n    else el.setAttribute('open', '');\n  }\n\n  close(): void {\n    const el = this.dialog().nativeElement;\n    if (typeof el.close === 'function') el.close();\n    else el.removeAttribute('open');\n    this.typed.set('');\n  }\n\n  protected submit(event: Event): void {\n    event.preventDefault();\n    if (!this.canConfirm()) return;\n    this.close();\n    this.confirmed.emit();\n  }\n}\n"],"file":"/chunk-VHOUDP5P.js"}

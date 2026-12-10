@@ -1,0 +1,39 @@
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-VHOUDP5P.js", {"importedNames":["DeleteAllDialog"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-RSTWSNOR.js");
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/testing.mjs", {"importedNames":["TestBed"]});
+
+
+// src/app/shared/delete-all-dialog.spec.ts
+
+describe("DeleteAllDialog", () => {
+	it("keeps the confirm button disabled until DELETE is typed", async () => {
+		const fixture = __vite_ssr_import_2__.TestBed.createComponent((0,__vite_ssr_import_0__.DeleteAllDialog));
+		await fixture.whenStable();
+		const el = fixture.nativeElement;
+		let confirmed = 0;
+		fixture.componentInstance.confirmed.subscribe(() => confirmed++);
+		fixture.componentInstance.open();
+		await fixture.whenStable();
+		const input = el.querySelector("#delete-all-input");
+		const confirm = el.querySelector("dialog button[type=\"submit\"]");
+		expect(confirm.disabled).toBe(true);
+		for (const value of ["delete", "DELET"]) {
+			input.value = value;
+			input.dispatchEvent(new Event("input"));
+			await fixture.whenStable();
+			expect(confirm.disabled).toBe(true);
+		};
+		input.value = "DELETE";
+		input.dispatchEvent(new Event("input"));
+		await fixture.whenStable();
+		expect(confirm.disabled).toBe(false);
+		el.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
+		await fixture.whenStable();
+		expect(confirmed).toBe(1);
+	});
+});
+//# debugId=675faeee-57f0-5411-870c-eb3bac9ebbb0
+//# sourceMappingURL=spec-app-shared-delete-all-dialog.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL3NyYy9hcHAvc2hhcmVkL2RlbGV0ZS1hbGwtZGlhbG9nLnNwZWMudHMiLHsidXJscyI6IjUiLCJpZHMiOiI2In0sWyI3IiwiOCIsIjkiXSxbXSxbIjciLCI4IiwiOSJdLHt9LCIvY2h1bmstVkhPVURQNVAuanMiLCIvY2h1bmstUlNUV1NOT1IuanMiLCIvQGZzL1VzZXJzL3NhbnRvc2h5YWRhdmRldi9jb2RlL25nLWNlbnRlci9ub2RlX21vZHVsZXMvLnBucG0vQGFuZ3VsYXIrY29yZUAyMi4zLjJfQGFuZ3VsYXIrY29tcGlsZXJAMjIuMy4yX3J4anNANy44LjIvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL2NvcmUvZmVzbTIwMjIvdGVzdGluZy5tanMiXQ==
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;;AAAA;;;;;AAGA,SAAS,yBAAyB;CAChC,GAAG,2DAA2D,YAAY;EACxE,MAAM,UAAU,8BAAQ,mBAAgB,sCAAe;EACvD,MAAM,QAAQ,WAAW;EACzB,MAAM,KAAK,QAAQ;EACnB,IAAI,YAAY;EAChB,QAAQ,kBAAkB,UAAU,gBAAgB,WAAW;EAE/D,QAAQ,kBAAkB,KAAK;EAC/B,MAAM,QAAQ,WAAW;EACzB,MAAM,QAAQ,GAAG,cAAc,mBAAmB;EAClD,MAAM,UAAU,GAAG,cAAc,gCAA8B;EAC/D,OAAO,QAAQ,QAAQ,EAAE,KAAK,IAAI;EAElC,WAAW,SAAS,CAAC,UAAU,OAAO,GAAG;GACvC,MAAM,QAAQ;GACd,MAAM,cAAc,IAAI,MAAM,OAAO,CAAC;GACtC,MAAM,QAAQ,WAAW;GACzB,OAAO,QAAQ,QAAQ,EAAE,KAAK,IAAI;EACpC;EAEA,MAAM,QAAQ;EACd,MAAM,cAAc,IAAI,MAAM,OAAO,CAAC;EACtC,MAAM,QAAQ,WAAW;EACzB,OAAO,QAAQ,QAAQ,EAAE,KAAK,KAAK;EAEnC,GAAG,cAAc,MAAM,EAAG,cAAc,IAAI,MAAM,UAAU,EAAE,YAAY,KAAK,CAAC,CAAC;EACjF,MAAM,QAAQ,WAAW;EACzB,OAAO,SAAS,EAAE,KAAK,CAAC;CAC1B,CAAC;AACH,CAAC","names":[],"ignoreList":[],"sources":["delete-all-dialog.spec.ts"],"sourcesContent":["import { TestBed } from '@angular/core/testing';\nimport { DeleteAllDialog } from './delete-all-dialog';\n\ndescribe('DeleteAllDialog', () => {\n  it('keeps the confirm button disabled until DELETE is typed', async () => {\n    const fixture = TestBed.createComponent(DeleteAllDialog);\n    await fixture.whenStable();\n    const el = fixture.nativeElement as HTMLElement;\n    let confirmed = 0;\n    fixture.componentInstance.confirmed.subscribe(() => confirmed++);\n\n    fixture.componentInstance.open();\n    await fixture.whenStable();\n    const input = el.querySelector('#delete-all-input') as HTMLInputElement;\n    const confirm = el.querySelector('dialog button[type=\"submit\"]') as HTMLButtonElement;\n    expect(confirm.disabled).toBe(true);\n\n    for (const value of ['delete', 'DELET']) {\n      input.value = value;\n      input.dispatchEvent(new Event('input'));\n      await fixture.whenStable();\n      expect(confirm.disabled).toBe(true);\n    }\n\n    input.value = 'DELETE';\n    input.dispatchEvent(new Event('input'));\n    await fixture.whenStable();\n    expect(confirm.disabled).toBe(false);\n\n    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));\n    await fixture.whenStable();\n    expect(confirmed).toBe(1);\n  });\n});\n"],"file":"/src/app/shared/delete-all-dialog.spec.ts"}

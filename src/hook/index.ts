@@ -1,7 +1,7 @@
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isInitialized, repoDataDir, repoDbPath, statePath } from '../config/paths.js';
-import { readLocalSettings, writeLocalSettings } from '../config/local.js';
+import { readLocalSettings, updateLocalSettings, type SharingMode } from '../config/local.js';
 import { buildProfile, EMPTY_PROFILE, repoRoot } from '../context/index.js';
 import { stableId, type PromptEvent } from '../core/index.js';
 import { claudeCode } from '../ingest/claude-code.js';
@@ -28,12 +28,14 @@ export type Env = Record<string, string | undefined>;
 
 const NOTHING: HookResult = { stdout: null };
 
-export function noticeText(repo: string): string {
+export function noticeText(repo: string, mode: SharingMode = 'private'): string {
   return [
     `ngcoach is capturing your prompts in ${repo}.`,
     'They are stored in .ngcoach/data/ in this repo (git-ignored), with secrets replaced by [REDACTED].',
-    'You are in private mode: if this repo uses a team server, only summaries leave your machine.',
-    'Share redacted prompt text with names removed: ngcoach privacy share. Delete prompts: ngcoach delete. See them: ngcoach report.',
+    mode === 'private'
+      ? 'You are in private mode: if this repo uses a team server, only summaries leave your machine. Share redacted prompt text with names removed: ngcoach privacy share.'
+      : 'You are in sharing mode: if this repo uses a team server, summaries and your redacted prompt text, with names removed, are sent. Stop sharing: ngcoach privacy private.',
+    'Delete prompts: ngcoach delete. See them: ngcoach report.',
   ].join('\n');
 }
 
@@ -92,10 +94,9 @@ export function onUserPrompt(input: HookInput, now: Date = new Date()): HookResu
       store.close();
     }
 
-    const settings = readLocalSettings(repo);
-    if (settings.noticeShown) return NOTHING;
-    writeLocalSettings(repo, { ...settings, noticeShown: true });
-    return { stdout: JSON.stringify({ systemMessage: noticeText(repo) }) };
+    if (readLocalSettings(repo).noticeShown) return NOTHING;
+    const settings = updateLocalSettings(repo, { noticeShown: true });
+    return { stdout: JSON.stringify({ systemMessage: noticeText(repo, settings.mode) }) };
   } catch (err) {
     if (repo) logError(repo, err);
     return NOTHING;
@@ -115,7 +116,7 @@ export function onStop(input: HookInput, env: Env = process.env): HookResult {
     const state = new StateStore(statePath(env));
     const stores: Store[] = [];
     try {
-      scan({
+      const result = scan({
         state,
         openRepo: (r) => {
           if (!isInitialized(r)) return null;
@@ -127,6 +128,8 @@ export function onStop(input: HookInput, env: Env = process.env): HookResult {
         home: '',
         recordStats: false,
       });
+      // scan reports per-source problems (missing or unreadable transcript) instead of throwing.
+      for (const a of result.adapters) if (a.error) logError(repo, new Error(`Stop: ${a.error}`));
     } finally {
       for (const s of stores) s.close();
       state.close();

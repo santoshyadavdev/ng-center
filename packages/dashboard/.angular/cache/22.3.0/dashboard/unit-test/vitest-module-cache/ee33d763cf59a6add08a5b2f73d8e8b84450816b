@@ -1,0 +1,133 @@
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-32GCTB7V.js", {"importedNames":["SuggestionsView"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-7YNNW46M.js");
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/chunk-FGQVJQHX.js", {"importedNames":["ConfigService","TOKEN_HEADER"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/chunk-S6RLC347.js");
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/chunk-RSTWSNOR.js", {"importedNames":["__spreadProps","__spreadValues"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http.mjs", {"importedNames":["provideHttpClient"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http-testing.mjs", {"importedNames":["HttpTestingController","provideHttpClientTesting"]});
+const __vite_ssr_import_7__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/testing.mjs", {"importedNames":["TestBed"]});
+
+
+
+
+
+// src/app/views/suggestions.spec.ts
+
+
+
+var LIST = "http://api/api/suggestions";
+function suggestion(id, over = {}) {
+	return (0,__vite_ssr_import_4__.__spreadValues)({
+		id,
+		line: `- Always name the file (${id})`,
+		reason: "You often say \"it\".",
+		source: "rule",
+		ruleId: "vague-reference",
+		status: "pending",
+		createdAt: "2026-12-09T10:00:00Z",
+		decidedAt: null
+	}, over);
+}
+var page = { items: [
+	suggestion(1),
+	suggestion(2, {
+		source: "review",
+		ruleId: null
+	}),
+	suggestion(3, {
+		status: "approved",
+		decidedAt: "2026-12-09T11:00:00Z"
+	})
+] };
+describe("SuggestionsView", () => {
+	let http;
+	beforeEach(() => {
+		__vite_ssr_import_7__.TestBed.configureTestingModule({ providers: [(0,__vite_ssr_import_5__.provideHttpClient)(), (0,__vite_ssr_import_6__.provideHttpClientTesting)()] });
+		__vite_ssr_import_7__.TestBed.inject((0,__vite_ssr_import_2__.ConfigService)).config.set({
+			mode: "local",
+			apiBase: "http://api",
+			token: "tok"
+		});
+		http = __vite_ssr_import_7__.TestBed.inject((0,__vite_ssr_import_6__.HttpTestingController));
+	});
+	afterEach(() => http.verify());
+	async function setup(list = page) {
+		const fixture = __vite_ssr_import_7__.TestBed.createComponent((0,__vite_ssr_import_0__.SuggestionsView));
+		__vite_ssr_import_7__.TestBed.tick();
+		const req = http.expectOne(LIST);
+		expect(req.request.headers.get((0,__vite_ssr_import_2__.TOKEN_HEADER))).toBe("tok");
+		req.flush(list);
+		await fixture.whenStable();
+		return {
+			fixture,
+			el: fixture.nativeElement
+		};
+	}
+	function button(el, cardIndex, label) {
+		const card = el.querySelectorAll("li.suggestion")[cardIndex];
+		return [...card.querySelectorAll("button")].find((b) => b.textContent?.trim() === label);
+	}
+	const text = (el) => el.textContent.replace(/\s+/g, " ");
+	it("lists pending suggestions with their source, and decided ones collapsed", async () => {
+		const { el } = await setup();
+		const cards = el.querySelectorAll("li.suggestion");
+		expect(cards.length).toBe(2);
+		expect(text(cards[0])).toContain("rule vague-reference");
+		expect(text(cards[1])).toContain("/ngcoach:review");
+		expect(text(cards[0])).toContain("Approving writes this line to AGENTS.md");
+		const details = el.querySelector("details");
+		expect(details.open).toBe(false);
+		expect(details.querySelectorAll("li").length).toBe(1);
+	});
+	it("shows the empty state", async () => {
+		const { el } = await setup({ items: [] });
+		expect(text(el)).toContain("No suggestions yet. Run /ngcoach:review in Claude Code");
+	});
+	it("approves, tells the user to commit AGENTS.md, and reloads", async () => {
+		const { fixture, el } = await setup();
+		button(el, 0, "Approve").click();
+		const req = http.expectOne("http://api/api/suggestions/1/approve");
+		expect(req.request.method).toBe("POST");
+		expect(req.request.headers.get((0,__vite_ssr_import_2__.TOKEN_HEADER))).toBe("tok");
+		req.flush({ status: "approved" });
+		__vite_ssr_import_7__.TestBed.tick();
+		http.expectOne(LIST).flush({ items: [
+			page.items[1],
+			(0,__vite_ssr_import_4__.__spreadProps)((0,__vite_ssr_import_4__.__spreadValues)({}, page.items[0]), { status: "approved" }),
+			page.items[2]
+		] });
+		await fixture.whenStable();
+		expect(text(el)).toContain("Review the change and commit AGENTS.md");
+		expect(el.querySelectorAll("li.suggestion").length).toBe(1);
+	});
+	it("rejects and reloads", async () => {
+		const { fixture, el } = await setup();
+		button(el, 1, "Reject").click();
+		const req = http.expectOne("http://api/api/suggestions/2/reject");
+		expect(req.request.method).toBe("POST");
+		req.flush({ status: "rejected" });
+		__vite_ssr_import_7__.TestBed.tick();
+		http.expectOne(LIST).flush({ items: [page.items[0]] });
+		await fixture.whenStable();
+		expect(text(el)).toContain("Suggestion rejected.");
+	});
+	it("reloads the list on 409", async () => {
+		const { fixture, el } = await setup();
+		button(el, 0, "Approve").click();
+		http.expectOne("http://api/api/suggestions/1/approve").flush({ error: "Already decided." }, {
+			status: 409,
+			statusText: "Conflict"
+		});
+		__vite_ssr_import_7__.TestBed.tick();
+		http.expectOne(LIST).flush({ items: [(0,__vite_ssr_import_4__.__spreadProps)((0,__vite_ssr_import_4__.__spreadValues)({}, page.items[0]), { status: "rejected" })] });
+		await fixture.whenStable();
+		expect(text(el)).toContain("Already decided. The list has been refreshed.");
+		expect(el.querySelectorAll("li.suggestion").length).toBe(0);
+		expect(el.querySelector("[role=\"alert\"]")).toBeNull();
+	});
+});
+//# debugId=53e21983-ce3a-57f2-b06d-4cb5c05e2423
+//# sourceMappingURL=spec-app-views-suggestions.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL3NyYy9hcHAvdmlld3Mvc3VnZ2VzdGlvbnMuc3BlYy50cyIseyJ1cmxzIjoiNSIsImlkcyI6IjYifSxbIjciLCI4IiwiOSIsIjEwIiwiMTEiLCIxMiIsIjEzIiwiMTQiXSxbXSxbIjciLCI4IiwiOSIsIjEwIiwiMTEiLCIxMiIsIjEzIiwiMTQiXSx7fSwiL2NodW5rLTMyR0NUQjdWLmpzIiwiL2NodW5rLTdZTk5XNDZNLmpzIiwiL2NodW5rLUZHUVZKUUhYLmpzIiwiL2NodW5rLVM2UkxDMzQ3LmpzIiwiL2NodW5rLVJTVFdTTk9SLmpzIiwiL0Bmcy9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK2NvbW1vbkAyMi4zLjJfQGFuZ3VsYXIrY29yZUAyMi4zLjJfQGFuZ3VsYXIrY29tcGlsZXJAMjIuMy4yX3J4anNANy44LjJfX3J4anNANy44LjIvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL2NvbW1vbi9mZXNtMjAyMi9odHRwLm1qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb21tb25AMjIuMy4yX0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuMl9yeGpzQDcuOC4yX19yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb21tb24vZmVzbTIwMjIvaHR0cC10ZXN0aW5nLm1qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb3JlQDIyLjMuMl9AYW5ndWxhcitjb21waWxlckAyMi4zLjJfcnhqc0A3LjguMi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29yZS9mZXNtMjAyMi90ZXN0aW5nLm1qcyJd
+//# vitestSourceMap={"version":3,"mappings":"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","names":[],"ignoreList":[],"sources":["suggestions.spec.ts"],"sourcesContent":["import { provideHttpClient } from '@angular/common/http';\nimport { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';\nimport { TestBed } from '@angular/core/testing';\nimport { ApiSuggestion, Suggestions } from '../api.types';\nimport { TOKEN_HEADER } from '../core/api.service';\nimport { ConfigService } from '../core/config.service';\nimport { SuggestionsView } from './suggestions';\n\nconst LIST = 'http://api/api/suggestions';\n\nfunction suggestion(id: number, over: Partial<ApiSuggestion> = {}): ApiSuggestion {\n  return {\n    id, line: `- Always name the file (${id})`, reason: 'You often say \"it\".', source: 'rule', ruleId: 'vague-reference',\n    status: 'pending', createdAt: '2026-12-09T10:00:00Z', decidedAt: null, ...over,\n  };\n}\n\nconst page: Suggestions = {\n  items: [\n    suggestion(1),\n    suggestion(2, { source: 'review', ruleId: null }),\n    suggestion(3, { status: 'approved', decidedAt: '2026-12-09T11:00:00Z' }),\n  ],\n};\n\ndescribe('SuggestionsView', () => {\n  let http: HttpTestingController;\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });\n    TestBed.inject(ConfigService).config.set({ mode: 'local', apiBase: 'http://api', token: 'tok' });\n    http = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => http.verify());\n\n  async function setup(list: Suggestions = page) {\n    const fixture = TestBed.createComponent(SuggestionsView);\n    TestBed.tick();\n    const req = http.expectOne(LIST);\n    expect(req.request.headers.get(TOKEN_HEADER)).toBe('tok');\n    req.flush(list);\n    await fixture.whenStable();\n    return { fixture, el: fixture.nativeElement as HTMLElement };\n  }\n\n  function button(el: HTMLElement, cardIndex: number, label: string): HTMLButtonElement {\n    const card = el.querySelectorAll('li.suggestion')[cardIndex];\n    return [...card.querySelectorAll('button')].find((b) => b.textContent?.trim() === label) as HTMLButtonElement;\n  }\n\n  const text = (el: HTMLElement) => el.textContent!.replace(/\\s+/g, ' ');\n\n  it('lists pending suggestions with their source, and decided ones collapsed', async () => {\n    const { el } = await setup();\n    const cards = el.querySelectorAll('li.suggestion');\n    expect(cards.length).toBe(2);\n    expect(text(cards[0] as HTMLElement)).toContain('rule vague-reference');\n    expect(text(cards[1] as HTMLElement)).toContain('/ngcoach:review');\n    expect(text(cards[0] as HTMLElement)).toContain('Approving writes this line to AGENTS.md');\n    const details = el.querySelector('details') as HTMLDetailsElement;\n    expect(details.open).toBe(false);\n    expect(details.querySelectorAll('li').length).toBe(1);\n  });\n\n  it('shows the empty state', async () => {\n    const { el } = await setup({ items: [] });\n    expect(text(el)).toContain('No suggestions yet. Run /ngcoach:review in Claude Code');\n  });\n\n  it('approves, tells the user to commit AGENTS.md, and reloads', async () => {\n    const { fixture, el } = await setup();\n    button(el, 0, 'Approve').click();\n    const req = http.expectOne('http://api/api/suggestions/1/approve');\n    expect(req.request.method).toBe('POST');\n    expect(req.request.headers.get(TOKEN_HEADER)).toBe('tok');\n    req.flush({ status: 'approved' });\n    TestBed.tick();\n    http.expectOne(LIST).flush({ items: [page.items[1], { ...page.items[0], status: 'approved' }, page.items[2]] });\n    await fixture.whenStable();\n    expect(text(el)).toContain('Review the change and commit AGENTS.md');\n    expect(el.querySelectorAll('li.suggestion').length).toBe(1);\n  });\n\n  it('rejects and reloads', async () => {\n    const { fixture, el } = await setup();\n    button(el, 1, 'Reject').click();\n    const req = http.expectOne('http://api/api/suggestions/2/reject');\n    expect(req.request.method).toBe('POST');\n    req.flush({ status: 'rejected' });\n    TestBed.tick();\n    http.expectOne(LIST).flush({ items: [page.items[0]] });\n    await fixture.whenStable();\n    expect(text(el)).toContain('Suggestion rejected.');\n  });\n\n  it('reloads the list on 409', async () => {\n    const { fixture, el } = await setup();\n    button(el, 0, 'Approve').click();\n    http.expectOne('http://api/api/suggestions/1/approve').flush({ error: 'Already decided.' }, { status: 409, statusText: 'Conflict' });\n    TestBed.tick();\n    http.expectOne(LIST).flush({ items: [{ ...page.items[0], status: 'rejected' }] });\n    await fixture.whenStable();\n    expect(text(el)).toContain('Already decided. The list has been refreshed.');\n    expect(el.querySelectorAll('li.suggestion').length).toBe(0);\n    expect(el.querySelector('[role=\"alert\"]')).toBeNull();\n  });\n});\n"],"file":"/src/app/views/suggestions.spec.ts"}

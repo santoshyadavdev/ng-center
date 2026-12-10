@@ -1,0 +1,63 @@
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-PYYZAOAC.js", {"importedNames":["App"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-7YNNW46M.js");
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/chunk-FGQVJQHX.js", {"importedNames":["ConfigService"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/chunk-S6RLC347.js");
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/chunk-RSTWSNOR.js");
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http.mjs", {"importedNames":["provideHttpClient"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http-testing.mjs", {"importedNames":["provideHttpClientTesting"]});
+const __vite_ssr_import_7__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/testing.mjs", {"importedNames":["TestBed"]});
+const __vite_ssr_import_8__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+router@22.3.2_@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22_2f0b7b921d92301055fc60f7fb348451/node_modules/@angular/router/fesm2022/router.mjs", {"importedNames":["provideRouter"]});
+
+
+
+
+
+// src/app/app.spec.ts
+
+
+
+
+describe("App shell", () => {
+	beforeEach(() => {
+		__vite_ssr_import_7__.TestBed.configureTestingModule({
+			imports: [__vite_ssr_import_0__.App],
+			providers: [
+				(0,__vite_ssr_import_8__.provideRouter)([]),
+				(0,__vite_ssr_import_5__.provideHttpClient)(),
+				(0,__vite_ssr_import_6__.provideHttpClientTesting)()
+			]
+		});
+	});
+	it("renders the sidebar nav with every view", async () => {
+		__vite_ssr_import_7__.TestBed.inject((0,__vite_ssr_import_2__.ConfigService)).config.set({
+			mode: "local",
+			apiBase: ""
+		});
+		const fixture = __vite_ssr_import_7__.TestBed.createComponent((0,__vite_ssr_import_0__.App));
+		await fixture.whenStable();
+		const links = [...fixture.nativeElement.querySelectorAll("nav[aria-label=\"Main\"] a")].map((a) => a.textContent?.trim());
+		expect(links).toEqual([
+			"Overview",
+			"History",
+			"Score over time",
+			"Recurring mistakes",
+			"Repos",
+			"Search",
+			"Digest",
+			"Suggestions"
+		]);
+	});
+	it("shows the config error instead of the shell", async () => {
+		__vite_ssr_import_7__.TestBed.inject((0,__vite_ssr_import_2__.ConfigService)).error.set("Could not load config.json.");
+		const fixture = __vite_ssr_import_7__.TestBed.createComponent((0,__vite_ssr_import_0__.App));
+		await fixture.whenStable();
+		const el = fixture.nativeElement;
+		expect(el.querySelector("[role=\"alert\"]")?.textContent).toContain("Could not load config.json.");
+		expect(el.querySelector("nav")).toBeNull();
+	});
+});
+//# debugId=ba6334f3-11b2-54c2-8619-966666d4917f
+//# sourceMappingURL=spec-app-app.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL3NyYy9hcHAvYXBwLnNwZWMudHMiLHsidXJscyI6IjUiLCJpZHMiOiI2In0sWyI3IiwiOCIsIjkiLCIxMCIsIjExIiwiMTIiLCIxMyIsIjE0IiwiMTUiXSxbXSxbIjciLCI4IiwiOSIsIjEwIiwiMTEiLCIxMiIsIjEzIiwiMTQiLCIxNSJdLHt9LCIvY2h1bmstUFlZWkFPQUMuanMiLCIvY2h1bmstN1lOTlc0Nk0uanMiLCIvY2h1bmstRkdRVkpRSFguanMiLCIvY2h1bmstUzZSTEMzNDcuanMiLCIvY2h1bmstUlNUV1NOT1IuanMiLCIvQGZzL1VzZXJzL3NhbnRvc2h5YWRhdmRldi9jb2RlL25nLWNlbnRlci9ub2RlX21vZHVsZXMvLnBucG0vQGFuZ3VsYXIrY29tbW9uQDIyLjMuMl9AYW5ndWxhcitjb3JlQDIyLjMuMl9AYW5ndWxhcitjb21waWxlckAyMi4zLjJfcnhqc0A3LjguMl9fcnhqc0A3LjguMi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29tbW9uL2Zlc20yMDIyL2h0dHAubWpzIiwiL0Bmcy9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK2NvbW1vbkAyMi4zLjJfQGFuZ3VsYXIrY29yZUAyMi4zLjJfQGFuZ3VsYXIrY29tcGlsZXJAMjIuMy4yX3J4anNANy44LjJfX3J4anNANy44LjIvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL2NvbW1vbi9mZXNtMjAyMi9odHRwLXRlc3RpbmcubWpzIiwiL0Bmcy9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuMl9yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb3JlL2Zlc20yMDIyL3Rlc3RpbmcubWpzIiwiL0Bmcy9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK3JvdXRlckAyMi4zLjJfQGFuZ3VsYXIrY29tbW9uQDIyLjMuMl9AYW5ndWxhcitjb3JlQDIyLjMuMl9AYW5ndWxhcitjb21waWxlckAyMl8yZjBiN2I5MjFkOTIzMDEwNTVmYzYwZjdmYjM0ODQ1MS9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvcm91dGVyL2Zlc20yMDIyL3JvdXRlci5tanMiXQ==
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;;;;;AAAA;AACA;AACA;AACA;;;;;;;;;;;AAIA,SAAS,mBAAmB;CAC1B,iBAAiB;EACf,8BAAQ,uBAAuB;GAC7B,SAAS,CAAC,yBAAG;GACb,WAAW;IAAC,wCAAc,CAAC,CAAC;IAAG,6CAAkB;IAAG;GAA0B;EAChF,CAAC;CACH,CAAC;CAED,GAAG,2CAA2C,YAAY;EACxD,8BAAQ,UAAO,oCAAa,EAAE,OAAO,IAAI;GAAE,MAAM;GAAS,SAAS;EAAG,CAAC;EACvE,MAAM,UAAU,8BAAQ,mBAAgB,0BAAG;EAC3C,MAAM,QAAQ,WAAW;EACzB,MAAM,QAAQ,CAAC,GAAI,QAAQ,cAA8B,iBAAiB,4BAA0B,CAAC,EAAE,KAAK,MAAM,EAAE,aAAa,KAAK,CAAC;EACvI,OAAO,KAAK,EAAE,QAAQ;GAAC;GAAY;GAAW;GAAmB;GAAsB;GAAS;GAAU;GAAU;EAAa,CAAC;CACpI,CAAC;CAED,GAAG,+CAA+C,YAAY;EAC5D,8BAAQ,UAAO,oCAAa,EAAE,MAAM,IAAI,6BAA6B;EACrE,MAAM,UAAU,8BAAQ,mBAAgB,0BAAG;EAC3C,MAAM,QAAQ,WAAW;EACzB,MAAM,KAAK,QAAQ;EACnB,OAAO,GAAG,cAAc,kBAAgB,GAAG,WAAW,EAAE,UAAU,6BAA6B;EAC/F,OAAO,GAAG,cAAc,KAAK,CAAC,EAAE,SAAS;CAC3C,CAAC;AACH,CAAC","names":[],"ignoreList":[],"sources":["app.spec.ts"],"sourcesContent":["import { provideHttpClient } from '@angular/common/http';\nimport { provideHttpClientTesting } from '@angular/common/http/testing';\nimport { TestBed } from '@angular/core/testing';\nimport { provideRouter } from '@angular/router';\nimport { App } from './app';\nimport { ConfigService } from './core/config.service';\n\ndescribe('App shell', () => {\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      imports: [App],\n      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],\n    });\n  });\n\n  it('renders the sidebar nav with every view', async () => {\n    TestBed.inject(ConfigService).config.set({ mode: 'local', apiBase: '' });\n    const fixture = TestBed.createComponent(App);\n    await fixture.whenStable();\n    const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav[aria-label=\"Main\"] a')].map((a) => a.textContent?.trim());\n    expect(links).toEqual(['Overview', 'History', 'Score over time', 'Recurring mistakes', 'Repos', 'Search', 'Digest', 'Suggestions']);\n  });\n\n  it('shows the config error instead of the shell', async () => {\n    TestBed.inject(ConfigService).error.set('Could not load config.json.');\n    const fixture = TestBed.createComponent(App);\n    await fixture.whenStable();\n    const el = fixture.nativeElement as HTMLElement;\n    expect(el.querySelector('[role=\"alert\"]')?.textContent).toContain('Could not load config.json.');\n    expect(el.querySelector('nav')).toBeNull();\n  });\n});\n"],"file":"/src/app/app.spec.ts"}

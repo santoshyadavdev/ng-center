@@ -1,0 +1,555 @@
+__vite_ssr_exportName__("App", () => { try { return App } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-A4AIG2JF.js", {"importedNames":["ViewState"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-MJSN2KWQ.js", {"importedNames":["ApiService","CALLBACK_PATH","ConfigService","SESSION_ENDED_MESSAGE","TeamService"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/common.mjs", {"importedNames":["DOCUMENT","Location"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["ChangeDetectionStrategy","Component","computed","inject"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/rxjs-interop.mjs", {"importedNames":["toSignal"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+router@22.3.2_@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22_2f0b7b921d92301055fc60f7fb348451/node_modules/@angular/router/fesm2022/router.mjs", {"importedNames":["NavigationEnd","Router","RouterLink","RouterLinkActive","RouterOutlet"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs/dist/cjs/index.js", {"importedNames":["filter","map"]});
+const __vite_ssr_import_7__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["inject"]});
+const __vite_ssr_import_8__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http.mjs", {"importedNames":["httpResource"]});
+const __vite_ssr_import_9__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["ChangeDetectionStrategy","Component","inject"]});
+const __vite_ssr_import_10__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs");
+const __vite_ssr_import_11__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs");
+
+
+
+// src/app/app.ts
+
+
+
+
+
+
+// src/app/app.routes.ts
+
+var t = (view) => `${view} \xB7 ngcoach dashboard`;
+var routes = [
+  { path: "", pathMatch: "full", title: t("Overview"), loadComponent: () => __vite_ssr_dynamic_import__("/chunk-FFSE5JS7.js").then((m) => m.OverviewView) },
+  { path: "history", title: t("History"), loadComponent: () => __vite_ssr_dynamic_import__("/chunk-FBPWXFPR.js").then((m) => m.HistoryView) },
+  { path: "scores", title: t("Score over time"), loadComponent: () => __vite_ssr_dynamic_import__("/chunk-UQZLQ7HN.js").then((m) => m.ScoresView) },
+  { path: "mistakes", title: t("Recurring mistakes"), loadComponent: () => __vite_ssr_dynamic_import__("/chunk-M3VNJOB5.js").then((m) => m.MistakesView) },
+  { path: "repos", title: t("Repos"), loadComponent: () => __vite_ssr_dynamic_import__("/chunk-S7WK7IK2.js").then((m) => m.ReposView) },
+  { path: "search", title: t("Search"), loadComponent: () => __vite_ssr_dynamic_import__("/chunk-EYHFQZOU.js").then((m) => m.SearchView) },
+  { path: "digest", title: t("Digest"), loadComponent: () => __vite_ssr_dynamic_import__("/chunk-7B6WQNQV.js").then((m) => m.DigestView) },
+  { path: "suggestions", title: t("Suggestions"), loadComponent: () => __vite_ssr_dynamic_import__("/chunk-VLYNKDDE.js").then((m) => m.SuggestionsView) },
+  // GitHub sends the browser back here after sign-in (team mode only; local mode falls through to '').
+  {
+    path: "auth/callback",
+    title: t("Signing in"),
+    canMatch: [() => (0,__vite_ssr_import_7__.inject)((0,__vite_ssr_import_1__.ConfigService)).isTeam()],
+    loadComponent: () => __vite_ssr_dynamic_import__("/chunk-JISFGTNK.js").then((m) => m.AuthCallbackView)
+  },
+  { path: "**", redirectTo: "" }
+];
+var NAV = [
+  { path: "/", label: "Overview", exact: true },
+  { path: "/history", label: "History", exact: false },
+  { path: "/scores", label: "Score over time", exact: false },
+  { path: "/mistakes", label: "Recurring mistakes", exact: false },
+  { path: "/repos", label: "Repos", exact: false },
+  { path: "/search", label: "Search", exact: false },
+  { path: "/digest", label: "Digest", exact: false },
+  { path: "/suggestions", label: "Suggestions", exact: false }
+];
+
+// src/app/views/sign-in.ts
+
+
+
+function SignInView_Conditional_7_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_10__.\u0275\u0275elementStart(0, "p", 3);
+    __vite_ssr_import_10__.\u0275\u0275text(1);
+    __vite_ssr_import_10__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_10__.\u0275\u0275nextContext();
+    __vite_ssr_import_10__.\u0275\u0275advance();
+    __vite_ssr_import_10__.\u0275\u0275textInterpolate(ctx_r0.endedMessage);
+  }
+}
+function SignInView_Conditional_8_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_10__.\u0275\u0275elementStart(0, "p", 3);
+    __vite_ssr_import_10__.\u0275\u0275text(1, "You are signed out.");
+    __vite_ssr_import_10__.\u0275\u0275elementEnd();
+  }
+}
+function SignInView_Conditional_12_Conditional_1_For_3_Conditional_2_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_10__.\u0275\u0275text(0, ", ");
+  }
+}
+function SignInView_Conditional_12_Conditional_1_For_3_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_10__.\u0275\u0275elementStart(0, "strong");
+    __vite_ssr_import_10__.\u0275\u0275text(1);
+    __vite_ssr_import_10__.\u0275\u0275elementEnd();
+    __vite_ssr_import_10__.\u0275\u0275conditionalCreate(2, SignInView_Conditional_12_Conditional_1_For_3_Conditional_2_Template, 1, 0);
+  };
+  if (rf & 2) {
+    const org_r3 = ctx.$implicit;
+    const \u0275$index_31_r4 = ctx.$index;
+    const \u0275$count_31_r5 = ctx.$count;
+    __vite_ssr_import_10__.\u0275\u0275advance();
+    __vite_ssr_import_10__.\u0275\u0275textInterpolate(org_r3);
+    __vite_ssr_import_10__.\u0275\u0275advance();
+    __vite_ssr_import_10__.\u0275\u0275conditional(!(\u0275$index_31_r4 === \u0275$count_31_r5 - 1) ? 2 : -1);
+  }
+}
+function SignInView_Conditional_12_Conditional_1_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_10__.\u0275\u0275elementStart(0, "p", 5);
+    __vite_ssr_import_10__.\u0275\u0275text(1);
+    __vite_ssr_import_10__.\u0275\u0275repeaterCreate(2, SignInView_Conditional_12_Conditional_1_For_3_Template, 3, 2, null, null, __vite_ssr_import_10__.\u0275\u0275repeaterTrackByIdentity);
+    __vite_ssr_import_10__.\u0275\u0275text(4, ". ");
+    __vite_ssr_import_10__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    __vite_ssr_import_10__.\u0275\u0275nextContext();
+    const m_r6 = __vite_ssr_import_10__.\u0275\u0275readContextLet(0);
+    __vite_ssr_import_10__.\u0275\u0275advance();
+    __vite_ssr_import_10__.\u0275\u0275textInterpolate1(" You need to be a member of ", m_r6.orgs.length === 1 ? "the GitHub organization" : "one of the GitHub organizations", " ");
+    __vite_ssr_import_10__.\u0275\u0275advance();
+    __vite_ssr_import_10__.\u0275\u0275repeater(m_r6.orgs);
+  }
+}
+function SignInView_Conditional_12_Template(rf, ctx) {
+  if (rf & 1) {
+    const _r2 = __vite_ssr_import_10__.\u0275\u0275getCurrentView();
+    __vite_ssr_import_10__.\u0275\u0275declareLet(0);
+    __vite_ssr_import_10__.\u0275\u0275conditionalCreate(1, SignInView_Conditional_12_Conditional_1_Template, 5, 1, "p", 5);
+    __vite_ssr_import_10__.\u0275\u0275elementStart(2, "button", 6);
+    __vite_ssr_import_10__.\u0275\u0275listener("click", function SignInView_Conditional_12_Template_button_click_2_listener() {
+      __vite_ssr_import_10__.\u0275\u0275restoreView(_r2);
+      const m_r6 = __vite_ssr_import_10__.\u0275\u0275readContextLet(0);
+      const ctx_r0 = __vite_ssr_import_10__.\u0275\u0275nextContext();
+      return __vite_ssr_import_10__.\u0275\u0275resetView(ctx_r0.team.startSignIn(m_r6));
+    });
+    __vite_ssr_import_10__.\u0275\u0275text(3, "Sign in with GitHub");
+    __vite_ssr_import_10__.\u0275\u0275elementEnd();
+    __vite_ssr_import_10__.\u0275\u0275elementStart(4, "p", 7);
+    __vite_ssr_import_10__.\u0275\u0275text(5, " GitHub asks you to grant ");
+    __vite_ssr_import_10__.\u0275\u0275elementStart(6, "code");
+    __vite_ssr_import_10__.\u0275\u0275text(7, "read:org");
+    __vite_ssr_import_10__.\u0275\u0275elementEnd();
+    __vite_ssr_import_10__.\u0275\u0275text(8, " (to check your organization membership) and ");
+    __vite_ssr_import_10__.\u0275\u0275elementStart(9, "code");
+    __vite_ssr_import_10__.\u0275\u0275text(10, "repo");
+    __vite_ssr_import_10__.\u0275\u0275elementEnd();
+    __vite_ssr_import_10__.\u0275\u0275text(11, " (to read the repos you pick and open pull requests for approved suggestions). The session lasts until you sign out or close this tab. ");
+    __vite_ssr_import_10__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const m_r7 = __vite_ssr_import_10__.\u0275\u0275storeLet(__vite_ssr_import_10__.\u0275\u0275nextContext().meta.value());
+    __vite_ssr_import_10__.\u0275\u0275advance();
+    __vite_ssr_import_10__.\u0275\u0275conditional(m_r7.orgs.length ? 1 : -1);
+  }
+}
+var SignInView = class _SignInView {
+  api = (0,__vite_ssr_import_9__.inject)((0,__vite_ssr_import_1__.ApiService));
+  team = (0,__vite_ssr_import_9__.inject)((0,__vite_ssr_import_1__.TeamService));
+  meta = (0,__vite_ssr_import_8__.httpResource)(
+    () => this.api.v1Request("meta"),
+    ...ngDevMode ? [{ debugName: "meta" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  endedMessage = __vite_ssr_import_1__.SESSION_ENDED_MESSAGE;
+  static \u0275fac = function SignInView_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _SignInView)();
+  };
+  static \u0275cmp = /* @__PURE__ */ __vite_ssr_import_10__.\u0275\u0275defineComponent({ type: _SignInView, selectors: [["app-sign-in"]], decls: 13, vars: 4, consts: [["id", "main", "tabindex", "-1", 1, "auth-page"], [1, "brand"], ["aria-hidden", "true", 1, "brand-mark"], ["role", "status", 1, "notice"], ["loadingText", "Contacting the team server\u2026", 3, "loading", "error"], [1, "muted"], ["type", "button", 1, "btn", "btn-primary", "btn-large", 3, "click"], [1, "muted", "small"]], template: function SignInView_Template(rf, ctx) {
+    if (rf & 1) {
+      __vite_ssr_import_10__.\u0275\u0275elementStart(0, "main", 0)(1, "p", 1)(2, "span", 2);
+      __vite_ssr_import_10__.\u0275\u0275text(3, "ng");
+      __vite_ssr_import_10__.\u0275\u0275elementEnd();
+      __vite_ssr_import_10__.\u0275\u0275text(4, "coach");
+      __vite_ssr_import_10__.\u0275\u0275elementEnd();
+      __vite_ssr_import_10__.\u0275\u0275elementStart(5, "h1");
+      __vite_ssr_import_10__.\u0275\u0275text(6, "Team dashboard");
+      __vite_ssr_import_10__.\u0275\u0275elementEnd();
+      __vite_ssr_import_10__.\u0275\u0275conditionalCreate(7, SignInView_Conditional_7_Template, 2, 1, "p", 3)(8, SignInView_Conditional_8_Template, 2, 0, "p", 3);
+      __vite_ssr_import_10__.\u0275\u0275elementStart(9, "p");
+      __vite_ssr_import_10__.\u0275\u0275text(10, "Sign in with GitHub to see your team's prompt coaching for the repos you can access.");
+      __vite_ssr_import_10__.\u0275\u0275elementEnd();
+      __vite_ssr_import_10__.\u0275\u0275elementStart(11, "app-view-state", 4);
+      __vite_ssr_import_10__.\u0275\u0275conditionalCreate(12, SignInView_Conditional_12_Template, 12, 2);
+      __vite_ssr_import_10__.\u0275\u0275elementEnd()();
+    };
+    if (rf & 2) {
+      __vite_ssr_import_10__.\u0275\u0275advance(7);
+      __vite_ssr_import_10__.\u0275\u0275conditional(ctx.team.ended() === "expired" ? 7 : ctx.team.ended() === "signed-out" ? 8 : -1);
+      __vite_ssr_import_10__.\u0275\u0275advance(4);
+      __vite_ssr_import_10__.\u0275\u0275property("loading", ctx.meta.isLoading())("error", ctx.meta.error());
+      __vite_ssr_import_10__.\u0275\u0275advance();
+      __vite_ssr_import_10__.\u0275\u0275conditional(ctx.meta.hasValue() ? 12 : -1);
+    }
+  }, dependencies: [__vite_ssr_import_0__.ViewState], encapsulation: 2 });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_10__.\u0275setClassMetadata(SignInView, [{
+    type: __vite_ssr_import_9__.Component,
+    args: [{
+      selector: "app-sign-in",
+      imports: [__vite_ssr_import_0__.ViewState],
+      changeDetection: __vite_ssr_import_9__.ChangeDetectionStrategy.OnPush,
+      template: `
+    <main id="main" class="auth-page" tabindex="-1">
+      <p class="brand"><span aria-hidden="true" class="brand-mark">ng</span>coach</p>
+      <h1>Team dashboard</h1>
+      @if (team.ended() === 'expired') {
+        <p class="notice" role="status">{{ endedMessage }}</p>
+      } @else if (team.ended() === 'signed-out') {
+        <p class="notice" role="status">You are signed out.</p>
+      }
+      <p>Sign in with GitHub to see your team's prompt coaching for the repos you can access.</p>
+      <app-view-state [loading]="meta.isLoading()" [error]="meta.error()" loadingText="Contacting the team server\u2026">
+        @if (meta.hasValue()) {
+          @let m = meta.value();
+          @if (m.orgs.length) {
+            <p class="muted">
+              You need to be a member of {{ m.orgs.length === 1 ? 'the GitHub organization' : 'one of the GitHub organizations' }}
+              @for (org of m.orgs; track org; let last = $last) {<strong>{{ org }}</strong>@if (!last) {, }}.
+            </p>
+          }
+          <button type="button" class="btn btn-primary btn-large" (click)="team.startSignIn(m)">Sign in with GitHub</button>
+          <p class="muted small">
+            GitHub asks you to grant <code>read:org</code> (to check your organization membership) and <code>repo</code>
+            (to read the repos you pick and open pull requests for approved suggestions). The session lasts until you sign
+            out or close this tab.
+          </p>
+        }
+      </app-view-state>
+    </main>
+  `
+    }]
+  }], null, null);
+})();
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_10__.\u0275setClassDebugInfo(SignInView, { className: "SignInView", filePath: "src/app/views/sign-in.ts", lineNumber: 43 });
+})();
+
+// src/app/app.ts
+
+var _c0 = (a0) => ({ exact: a0 });
+var _forTrack0 = ($index, $item) => $item.path;
+var _forTrack1 = ($index, $item) => $item.repo;
+function App_Conditional_2_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275elementStart(0, "main", 1)(1, "h1");
+    __vite_ssr_import_11__.\u0275\u0275text(2, "ngcoach dashboard");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+    __vite_ssr_import_11__.\u0275\u0275elementStart(3, "p", 3);
+    __vite_ssr_import_11__.\u0275\u0275text(4);
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+    __vite_ssr_import_11__.\u0275\u0275elementStart(5, "p");
+    __vite_ssr_import_11__.\u0275\u0275text(6, "Start the dashboard with ");
+    __vite_ssr_import_11__.\u0275\u0275elementStart(7, "code");
+    __vite_ssr_import_11__.\u0275\u0275text(8, "ngcoach dashboard");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+    __vite_ssr_import_11__.\u0275\u0275text(9, ", which serves ");
+    __vite_ssr_import_11__.\u0275\u0275elementStart(10, "code");
+    __vite_ssr_import_11__.\u0275\u0275text(11, "config.json");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+    __vite_ssr_import_11__.\u0275\u0275text(12, " for you.");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd()();
+  };
+  if (rf & 2) {
+    __vite_ssr_import_11__.\u0275\u0275advance(4);
+    __vite_ssr_import_11__.\u0275\u0275textInterpolate(ctx);
+  }
+}
+function App_Conditional_3_Conditional_0_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275elementStart(0, "main", 4);
+    __vite_ssr_import_11__.\u0275\u0275element(1, "router-outlet");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+  }
+}
+function App_Conditional_3_Conditional_1_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275element(0, "app-sign-in");
+  }
+}
+function App_Conditional_3_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275conditionalCreate(0, App_Conditional_3_Conditional_0_Template, 2, 0, "main", 4)(1, App_Conditional_3_Conditional_1_Template, 1, 0, "app-sign-in");
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext();
+    __vite_ssr_import_11__.\u0275\u0275conditional(ctx_r0.onCallback() ? 0 : 1);
+  }
+}
+function App_Conditional_4_Conditional_6_For_5_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275elementStart(0, "option", 15);
+    __vite_ssr_import_11__.\u0275\u0275text(1);
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const r_r3 = ctx.$implicit;
+    const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext(3);
+    __vite_ssr_import_11__.\u0275\u0275property("value", r_r3.repo)("selected", r_r3.repo === ctx_r0.team.repo());
+    __vite_ssr_import_11__.\u0275\u0275advance();
+    __vite_ssr_import_11__.\u0275\u0275textInterpolate(r_r3.repo);
+  }
+}
+function App_Conditional_4_Conditional_6_Template(rf, ctx) {
+  if (rf & 1) {
+    const _r2 = __vite_ssr_import_11__.\u0275\u0275getCurrentView();
+    __vite_ssr_import_11__.\u0275\u0275elementStart(0, "div", 8)(1, "label", 13);
+    __vite_ssr_import_11__.\u0275\u0275text(2, "Repo");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+    __vite_ssr_import_11__.\u0275\u0275elementStart(3, "select", 14);
+    __vite_ssr_import_11__.\u0275\u0275listener("change", function App_Conditional_4_Conditional_6_Template_select_change_3_listener($event) {
+      __vite_ssr_import_11__.\u0275\u0275restoreView(_r2);
+      const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext(2);
+      return __vite_ssr_import_11__.\u0275\u0275resetView(ctx_r0.team.selectRepo($event.target.value));
+    });
+    __vite_ssr_import_11__.\u0275\u0275repeaterCreate(4, App_Conditional_4_Conditional_6_For_5_Template, 2, 3, "option", 15, _forTrack1);
+    __vite_ssr_import_11__.\u0275\u0275elementEnd()();
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext(2);
+    __vite_ssr_import_11__.\u0275\u0275advance(4);
+    __vite_ssr_import_11__.\u0275\u0275repeater(ctx_r0.repoItems());
+  }
+}
+function App_Conditional_4_For_10_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275elementStart(0, "li")(1, "a", 16);
+    __vite_ssr_import_11__.\u0275\u0275text(2);
+    __vite_ssr_import_11__.\u0275\u0275elementEnd()();
+  };
+  if (rf & 2) {
+    const item_r4 = ctx.$implicit;
+    __vite_ssr_import_11__.\u0275\u0275advance();
+    __vite_ssr_import_11__.\u0275\u0275property("routerLink", item_r4.path)("routerLinkActiveOptions", __vite_ssr_import_11__.\u0275\u0275pureFunction1(3, _c0, item_r4.exact));
+    __vite_ssr_import_11__.\u0275\u0275advance();
+    __vite_ssr_import_11__.\u0275\u0275textInterpolate(item_r4.label);
+  }
+}
+function App_Conditional_4_Conditional_11_Conditional_1_Template(rf, ctx) {
+  if (rf & 1) {
+    const _r5 = __vite_ssr_import_11__.\u0275\u0275getCurrentView();
+    __vite_ssr_import_11__.\u0275\u0275elementStart(0, "p", 18);
+    __vite_ssr_import_11__.\u0275\u0275text(1, "Signed in as ");
+    __vite_ssr_import_11__.\u0275\u0275elementStart(2, "strong");
+    __vite_ssr_import_11__.\u0275\u0275text(3);
+    __vite_ssr_import_11__.\u0275\u0275elementEnd()();
+    __vite_ssr_import_11__.\u0275\u0275elementStart(4, "button", 19);
+    __vite_ssr_import_11__.\u0275\u0275listener("click", function App_Conditional_4_Conditional_11_Conditional_1_Template_button_click_4_listener() {
+      __vite_ssr_import_11__.\u0275\u0275restoreView(_r5);
+      const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext(3);
+      return __vite_ssr_import_11__.\u0275\u0275resetView(ctx_r0.team.signOut());
+    });
+    __vite_ssr_import_11__.\u0275\u0275text(5, "Sign out");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext(3);
+    __vite_ssr_import_11__.\u0275\u0275advance(3);
+    __vite_ssr_import_11__.\u0275\u0275textInterpolate(ctx_r0.team.login());
+    __vite_ssr_import_11__.\u0275\u0275advance();
+    __vite_ssr_import_11__.\u0275\u0275property("disabled", ctx_r0.team.signingOut());
+  }
+}
+function App_Conditional_4_Conditional_11_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275elementStart(0, "div", 10);
+    __vite_ssr_import_11__.\u0275\u0275conditionalCreate(1, App_Conditional_4_Conditional_11_Conditional_1_Template, 6, 2);
+    __vite_ssr_import_11__.\u0275\u0275elementStart(2, "p", 17);
+    __vite_ssr_import_11__.\u0275\u0275text(3);
+    __vite_ssr_import_11__.\u0275\u0275elementEnd()();
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext(2);
+    __vite_ssr_import_11__.\u0275\u0275advance();
+    __vite_ssr_import_11__.\u0275\u0275conditional(ctx_r0.team.signedIn() ? 1 : -1);
+    __vite_ssr_import_11__.\u0275\u0275advance(2);
+    __vite_ssr_import_11__.\u0275\u0275textInterpolate1("", ctx.mode === "team" ? "Team" : "Local", " mode");
+  }
+}
+function App_Conditional_4_Conditional_13_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275element(0, "app-view-state", 12);
+  };
+  if (rf & 2) {
+    const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext(2);
+    __vite_ssr_import_11__.\u0275\u0275property("loading", !ctx_r0.team.repos.hasValue() && !ctx_r0.team.repos.error())("error", ctx_r0.team.repos.error())("empty", true)("emptyText", ctx_r0.noReposText());
+  }
+}
+function App_Conditional_4_Conditional_14_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275element(0, "router-outlet");
+  }
+}
+function App_Conditional_4_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_11__.\u0275\u0275elementStart(0, "div", 2)(1, "header", 5)(2, "p", 6)(3, "span", 7);
+    __vite_ssr_import_11__.\u0275\u0275text(4, "ng");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+    __vite_ssr_import_11__.\u0275\u0275text(5, "coach");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+    __vite_ssr_import_11__.\u0275\u0275conditionalCreate(6, App_Conditional_4_Conditional_6_Template, 6, 0, "div", 8);
+    __vite_ssr_import_11__.\u0275\u0275elementStart(7, "nav", 9)(8, "ul");
+    __vite_ssr_import_11__.\u0275\u0275repeaterCreate(9, App_Conditional_4_For_10_Template, 3, 5, "li", null, _forTrack0);
+    __vite_ssr_import_11__.\u0275\u0275elementEnd()();
+    __vite_ssr_import_11__.\u0275\u0275conditionalCreate(11, App_Conditional_4_Conditional_11_Template, 4, 2, "div", 10);
+    __vite_ssr_import_11__.\u0275\u0275elementEnd();
+    __vite_ssr_import_11__.\u0275\u0275elementStart(12, "main", 11);
+    __vite_ssr_import_11__.\u0275\u0275conditionalCreate(13, App_Conditional_4_Conditional_13_Template, 1, 4, "app-view-state", 12)(14, App_Conditional_4_Conditional_14_Template, 1, 0, "router-outlet");
+    __vite_ssr_import_11__.\u0275\u0275elementEnd()();
+  };
+  if (rf & 2) {
+    let tmp_3_0;
+    const ctx_r0 = __vite_ssr_import_11__.\u0275\u0275nextContext();
+    __vite_ssr_import_11__.\u0275\u0275advance(6);
+    __vite_ssr_import_11__.\u0275\u0275conditional(ctx_r0.settings.isTeam() && ctx_r0.repoItems().length ? 6 : -1);
+    __vite_ssr_import_11__.\u0275\u0275advance(3);
+    __vite_ssr_import_11__.\u0275\u0275repeater(ctx_r0.nav);
+    __vite_ssr_import_11__.\u0275\u0275advance(2);
+    __vite_ssr_import_11__.\u0275\u0275conditional((tmp_3_0 = ctx_r0.settings.config()) ? 11 : -1, tmp_3_0);
+    __vite_ssr_import_11__.\u0275\u0275advance(2);
+    __vite_ssr_import_11__.\u0275\u0275conditional(ctx_r0.settings.isTeam() && !ctx_r0.team.repo() ? 13 : 14);
+  }
+}
+var App = class _App {
+  settings = (0,__vite_ssr_import_3__.inject)((0,__vite_ssr_import_1__.ConfigService));
+  team = (0,__vite_ssr_import_3__.inject)((0,__vite_ssr_import_1__.TeamService));
+  nav = NAV;
+  router = (0,__vite_ssr_import_3__.inject)((0,__vite_ssr_import_5__.Router));
+  location = (0,__vite_ssr_import_3__.inject)((0,__vite_ssr_import_2__.Location));
+  doc = (0,__vite_ssr_import_3__.inject)((0,__vite_ssr_import_2__.DOCUMENT));
+  /** The current path without query, starting from the browser location before the first navigation ends. */
+  path = (0,__vite_ssr_import_4__.toSignal)(this.router.events.pipe((0,__vite_ssr_import_6__.filter)((e) => e instanceof __vite_ssr_import_5__.NavigationEnd), (0,__vite_ssr_import_6__.map)(() => this.location.path())), { initialValue: this.location.path() });
+  /** Team mode, signed out: the GitHub callback route renders instead of the sign-in page. */
+  onCallback = (0,__vite_ssr_import_3__.computed)(
+    () => this.path().split(/[?#]/)[0].replace(/^\/+/, "") === __vite_ssr_import_1__.CALLBACK_PATH,
+    ...ngDevMode ? [{ debugName: "onCallback" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  repoItems = (0,__vite_ssr_import_3__.computed)(
+    () => this.team.repos.hasValue() ? this.team.repos.value().items : [],
+    ...ngDevMode ? [{ debugName: "repoItems" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  noReposText = (0,__vite_ssr_import_3__.computed)(
+    () => {
+      const server = this.settings.config()?.apiBase.replace(/\/+$/, "") || this.doc.location.origin;
+      return `No repos on this team server yet. Each developer starts syncing from their clone of the repo with \`ngcoach init --team ${server}\`, then signs in with \`ngcoach login\`.`;
+    },
+    ...ngDevMode ? [{ debugName: "noReposText" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  static \u0275fac = function App_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _App)();
+  };
+  static \u0275cmp = /* @__PURE__ */ __vite_ssr_import_11__.\u0275\u0275defineComponent({ type: _App, selectors: [["app-root"]], decls: 5, vars: 1, consts: [["href", "#main", 1, "skip-link"], ["id", "main", "tabindex", "-1", 1, "config-error"], [1, "shell"], ["role", "alert", 1, "notice", "notice-error"], ["id", "main", "tabindex", "-1", 1, "auth-page"], [1, "sidebar"], [1, "brand"], ["aria-hidden", "true", 1, "brand-mark"], [1, "repo-picker"], ["aria-label", "Main"], [1, "sidebar-foot"], ["id", "main", "tabindex", "-1", 1, "content"], ["loadingText", "Loading repos\u2026", 3, "loading", "error", "empty", "emptyText"], ["for", "repo-select"], ["id", "repo-select", 3, "change"], [3, "value", "selected"], ["routerLinkActive", "active", "ariaCurrentWhenActive", "page", 3, "routerLink", "routerLinkActiveOptions"], [1, "mode", "muted", "small"], [1, "small", "account"], ["type", "button", 1, "btn", 3, "click", "disabled"]], template: function App_Template(rf, ctx) {
+    if (rf & 1) {
+      __vite_ssr_import_11__.\u0275\u0275elementStart(0, "a", 0);
+      __vite_ssr_import_11__.\u0275\u0275text(1, "Skip to content");
+      __vite_ssr_import_11__.\u0275\u0275elementEnd();
+      __vite_ssr_import_11__.\u0275\u0275conditionalCreate(2, App_Conditional_2_Template, 13, 1, "main", 1)(3, App_Conditional_3_Template, 2, 1)(4, App_Conditional_4_Template, 15, 3, "div", 2);
+    };
+    if (rf & 2) {
+      let tmp_0_0;
+      __vite_ssr_import_11__.\u0275\u0275advance(2);
+      __vite_ssr_import_11__.\u0275\u0275conditional((tmp_0_0 = ctx.settings.error()) ? 2 : ctx.settings.isTeam() && !ctx.team.signedIn() ? 3 : 4, tmp_0_0);
+    }
+  }, dependencies: [__vite_ssr_import_5__.RouterOutlet, __vite_ssr_import_5__.RouterLink, __vite_ssr_import_5__.RouterLinkActive, __vite_ssr_import_0__.ViewState, SignInView], styles: ["\n[_nghost-%COMP%] {\n  display: block;\n  min-height: 100vh;\n}"] });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_11__.\u0275setClassMetadata(App, [{
+    type: __vite_ssr_import_3__.Component,
+    args: [{ selector: "app-root", imports: [__vite_ssr_import_5__.RouterOutlet, __vite_ssr_import_5__.RouterLink, __vite_ssr_import_5__.RouterLinkActive, __vite_ssr_import_0__.ViewState, SignInView], changeDetection: __vite_ssr_import_3__.ChangeDetectionStrategy.OnPush, template: `<a class="skip-link" href="#main">Skip to content</a>
+
+@if (settings.error(); as error) {
+  <main id="main" class="config-error" tabindex="-1">
+    <h1>ngcoach dashboard</h1>
+    <p class="notice notice-error" role="alert">{{ error }}</p>
+    <p>Start the dashboard with <code>ngcoach dashboard</code>, which serves <code>config.json</code> for you.</p>
+  </main>
+} @else if (settings.isTeam() && !team.signedIn()) {
+  @if (onCallback()) {
+    <main id="main" class="auth-page" tabindex="-1">
+      <router-outlet />
+    </main>
+  } @else {
+    <app-sign-in />
+  }
+} @else {
+  <div class="shell">
+    <header class="sidebar">
+      <p class="brand"><span aria-hidden="true" class="brand-mark">ng</span>coach</p>
+      @if (settings.isTeam() && repoItems().length) {
+        <div class="repo-picker">
+          <label for="repo-select">Repo</label>
+          <select id="repo-select" (change)="team.selectRepo($any($event.target).value)">
+            @for (r of repoItems(); track r.repo) {
+              <option [value]="r.repo" [selected]="r.repo === team.repo()">{{ r.repo }}</option>
+            }
+          </select>
+        </div>
+      }
+      <nav aria-label="Main">
+        <ul>
+          @for (item of nav; track item.path) {
+            <li>
+              <a
+                [routerLink]="item.path"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: item.exact }"
+                ariaCurrentWhenActive="page"
+              >{{ item.label }}</a>
+            </li>
+          }
+        </ul>
+      </nav>
+      @if (settings.config(); as c) {
+        <div class="sidebar-foot">
+          @if (team.signedIn()) {
+            <p class="small account">Signed in as <strong>{{ team.login() }}</strong></p>
+            <button type="button" class="btn" [disabled]="team.signingOut()" (click)="team.signOut()">Sign out</button>
+          }
+          <p class="mode muted small">{{ c.mode === 'team' ? 'Team' : 'Local' }} mode</p>
+        </div>
+      }
+    </header>
+    <main id="main" class="content" tabindex="-1">
+      @if (settings.isTeam() && !team.repo()) {
+        <app-view-state
+          [loading]="!team.repos.hasValue() && !team.repos.error()"
+          [error]="team.repos.error()"
+          [empty]="true"
+          [emptyText]="noReposText()"
+          loadingText="Loading repos\u2026"
+        />
+      } @else {
+        <router-outlet />
+      }
+    </main>
+  </div>
+}
+`, styles: ["/* src/app/app.css */\n:host {\n  display: block;\n  min-height: 100vh;\n}\n"] }]
+  }], null, null);
+})();
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_11__.\u0275setClassDebugInfo(App, { className: "App", filePath: "src/app/app.ts", lineNumber: 19 });
+})();
+
+
+//# debugId=fd9b0b53-711a-55d0-9f2b-46e9e90d9b8c
+//# sourceMappingURL=chunk-I6LCTMOB.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL2NodW5rLUk2TENUTU9CLmpzIix7InVybHMiOiI1IiwiaWRzIjoiNiJ9LFsiNyIsIjgiLCI5IiwiMTAiLCIxMSIsIjEyIiwiMTMiLCIxNCJdLFsiMTUiLCIxNiIsIjE3IiwiMTgiLCIxOSIsIjIwIiwiMjEiLCIyMiIsIjIzIl0sWyI3IiwiOCIsIjkiLCIxMCIsIjExIiwiMTIiLCIxMyIsIjE1IiwiMTYiLCIxNyIsIjE4IiwiMTkiLCIyMCIsIjIxIiwiMjIiLCIyMyIsIjE0Il0se30sIi9jaHVuay1BNEFJRzJKRi5qcyIsIi9jaHVuay1NSlNOMktXUS5qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb21tb25AMjIuMy4yX0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuMl9yeGpzQDcuOC4yX19yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb21tb24vZmVzbTIwMjIvY29tbW9uLm1qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb3JlQDIyLjMuMl9AYW5ndWxhcitjb21waWxlckAyMi4zLjJfcnhqc0A3LjguMi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29yZS9mZXNtMjAyMi9jb3JlLm1qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb3JlQDIyLjMuMl9AYW5ndWxhcitjb21waWxlckAyMi4zLjJfcnhqc0A3LjguMi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29yZS9mZXNtMjAyMi9yeGpzLWludGVyb3AubWpzIiwiL0Bmcy9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK3JvdXRlckAyMi4zLjJfQGFuZ3VsYXIrY29tbW9uQDIyLjMuMl9AYW5ndWxhcitjb3JlQDIyLjMuMl9AYW5ndWxhcitjb21waWxlckAyMl8yZjBiN2I5MjFkOTIzMDEwNTVmYzYwZjdmYjM0ODQ1MS9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvcm91dGVyL2Zlc20yMDIyL3JvdXRlci5tanMiLCIvQGZzL1VzZXJzL3NhbnRvc2h5YWRhdmRldi9jb2RlL25nLWNlbnRlci9ub2RlX21vZHVsZXMvLnBucG0vcnhqc0A3LjguMi9ub2RlX21vZHVsZXMvcnhqcy9kaXN0L2Nqcy9pbmRleC5qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb21tb25AMjIuMy4yX0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuMl9yeGpzQDcuOC4yX19yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb21tb24vZmVzbTIwMjIvaHR0cC5tanMiLCIvY2h1bmstRkZTRTVKUzcuanMiLCIvY2h1bmstRkJQV1hGUFIuanMiLCIvY2h1bmstVVFaTFE3SE4uanMiLCIvY2h1bmstTTNWTkpPQjUuanMiLCIvY2h1bmstUzdXSzdJSzIuanMiLCIvY2h1bmstRVlIRlFaT1UuanMiLCIvY2h1bmstN0I2V1FOUVYuanMiLCIvY2h1bmstVkxZTktEREUuanMiLCIvY2h1bmstSklTRkdUTksuanMiXQ==
+//# vitestSourceMap={"version":3,"mappings":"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","names":["inject","Component","ChangeDetectionStrategy"],"ignoreList":[],"sources":["src/app/app.ts","src/app/app.routes.ts","src/app/views/sign-in.ts","src/app/app.html"],"sourcesContent":["import { DOCUMENT, Location } from '@angular/common';\nimport { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';\nimport { toSignal } from '@angular/core/rxjs-interop';\nimport { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';\nimport { filter, map } from 'rxjs';\nimport { NAV } from './app.routes';\nimport { ConfigService } from './core/config.service';\nimport { CALLBACK_PATH, TeamService } from './core/team.service';\nimport { ViewState } from './shared/view-state';\nimport { SignInView } from './views/sign-in';\n\n@Component({\n  selector: 'app-root',\n  imports: [RouterOutlet, RouterLink, RouterLinkActive, ViewState, SignInView],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  styleUrl: './app.css',\n  templateUrl: './app.html',\n})\nexport class App {\n  protected readonly settings = inject(ConfigService);\n  protected readonly team = inject(TeamService);\n  protected readonly nav = NAV;\n\n  private readonly router = inject(Router);\n  private readonly location = inject(Location);\n  private readonly doc = inject(DOCUMENT);\n\n  /** The current path without query, starting from the browser location before the first navigation ends. */\n  private readonly path = toSignal(\n    this.router.events.pipe(\n      filter((e) => e instanceof NavigationEnd),\n      map(() => this.location.path()),\n    ),\n    { initialValue: this.location.path() },\n  );\n  /** Team mode, signed out: the GitHub callback route renders instead of the sign-in page. */\n  protected readonly onCallback = computed(() => this.path().split(/[?#]/)[0].replace(/^\\/+/, '') === CALLBACK_PATH);\n\n  protected readonly repoItems = computed(() => (this.team.repos.hasValue() ? this.team.repos.value().items : []));\n  protected readonly noReposText = computed(() => {\n    const server = this.settings.config()?.apiBase.replace(/\\/+$/, '') || this.doc.location.origin;\n    return (\n      'No repos on this team server yet. Each developer starts syncing from their clone of the repo with ' +\n      `\\`ngcoach init --team ${server}\\`, then signs in with \\`ngcoach login\\`.`\n    );\n  });\n}\n","import { inject } from '@angular/core';\nimport { Routes } from '@angular/router';\nimport { ConfigService } from './core/config.service';\n\nconst t = (view: string) => `${view} · ngcoach dashboard`;\n\nexport const routes: Routes = [\n  { path: '', pathMatch: 'full', title: t('Overview'), loadComponent: () => import('./views/overview').then((m) => m.OverviewView) },\n  { path: 'history', title: t('History'), loadComponent: () => import('./views/history').then((m) => m.HistoryView) },\n  { path: 'scores', title: t('Score over time'), loadComponent: () => import('./views/scores').then((m) => m.ScoresView) },\n  { path: 'mistakes', title: t('Recurring mistakes'), loadComponent: () => import('./views/mistakes').then((m) => m.MistakesView) },\n  { path: 'repos', title: t('Repos'), loadComponent: () => import('./views/repos').then((m) => m.ReposView) },\n  { path: 'search', title: t('Search'), loadComponent: () => import('./views/search').then((m) => m.SearchView) },\n  { path: 'digest', title: t('Digest'), loadComponent: () => import('./views/digest').then((m) => m.DigestView) },\n  { path: 'suggestions', title: t('Suggestions'), loadComponent: () => import('./views/suggestions').then((m) => m.SuggestionsView) },\n  // GitHub sends the browser back here after sign-in (team mode only; local mode falls through to '').\n  {\n    path: 'auth/callback',\n    title: t('Signing in'),\n    canMatch: [() => inject(ConfigService).isTeam()],\n    loadComponent: () => import('./views/auth-callback').then((m) => m.AuthCallbackView),\n  },\n  { path: '**', redirectTo: '' },\n];\n\nexport const NAV = [\n  { path: '/', label: 'Overview', exact: true },\n  { path: '/history', label: 'History', exact: false },\n  { path: '/scores', label: 'Score over time', exact: false },\n  { path: '/mistakes', label: 'Recurring mistakes', exact: false },\n  { path: '/repos', label: 'Repos', exact: false },\n  { path: '/search', label: 'Search', exact: false },\n  { path: '/digest', label: 'Digest', exact: false },\n  { path: '/suggestions', label: 'Suggestions', exact: false },\n];\n","import { httpResource } from '@angular/common/http';\nimport { ChangeDetectionStrategy, Component, inject } from '@angular/core';\nimport { ServerMeta } from '../api.types';\nimport { ApiService } from '../core/api.service';\nimport { SESSION_ENDED_MESSAGE, TeamService } from '../core/team.service';\nimport { ViewState } from '../shared/view-state';\n\n/** Team mode, no session: explains sign-in and starts the GitHub web flow. */\n@Component({\n  selector: 'app-sign-in',\n  imports: [ViewState],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    <main id=\"main\" class=\"auth-page\" tabindex=\"-1\">\n      <p class=\"brand\"><span aria-hidden=\"true\" class=\"brand-mark\">ng</span>coach</p>\n      <h1>Team dashboard</h1>\n      @if (team.ended() === 'expired') {\n        <p class=\"notice\" role=\"status\">{{ endedMessage }}</p>\n      } @else if (team.ended() === 'signed-out') {\n        <p class=\"notice\" role=\"status\">You are signed out.</p>\n      }\n      <p>Sign in with GitHub to see your team's prompt coaching for the repos you can access.</p>\n      <app-view-state [loading]=\"meta.isLoading()\" [error]=\"meta.error()\" loadingText=\"Contacting the team server…\">\n        @if (meta.hasValue()) {\n          @let m = meta.value();\n          @if (m.orgs.length) {\n            <p class=\"muted\">\n              You need to be a member of {{ m.orgs.length === 1 ? 'the GitHub organization' : 'one of the GitHub organizations' }}\n              @for (org of m.orgs; track org; let last = $last) {<strong>{{ org }}</strong>@if (!last) {, }}.\n            </p>\n          }\n          <button type=\"button\" class=\"btn btn-primary btn-large\" (click)=\"team.startSignIn(m)\">Sign in with GitHub</button>\n          <p class=\"muted small\">\n            GitHub asks you to grant <code>read:org</code> (to check your organization membership) and <code>repo</code>\n            (to read the repos you pick and open pull requests for approved suggestions). The session lasts until you sign\n            out or close this tab.\n          </p>\n        }\n      </app-view-state>\n    </main>\n  `,\n})\nexport class SignInView {\n  private readonly api = inject(ApiService);\n  protected readonly team = inject(TeamService);\n  protected readonly meta = httpResource<ServerMeta>(() => this.api.v1Request('meta'));\n  protected readonly endedMessage = SESSION_ENDED_MESSAGE;\n}\n","<a class=\"skip-link\" href=\"#main\">Skip to content</a>\n\n@if (settings.error(); as error) {\n  <main id=\"main\" class=\"config-error\" tabindex=\"-1\">\n    <h1>ngcoach dashboard</h1>\n    <p class=\"notice notice-error\" role=\"alert\">{{ error }}</p>\n    <p>Start the dashboard with <code>ngcoach dashboard</code>, which serves <code>config.json</code> for you.</p>\n  </main>\n} @else if (settings.isTeam() && !team.signedIn()) {\n  @if (onCallback()) {\n    <main id=\"main\" class=\"auth-page\" tabindex=\"-1\">\n      <router-outlet />\n    </main>\n  } @else {\n    <app-sign-in />\n  }\n} @else {\n  <div class=\"shell\">\n    <header class=\"sidebar\">\n      <p class=\"brand\"><span aria-hidden=\"true\" class=\"brand-mark\">ng</span>coach</p>\n      @if (settings.isTeam() && repoItems().length) {\n        <div class=\"repo-picker\">\n          <label for=\"repo-select\">Repo</label>\n          <select id=\"repo-select\" (change)=\"team.selectRepo($any($event.target).value)\">\n            @for (r of repoItems(); track r.repo) {\n              <option [value]=\"r.repo\" [selected]=\"r.repo === team.repo()\">{{ r.repo }}</option>\n            }\n          </select>\n        </div>\n      }\n      <nav aria-label=\"Main\">\n        <ul>\n          @for (item of nav; track item.path) {\n            <li>\n              <a\n                [routerLink]=\"item.path\"\n                routerLinkActive=\"active\"\n                [routerLinkActiveOptions]=\"{ exact: item.exact }\"\n                ariaCurrentWhenActive=\"page\"\n              >{{ item.label }}</a>\n            </li>\n          }\n        </ul>\n      </nav>\n      @if (settings.config(); as c) {\n        <div class=\"sidebar-foot\">\n          @if (team.signedIn()) {\n            <p class=\"small account\">Signed in as <strong>{{ team.login() }}</strong></p>\n            <button type=\"button\" class=\"btn\" [disabled]=\"team.signingOut()\" (click)=\"team.signOut()\">Sign out</button>\n          }\n          <p class=\"mode muted small\">{{ c.mode === 'team' ? 'Team' : 'Local' }} mode</p>\n        </div>\n      }\n    </header>\n    <main id=\"main\" class=\"content\" tabindex=\"-1\">\n      @if (settings.isTeam() && !team.repo()) {\n        <app-view-state\n          [loading]=\"!team.repos.hasValue() && !team.repos.error()\"\n          [error]=\"team.repos.error()\"\n          [empty]=\"true\"\n          [emptyText]=\"noReposText()\"\n          loadingText=\"Loading repos…\"\n        />\n      } @else {\n        <router-outlet />\n      }\n    </main>\n  </div>\n}\n"],"file":"/chunk-I6LCTMOB.js"}

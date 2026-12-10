@@ -1,0 +1,66 @@
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-AL2JL2MF.js", {"importedNames":["ScoreChart","niceCeil"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-S6RLC347.js");
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/chunk-RSTWSNOR.js");
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/testing.mjs", {"importedNames":["TestBed"]});
+
+
+
+// src/app/shared/score-chart.spec.ts
+
+describe("ScoreChart", () => {
+	async function render(points) {
+		const fixture = __vite_ssr_import_3__.TestBed.createComponent((0,__vite_ssr_import_0__.ScoreChart));
+		fixture.componentRef.setInput("points", points);
+		await fixture.whenStable();
+		return fixture.nativeElement;
+	}
+	it("draws a point per bucket with prompts and leaves empty buckets as gaps", async () => {
+		const el = await render([
+			{
+				start: "2026-12-01",
+				prompts: 3,
+				averageScore: 2
+			},
+			{
+				start: "2026-12-02",
+				prompts: 1,
+				averageScore: 4
+			},
+			{
+				start: "2026-12-03",
+				prompts: 0,
+				averageScore: 0
+			},
+			{
+				start: "2026-12-04",
+				prompts: 2,
+				averageScore: 1
+			}
+		]);
+		expect(el.querySelectorAll("circle.point").length).toBe(3);
+		expect(el.querySelectorAll("path.line").length).toBe(1);
+		expect(el.querySelector("svg")?.getAttribute("aria-label")).toContain("lower is better");
+		expect(el.textContent).toContain("Score (lower is better)");
+	});
+	it("shows an empty state with no data or only empty buckets", async () => {
+		let el = await render([]);
+		expect(el.querySelector("svg")).toBeNull();
+		expect(el.textContent).toContain("nothing to chart");
+		el = await render([{
+			start: "2026-12-01",
+			prompts: 0,
+			averageScore: 0
+		}]);
+		expect(el.querySelector("svg")).toBeNull();
+	});
+	it("rounds the y axis up to a readable value", () => {
+		expect((0,__vite_ssr_import_0__.niceCeil)(0)).toBe(1);
+		expect((0,__vite_ssr_import_0__.niceCeil)(3.2)).toBe(5);
+		expect((0,__vite_ssr_import_0__.niceCeil)(12)).toBe(20);
+	});
+});
+//# debugId=492d9dc0-6e69-5741-bafb-72ea763eee5d
+//# sourceMappingURL=spec-app-shared-score-chart.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL3NyYy9hcHAvc2hhcmVkL3Njb3JlLWNoYXJ0LnNwZWMudHMiLHsidXJscyI6IjUiLCJpZHMiOiI2In0sWyI3IiwiOCIsIjkiLCIxMCJdLFtdLFsiNyIsIjgiLCI5IiwiMTAiXSx7fSwiL2NodW5rLUFMMkpMMk1GLmpzIiwiL2NodW5rLVM2UkxDMzQ3LmpzIiwiL2NodW5rLVJTVFdTTk9SLmpzIiwiL0Bmcy9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvbm9kZV9tb2R1bGVzLy5wbnBtL0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuMl9yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb3JlL2Zlc20yMDIyL3Rlc3RpbmcubWpzIl0=
+//# vitestSourceMap={"version":3,"mappings":"AAAA,CAAA;;;AAAA;;;;;;AAGA,SAAS,oBAAoB;CAC3B,eAAe,OAAO,QAAyE;EAC7F,MAAM,UAAU,8BAAQ,mBAAgB,iCAAU;EAClD,QAAQ,aAAa,SAAS,UAAU,MAAM;EAC9C,MAAM,QAAQ,WAAW;EACzB,OAAO,QAAQ;CACjB;CAEA,GAAG,0EAA0E,YAAY;EACvF,MAAM,KAAK,MAAM,OAAO;GACtB;IAAE,OAAO;IAAc,SAAS;IAAG,cAAc;GAAE;GACnD;IAAE,OAAO;IAAc,SAAS;IAAG,cAAc;GAAE;GACnD;IAAE,OAAO;IAAc,SAAS;IAAG,cAAc;GAAE;GACnD;IAAE,OAAO;IAAc,SAAS;IAAG,cAAc;GAAE;EACrD,CAAC;EACD,OAAO,GAAG,iBAAiB,cAAc,EAAE,MAAM,EAAE,KAAK,CAAC;EAEzD,OAAO,GAAG,iBAAiB,WAAW,EAAE,MAAM,EAAE,KAAK,CAAC;EACtD,OAAO,GAAG,cAAc,KAAK,GAAG,aAAa,YAAY,CAAC,EAAE,UAAU,iBAAiB;EACvF,OAAO,GAAG,WAAW,EAAE,UAAU,yBAAyB;CAC5D,CAAC;CAED,GAAG,2DAA2D,YAAY;EACxE,IAAI,KAAK,MAAM,OAAO,CAAC,CAAC;EACxB,OAAO,GAAG,cAAc,KAAK,CAAC,EAAE,SAAS;EACzC,OAAO,GAAG,WAAW,EAAE,UAAU,kBAAkB;EAEnD,KAAK,MAAM,OAAO,CAAC;GAAE,OAAO;GAAc,SAAS;GAAG,cAAc;EAAE,CAAC,CAAC;EACxE,OAAO,GAAG,cAAc,KAAK,CAAC,EAAE,SAAS;CAC3C,CAAC;CAED,GAAG,kDAAkD;EACnD,OAAO,mCAAS,CAAC,CAAC,EAAE,KAAK,CAAC;EAC1B,OAAO,mCAAS,GAAG,CAAC,EAAE,KAAK,CAAC;EAC5B,OAAO,mCAAS,EAAE,CAAC,EAAE,KAAK,EAAE;CAC9B,CAAC;AACH,CAAC","names":[],"ignoreList":[],"sources":["score-chart.spec.ts"],"sourcesContent":["import { TestBed } from '@angular/core/testing';\nimport { ScoreChart, niceCeil } from './score-chart';\n\ndescribe('ScoreChart', () => {\n  async function render(points: Array<{ start: string; prompts: number; averageScore: number }>) {\n    const fixture = TestBed.createComponent(ScoreChart);\n    fixture.componentRef.setInput('points', points);\n    await fixture.whenStable();\n    return fixture.nativeElement as HTMLElement;\n  }\n\n  it('draws a point per bucket with prompts and leaves empty buckets as gaps', async () => {\n    const el = await render([\n      { start: '2026-12-01', prompts: 3, averageScore: 2 },\n      { start: '2026-12-02', prompts: 1, averageScore: 4 },\n      { start: '2026-12-03', prompts: 0, averageScore: 0 },\n      { start: '2026-12-04', prompts: 2, averageScore: 1 },\n    ]);\n    expect(el.querySelectorAll('circle.point').length).toBe(3);\n    // Two runs: days 1-2 form a line, day 4 stands alone (point only).\n    expect(el.querySelectorAll('path.line').length).toBe(1);\n    expect(el.querySelector('svg')?.getAttribute('aria-label')).toContain('lower is better');\n    expect(el.textContent).toContain('Score (lower is better)');\n  });\n\n  it('shows an empty state with no data or only empty buckets', async () => {\n    let el = await render([]);\n    expect(el.querySelector('svg')).toBeNull();\n    expect(el.textContent).toContain('nothing to chart');\n\n    el = await render([{ start: '2026-12-01', prompts: 0, averageScore: 0 }]);\n    expect(el.querySelector('svg')).toBeNull();\n  });\n\n  it('rounds the y axis up to a readable value', () => {\n    expect(niceCeil(0)).toBe(1);\n    expect(niceCeil(3.2)).toBe(5);\n    expect(niceCeil(12)).toBe(20);\n  });\n});\n"],"file":"/src/app/shared/score-chart.spec.ts"}

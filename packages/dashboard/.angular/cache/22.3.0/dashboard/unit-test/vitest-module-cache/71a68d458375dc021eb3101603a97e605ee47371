@@ -1,0 +1,493 @@
+__vite_ssr_exportName__("OverviewView", () => { try { return OverviewView } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-AL2JL2MF.js", {"importedNames":["ScoreChart"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/chunk-7YNNW46M.js", {"importedNames":["ViewState"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/chunk-FGQVJQHX.js", {"importedNames":["ApiService","ConfigService"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/chunk-S6RLC347.js", {"importedNames":["TREND_TEXT","agentLabel","formatDate","formatScore"]});
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2__rxjs@7.8.2/node_modules/@angular/common/fesm2022/http.mjs", {"importedNames":["httpResource"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["ChangeDetectionStrategy","Component","computed","inject"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+router@22.3.2_@angular+common@22.3.2_@angular+core@22.3.2_@angular+compiler@22_2f0b7b921d92301055fc60f7fb348451/node_modules/@angular/router/fesm2022/router.mjs", {"importedNames":["RouterLink"]});
+const __vite_ssr_import_7__ = await __vite_ssr_import__("/@fs/Users/santoshyadavdev/code/ng-center/node_modules/.pnpm/@angular+core@22.3.2_@angular+compiler@22.3.2_rxjs@7.8.2/node_modules/@angular/core/fesm2022/core.mjs");
+
+
+
+
+
+// src/app/views/overview.ts
+
+
+
+
+var _c0 = () => [];
+var _forTrack0 = ($index, $item) => $item.ruleId;
+var _forTrack1 = ($index, $item) => $item.name;
+function OverviewView_Conditional_6_Conditional_23_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "div", 20)(1, "dt");
+    __vite_ssr_import_7__.\u0275\u0275text(2, "Deleted");
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(3, "dd");
+    __vite_ssr_import_7__.\u0275\u0275text(4);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+  };
+  if (rf & 2) {
+    const o_r1 = __vite_ssr_import_7__.\u0275\u0275nextContext();
+    __vite_ssr_import_7__.\u0275\u0275advance(4);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(o_r1.deleted);
+  }
+}
+function OverviewView_Conditional_6_Conditional_24_For_3_Conditional_1_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275text(0, ",");
+  }
+}
+function OverviewView_Conditional_6_Conditional_24_For_3_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275text(0);
+    __vite_ssr_import_7__.\u0275\u0275conditionalCreate(1, OverviewView_Conditional_6_Conditional_24_For_3_Conditional_1_Template, 1, 0);
+  };
+  if (rf & 2) {
+    const a_r2 = ctx.$implicit;
+    const \u0275$index_61_r3 = ctx.$index;
+    const \u0275$count_61_r4 = ctx.$count;
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate2(" ", a_r2.label, " ", a_r2.count);
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275conditional(!(\u0275$index_61_r3 === \u0275$count_61_r4 - 1) ? 1 : -1);
+  }
+}
+function OverviewView_Conditional_6_Conditional_24_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "p", 18);
+    __vite_ssr_import_7__.\u0275\u0275text(1, " By agent: ");
+    __vite_ssr_import_7__.\u0275\u0275repeaterCreate(2, OverviewView_Conditional_6_Conditional_24_For_3_Template, 2, 3, null, null, _forTrack1);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const ctx_r4 = __vite_ssr_import_7__.\u0275\u0275nextContext(2);
+    __vite_ssr_import_7__.\u0275\u0275advance(2);
+    __vite_ssr_import_7__.\u0275\u0275repeater(ctx_r4.agents());
+  }
+}
+function OverviewView_Conditional_6_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "p", 18);
+    __vite_ssr_import_7__.\u0275\u0275text(1, "Repo ");
+    __vite_ssr_import_7__.\u0275\u0275elementStart(2, "code");
+    __vite_ssr_import_7__.\u0275\u0275text(3);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275text(4);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(5, "dl", 19)(6, "div", 20)(7, "dt");
+    __vite_ssr_import_7__.\u0275\u0275text(8, "Prompts");
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(9, "dd");
+    __vite_ssr_import_7__.\u0275\u0275text(10);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(11, "div", 20)(12, "dt");
+    __vite_ssr_import_7__.\u0275\u0275text(13, "To improve");
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(14, "dd");
+    __vite_ssr_import_7__.\u0275\u0275text(15);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(16, "div", 20)(17, "dt");
+    __vite_ssr_import_7__.\u0275\u0275text(18, "Average score ");
+    __vite_ssr_import_7__.\u0275\u0275elementStart(19, "small");
+    __vite_ssr_import_7__.\u0275\u0275text(20, "(lower is better)");
+    __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(21, "dd");
+    __vite_ssr_import_7__.\u0275\u0275text(22);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+    __vite_ssr_import_7__.\u0275\u0275conditionalCreate(23, OverviewView_Conditional_6_Conditional_23_Template, 5, 1, "div", 20);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275conditionalCreate(24, OverviewView_Conditional_6_Conditional_24_Template, 4, 0, "p", 18);
+  };
+  if (rf & 2) {
+    const o_r1 = ctx;
+    const ctx_r4 = __vite_ssr_import_7__.\u0275\u0275nextContext();
+    __vite_ssr_import_7__.\u0275\u0275advance(3);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(o_r1.repo);
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate1(" \xB7 last prompt ", ctx_r4.fmtDate(o_r1.lastPromptAt));
+    __vite_ssr_import_7__.\u0275\u0275advance(6);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(o_r1.prompts);
+    __vite_ssr_import_7__.\u0275\u0275advance(5);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(o_r1.toImprove);
+    __vite_ssr_import_7__.\u0275\u0275advance(7);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(ctx_r4.fmt(o_r1.averageScore));
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275conditional(!ctx_r4.team() ? 23 : -1);
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275conditional(ctx_r4.agents().length ? 24 : -1);
+  }
+}
+function OverviewView_Conditional_21_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "p")(1, "strong");
+    __vite_ssr_import_7__.\u0275\u0275text(2);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(3, "p");
+    __vite_ssr_import_7__.\u0275\u0275text(4);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const d_r6 = ctx;
+    const ctx_r4 = __vite_ssr_import_7__.\u0275\u0275nextContext();
+    __vite_ssr_import_7__.\u0275\u0275classMap(__vite_ssr_import_7__.\u0275\u0275interpolate1("trend trend-", d_r6.trend));
+    __vite_ssr_import_7__.\u0275\u0275advance(2);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(ctx_r4.trendText(d_r6));
+    __vite_ssr_import_7__.\u0275\u0275advance(2);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate5(" ", d_r6.prompts, " prompt", d_r6.prompts === 1 ? "" : "s", ", average ", ctx_r4.fmt(d_r6.averageScore), " (previous 24 hours: ", d_r6.previous.prompts, ", average ", ctx_r4.fmt(d_r6.previous.averageScore), "). ");
+  }
+}
+function OverviewView_Conditional_24_Conditional_4_Conditional_4_For_2_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "li");
+    __vite_ssr_import_7__.\u0275\u0275text(1);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const h_r7 = ctx.$implicit;
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(h_r7.text);
+  }
+}
+function OverviewView_Conditional_24_Conditional_4_Conditional_4_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "ul", 16);
+    __vite_ssr_import_7__.\u0275\u0275repeaterCreate(1, OverviewView_Conditional_24_Conditional_4_Conditional_4_For_2_Template, 2, 1, "li", null, __vite_ssr_import_7__.\u0275\u0275repeaterTrackByIndex);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const r_r8 = __vite_ssr_import_7__.\u0275\u0275nextContext();
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275repeater(r_r8.hints);
+  }
+}
+function OverviewView_Conditional_24_Conditional_4_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "p", 6);
+    __vite_ssr_import_7__.\u0275\u0275text(1);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(2, "p");
+    __vite_ssr_import_7__.\u0275\u0275text(3);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275conditionalCreate(4, OverviewView_Conditional_24_Conditional_4_Conditional_4_Template, 3, 0, "ul", 16);
+  };
+  if (rf & 2) {
+    const r_r8 = ctx;
+    const ctx_r4 = __vite_ssr_import_7__.\u0275\u0275nextContext(2);
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(ctx_r4.fmtDate(r_r8.createdAt));
+    __vite_ssr_import_7__.\u0275\u0275advance(2);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(r_r8.summary);
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275conditional(r_r8.hints.length ? 4 : -1);
+  }
+}
+function OverviewView_Conditional_24_Conditional_5_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "p", 22);
+    __vite_ssr_import_7__.\u0275\u0275text(1, " No review yet. Run ");
+    __vite_ssr_import_7__.\u0275\u0275elementStart(2, "code");
+    __vite_ssr_import_7__.\u0275\u0275text(3, "/ngcoach:review");
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275text(4, " in Claude Code for a summary and personal hints. ");
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+  }
+}
+function OverviewView_Conditional_24_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "section", 12)(1, "h2", 21);
+    __vite_ssr_import_7__.\u0275\u0275text(2, "Latest review");
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(3, "app-view-state", 2);
+    __vite_ssr_import_7__.\u0275\u0275conditionalCreate(4, OverviewView_Conditional_24_Conditional_4_Template, 5, 3)(5, OverviewView_Conditional_24_Conditional_5_Template, 5, 0, "p", 22);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+  };
+  if (rf & 2) {
+    let tmp_3_0;
+    const ctx_r4 = __vite_ssr_import_7__.\u0275\u0275nextContext();
+    __vite_ssr_import_7__.\u0275\u0275advance(3);
+    __vite_ssr_import_7__.\u0275\u0275property("loading", ctx_r4.review.isLoading())("error", ctx_r4.review.error());
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275conditional((tmp_3_0 = ctx_r4.review.value()?.latest) ? 4 : 5, tmp_3_0);
+  }
+}
+function OverviewView_For_31_Conditional_5_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "p", 23);
+    __vite_ssr_import_7__.\u0275\u0275text(1);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const m_r9 = __vite_ssr_import_7__.\u0275\u0275nextContext().$implicit;
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(m_r9.guidance);
+  }
+}
+function OverviewView_For_31_Template(rf, ctx) {
+  if (rf & 1) {
+    __vite_ssr_import_7__.\u0275\u0275elementStart(0, "li")(1, "code");
+    __vite_ssr_import_7__.\u0275\u0275text(2);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275elementStart(3, "span", 18);
+    __vite_ssr_import_7__.\u0275\u0275text(4);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+    __vite_ssr_import_7__.\u0275\u0275conditionalCreate(5, OverviewView_For_31_Conditional_5_Template, 2, 1, "p", 23);
+    __vite_ssr_import_7__.\u0275\u0275elementEnd();
+  };
+  if (rf & 2) {
+    const m_r9 = ctx.$implicit;
+    __vite_ssr_import_7__.\u0275\u0275advance(2);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate(m_r9.ruleId);
+    __vite_ssr_import_7__.\u0275\u0275advance(2);
+    __vite_ssr_import_7__.\u0275\u0275textInterpolate1("\xD7 ", m_r9.count);
+    __vite_ssr_import_7__.\u0275\u0275advance();
+    __vite_ssr_import_7__.\u0275\u0275conditional(m_r9.guidance ? 5 : -1);
+  }
+}
+var OverviewView = class _OverviewView {
+  api = (0,__vite_ssr_import_5__.inject)((0,__vite_ssr_import_2__.ApiService));
+  overview = (0,__vite_ssr_import_4__.httpResource)(
+    () => this.api.request("overview"),
+    ...ngDevMode ? [{ debugName: "overview" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  scores = (0,__vite_ssr_import_4__.httpResource)(
+    () => this.api.request("scores", { bucket: "day", since: "30d" }),
+    ...ngDevMode ? [{ debugName: "scores" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  mistakes = (0,__vite_ssr_import_4__.httpResource)(
+    () => this.api.request("mistakes"),
+    ...ngDevMode ? [{ debugName: "mistakes" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  digest = (0,__vite_ssr_import_4__.httpResource)(
+    () => this.api.request("digest", { since: "24h" }),
+    ...ngDevMode ? [{ debugName: "digest" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  team = (0,__vite_ssr_import_5__.inject)((0,__vite_ssr_import_2__.ConfigService)).isTeam;
+  review = (0,__vite_ssr_import_4__.httpResource)(
+    () => this.team() ? void 0 : this.api.request("review"),
+    ...ngDevMode ? [{ debugName: "review" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  topMistakes = (0,__vite_ssr_import_5__.computed)(
+    () => this.mistakes.value()?.items.slice(0, 3) ?? [],
+    ...ngDevMode ? [{ debugName: "topMistakes" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  agents = (0,__vite_ssr_import_5__.computed)(
+    () => Object.entries(this.overview.value()?.byAgent ?? {}).map(([name, count]) => ({ name, count, label: (0,__vite_ssr_import_3__.agentLabel)(name) })),
+    ...ngDevMode ? [{ debugName: "agents" }] : (
+      /* istanbul ignore next */
+      []
+    )
+  );
+  fmt = __vite_ssr_import_3__.formatScore;
+  fmtDate = __vite_ssr_import_3__.formatDate;
+  trendText(d) {
+    return __vite_ssr_import_3__.TREND_TEXT[d.trend];
+  }
+  static \u0275fac = function OverviewView_Factory(__ngFactoryType__) {
+    return new (__ngFactoryType__ || _OverviewView)();
+  };
+  static \u0275cmp = /* @__PURE__ */ __vite_ssr_import_7__.\u0275\u0275defineComponent({ type: _OverviewView, selectors: [["app-overview"]], decls: 34, vars: 15, consts: [["aria-labelledby", "totals-h"], ["id", "totals-h", 1, "visually-hidden"], [3, "loading", "error"], [1, "grid-2"], ["aria-labelledby", "chart-h", 1, "card"], ["id", "chart-h"], [1, "muted", "small"], [3, "points", "compact"], ["routerLink", "/scores"], ["aria-labelledby", "digest-h", 1, "card"], ["id", "digest-h"], ["routerLink", "/digest"], ["aria-labelledby", "review-h", 1, "card"], ["aria-labelledby", "top-h", 1, "card"], ["id", "top-h"], ["emptyText", "No recurring mistakes. Nice.", 3, "loading", "error", "empty"], [1, "plain-list"], ["routerLink", "/mistakes"], [1, "muted"], [1, "stats"], [1, "stat"], ["id", "review-h"], [1, "notice", "notice-empty"], [1, "guidance"]], template: function OverviewView_Template(rf, ctx) {
+    if (rf & 1) {
+      __vite_ssr_import_7__.\u0275\u0275elementStart(0, "h1");
+      __vite_ssr_import_7__.\u0275\u0275text(1, "Overview");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(2, "section", 0)(3, "h2", 1);
+      __vite_ssr_import_7__.\u0275\u0275text(4, "Totals");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(5, "app-view-state", 2);
+      __vite_ssr_import_7__.\u0275\u0275conditionalCreate(6, OverviewView_Conditional_6_Template, 25, 7);
+      __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(7, "div", 3)(8, "section", 4)(9, "h2", 5);
+      __vite_ssr_import_7__.\u0275\u0275text(10, "Score, last 30 days");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(11, "p", 6);
+      __vite_ssr_import_7__.\u0275\u0275text(12, "Average weakness score per day. Lower is better.");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(13, "app-view-state", 2);
+      __vite_ssr_import_7__.\u0275\u0275element(14, "app-score-chart", 7);
+      __vite_ssr_import_7__.\u0275\u0275elementEnd();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(15, "a", 8);
+      __vite_ssr_import_7__.\u0275\u0275text(16, "More on score over time");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(17, "section", 9)(18, "h2", 10);
+      __vite_ssr_import_7__.\u0275\u0275text(19, "Last 24 hours");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(20, "app-view-state", 2);
+      __vite_ssr_import_7__.\u0275\u0275conditionalCreate(21, OverviewView_Conditional_21_Template, 5, 9);
+      __vite_ssr_import_7__.\u0275\u0275elementEnd();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(22, "a", 11);
+      __vite_ssr_import_7__.\u0275\u0275text(23, "Open the digest");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd()()();
+      __vite_ssr_import_7__.\u0275\u0275conditionalCreate(24, OverviewView_Conditional_24_Template, 6, 3, "section", 12);
+      __vite_ssr_import_7__.\u0275\u0275elementStart(25, "section", 13)(26, "h2", 14);
+      __vite_ssr_import_7__.\u0275\u0275text(27, "Top mistakes");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(28, "app-view-state", 15)(29, "ol", 16);
+      __vite_ssr_import_7__.\u0275\u0275repeaterCreate(30, OverviewView_For_31_Template, 6, 3, "li", null, _forTrack0);
+      __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+      __vite_ssr_import_7__.\u0275\u0275elementStart(32, "a", 17);
+      __vite_ssr_import_7__.\u0275\u0275text(33, "All recurring mistakes");
+      __vite_ssr_import_7__.\u0275\u0275elementEnd()();
+    };
+    if (rf & 2) {
+      let tmp_2_0;
+      let tmp_9_0;
+      __vite_ssr_import_7__.\u0275\u0275advance(5);
+      __vite_ssr_import_7__.\u0275\u0275property("loading", ctx.overview.isLoading())("error", ctx.overview.error());
+      __vite_ssr_import_7__.\u0275\u0275advance();
+      __vite_ssr_import_7__.\u0275\u0275conditional((tmp_2_0 = ctx.overview.value()) ? 6 : -1, tmp_2_0);
+      __vite_ssr_import_7__.\u0275\u0275advance(7);
+      __vite_ssr_import_7__.\u0275\u0275property("loading", ctx.scores.isLoading())("error", ctx.scores.error());
+      __vite_ssr_import_7__.\u0275\u0275advance();
+      __vite_ssr_import_7__.\u0275\u0275property("points", ctx.scores.value()?.points ?? __vite_ssr_import_7__.\u0275\u0275pureFunction0(14, _c0))("compact", true);
+      __vite_ssr_import_7__.\u0275\u0275advance(6);
+      __vite_ssr_import_7__.\u0275\u0275property("loading", ctx.digest.isLoading())("error", ctx.digest.error());
+      __vite_ssr_import_7__.\u0275\u0275advance();
+      __vite_ssr_import_7__.\u0275\u0275conditional((tmp_9_0 = ctx.digest.value()) ? 21 : -1, tmp_9_0);
+      __vite_ssr_import_7__.\u0275\u0275advance(3);
+      __vite_ssr_import_7__.\u0275\u0275conditional(!ctx.team() ? 24 : -1);
+      __vite_ssr_import_7__.\u0275\u0275advance(4);
+      __vite_ssr_import_7__.\u0275\u0275property("loading", ctx.mistakes.isLoading())("error", ctx.mistakes.error())("empty", !ctx.topMistakes().length);
+      __vite_ssr_import_7__.\u0275\u0275advance(2);
+      __vite_ssr_import_7__.\u0275\u0275repeater(ctx.topMistakes());
+    }
+  }, dependencies: [__vite_ssr_import_1__.ViewState, __vite_ssr_import_0__.ScoreChart, __vite_ssr_import_6__.RouterLink], encapsulation: 2 });
+};
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_7__.\u0275setClassMetadata(OverviewView, [{
+    type: __vite_ssr_import_5__.Component,
+    args: [{
+      selector: "app-overview",
+      imports: [__vite_ssr_import_1__.ViewState, __vite_ssr_import_0__.ScoreChart, __vite_ssr_import_6__.RouterLink],
+      changeDetection: __vite_ssr_import_5__.ChangeDetectionStrategy.OnPush,
+      template: `
+    <h1>Overview</h1>
+
+    <section aria-labelledby="totals-h">
+      <h2 id="totals-h" class="visually-hidden">Totals</h2>
+      <app-view-state [loading]="overview.isLoading()" [error]="overview.error()">
+        @if (overview.value(); as o) {
+          <p class="muted">Repo <code>{{ o.repo }}</code> \xB7 last prompt {{ fmtDate(o.lastPromptAt) }}</p>
+          <dl class="stats">
+            <div class="stat"><dt>Prompts</dt><dd>{{ o.prompts }}</dd></div>
+            <div class="stat"><dt>To improve</dt><dd>{{ o.toImprove }}</dd></div>
+            <div class="stat"><dt>Average score <small>(lower is better)</small></dt><dd>{{ fmt(o.averageScore) }}</dd></div>
+            @if (!team()) {
+              <div class="stat"><dt>Deleted</dt><dd>{{ o.deleted }}</dd></div>
+            }
+          </dl>
+          @if (agents().length) {
+            <p class="muted">
+              By agent:
+              @for (a of agents(); track a.name; let last = $last) {
+                {{ a.label }} {{ a.count }}@if (!last) {,}
+              }
+            </p>
+          }
+        }
+      </app-view-state>
+    </section>
+
+    <div class="grid-2">
+      <section class="card" aria-labelledby="chart-h">
+        <h2 id="chart-h">Score, last 30 days</h2>
+        <p class="muted small">Average weakness score per day. Lower is better.</p>
+        <app-view-state [loading]="scores.isLoading()" [error]="scores.error()">
+          <app-score-chart [points]="scores.value()?.points ?? []" [compact]="true" />
+        </app-view-state>
+        <a routerLink="/scores">More on score over time</a>
+      </section>
+
+      <section class="card" aria-labelledby="digest-h">
+        <h2 id="digest-h">Last 24 hours</h2>
+        <app-view-state [loading]="digest.isLoading()" [error]="digest.error()">
+          @if (digest.value(); as d) {
+            <p class="trend trend-{{ d.trend }}"><strong>{{ trendText(d) }}</strong></p>
+            <p>
+              {{ d.prompts }} prompt{{ d.prompts === 1 ? '' : 's' }}, average {{ fmt(d.averageScore) }}
+              (previous 24 hours: {{ d.previous.prompts }}, average {{ fmt(d.previous.averageScore) }}).
+            </p>
+          }
+        </app-view-state>
+        <a routerLink="/digest">Open the digest</a>
+      </section>
+    </div>
+
+    <!-- /api/review is local only: the team server has no reviews. -->
+    @if (!team()) {
+      <section class="card" aria-labelledby="review-h">
+        <h2 id="review-h">Latest review</h2>
+        <app-view-state [loading]="review.isLoading()" [error]="review.error()">
+          @if (review.value()?.latest; as r) {
+            <p class="muted small">{{ fmtDate(r.createdAt) }}</p>
+            <p>{{ r.summary }}</p>
+            @if (r.hints.length) {
+              <ul class="plain-list">
+                @for (h of r.hints; track $index) {
+                  <li>{{ h.text }}</li>
+                }
+              </ul>
+            }
+          } @else {
+            <p class="notice notice-empty">
+              No review yet. Run <code>/ngcoach:review</code> in Claude Code for a summary and personal hints.
+            </p>
+          }
+        </app-view-state>
+      </section>
+    }
+
+    <section class="card" aria-labelledby="top-h">
+      <h2 id="top-h">Top mistakes</h2>
+      <app-view-state
+        [loading]="mistakes.isLoading()"
+        [error]="mistakes.error()"
+        [empty]="!topMistakes().length"
+        emptyText="No recurring mistakes. Nice."
+      >
+        <ol class="plain-list">
+          @for (m of topMistakes(); track m.ruleId) {
+            <li>
+              <code>{{ m.ruleId }}</code> <span class="muted">\xD7 {{ m.count }}</span>
+              @if (m.guidance) {
+                <p class="guidance">{{ m.guidance }}</p>
+              }
+            </li>
+          }
+        </ol>
+      </app-view-state>
+      <a routerLink="/mistakes">All recurring mistakes</a>
+    </section>
+  `
+    }]
+  }], null, null);
+})();
+(() => {
+  (typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_7__.\u0275setClassDebugInfo(OverviewView, { className: "OverviewView", filePath: "src/app/views/overview.ts", lineNumber: 115 });
+})();
+
+
+//# debugId=76da0e05-c5f3-5af2-b9d9-5c2ec23a61db
+//# sourceMappingURL=chunk-PZLWNIYM.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIi9Vc2Vycy9zYW50b3NoeWFkYXZkZXYvY29kZS9uZy1jZW50ZXIvcGFja2FnZXMvZGFzaGJvYXJkL2NodW5rLVBaTFdOSVlNLmpzIix7InVybHMiOiI1IiwiaWRzIjoiNiJ9LFsiNyIsIjgiLCI5IiwiMTAiLCIxMSIsIjEyIiwiMTMiXSxbXSxbIjciLCI4IiwiOSIsIjEwIiwiMTEiLCIxMiIsIjEzIl0se30sIi9jaHVuay1BTDJKTDJNRi5qcyIsIi9jaHVuay03WU5OVzQ2TS5qcyIsIi9jaHVuay1GR1FWSlFIWC5qcyIsIi9jaHVuay1TNlJMQzM0Ny5qcyIsIi9AZnMvVXNlcnMvc2FudG9zaHlhZGF2ZGV2L2NvZGUvbmctY2VudGVyL25vZGVfbW9kdWxlcy8ucG5wbS9AYW5ndWxhcitjb21tb25AMjIuMy4yX0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyLjMuMl9yeGpzQDcuOC4yX19yeGpzQDcuOC4yL25vZGVfbW9kdWxlcy9AYW5ndWxhci9jb21tb24vZmVzbTIwMjIvaHR0cC5tanMiLCIvQGZzL1VzZXJzL3NhbnRvc2h5YWRhdmRldi9jb2RlL25nLWNlbnRlci9ub2RlX21vZHVsZXMvLnBucG0vQGFuZ3VsYXIrY29yZUAyMi4zLjJfQGFuZ3VsYXIrY29tcGlsZXJAMjIuMy4yX3J4anNANy44LjIvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL2NvcmUvZmVzbTIwMjIvY29yZS5tanMiLCIvQGZzL1VzZXJzL3NhbnRvc2h5YWRhdmRldi9jb2RlL25nLWNlbnRlci9ub2RlX21vZHVsZXMvLnBucG0vQGFuZ3VsYXIrcm91dGVyQDIyLjMuMl9AYW5ndWxhcitjb21tb25AMjIuMy4yX0Bhbmd1bGFyK2NvcmVAMjIuMy4yX0Bhbmd1bGFyK2NvbXBpbGVyQDIyXzJmMGI3YjkyMWQ5MjMwMTA1NWZjNjBmN2ZiMzQ4NDUxL25vZGVfbW9kdWxlcy9AYW5ndWxhci9yb3V0ZXIvZmVzbTIwMjIvcm91dGVyLm1qcyJd
+//# vitestSourceMap={"version":3,"mappings":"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","names":[],"ignoreList":[],"sources":["src/app/views/overview.ts"],"sourcesContent":["import { httpResource } from '@angular/common/http';\nimport { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';\nimport { RouterLink } from '@angular/router';\nimport { Digest, LatestReview, Mistakes, Overview, ScoreSeries } from '../api.types';\nimport { ApiService } from '../core/api.service';\nimport { ConfigService } from '../core/config.service';\nimport { TREND_TEXT, agentLabel, formatDate, formatScore } from '../core/format';\nimport { ScoreChart } from '../shared/score-chart';\nimport { ViewState } from '../shared/view-state';\n\n@Component({\n  selector: 'app-overview',\n  imports: [ViewState, ScoreChart, RouterLink],\n  changeDetection: ChangeDetectionStrategy.OnPush,\n  template: `\n    <h1>Overview</h1>\n\n    <section aria-labelledby=\"totals-h\">\n      <h2 id=\"totals-h\" class=\"visually-hidden\">Totals</h2>\n      <app-view-state [loading]=\"overview.isLoading()\" [error]=\"overview.error()\">\n        @if (overview.value(); as o) {\n          <p class=\"muted\">Repo <code>{{ o.repo }}</code> · last prompt {{ fmtDate(o.lastPromptAt) }}</p>\n          <dl class=\"stats\">\n            <div class=\"stat\"><dt>Prompts</dt><dd>{{ o.prompts }}</dd></div>\n            <div class=\"stat\"><dt>To improve</dt><dd>{{ o.toImprove }}</dd></div>\n            <div class=\"stat\"><dt>Average score <small>(lower is better)</small></dt><dd>{{ fmt(o.averageScore) }}</dd></div>\n            @if (!team()) {\n              <div class=\"stat\"><dt>Deleted</dt><dd>{{ o.deleted }}</dd></div>\n            }\n          </dl>\n          @if (agents().length) {\n            <p class=\"muted\">\n              By agent:\n              @for (a of agents(); track a.name; let last = $last) {\n                {{ a.label }} {{ a.count }}@if (!last) {,}\n              }\n            </p>\n          }\n        }\n      </app-view-state>\n    </section>\n\n    <div class=\"grid-2\">\n      <section class=\"card\" aria-labelledby=\"chart-h\">\n        <h2 id=\"chart-h\">Score, last 30 days</h2>\n        <p class=\"muted small\">Average weakness score per day. Lower is better.</p>\n        <app-view-state [loading]=\"scores.isLoading()\" [error]=\"scores.error()\">\n          <app-score-chart [points]=\"scores.value()?.points ?? []\" [compact]=\"true\" />\n        </app-view-state>\n        <a routerLink=\"/scores\">More on score over time</a>\n      </section>\n\n      <section class=\"card\" aria-labelledby=\"digest-h\">\n        <h2 id=\"digest-h\">Last 24 hours</h2>\n        <app-view-state [loading]=\"digest.isLoading()\" [error]=\"digest.error()\">\n          @if (digest.value(); as d) {\n            <p class=\"trend trend-{{ d.trend }}\"><strong>{{ trendText(d) }}</strong></p>\n            <p>\n              {{ d.prompts }} prompt{{ d.prompts === 1 ? '' : 's' }}, average {{ fmt(d.averageScore) }}\n              (previous 24 hours: {{ d.previous.prompts }}, average {{ fmt(d.previous.averageScore) }}).\n            </p>\n          }\n        </app-view-state>\n        <a routerLink=\"/digest\">Open the digest</a>\n      </section>\n    </div>\n\n    <!-- /api/review is local only: the team server has no reviews. -->\n    @if (!team()) {\n      <section class=\"card\" aria-labelledby=\"review-h\">\n        <h2 id=\"review-h\">Latest review</h2>\n        <app-view-state [loading]=\"review.isLoading()\" [error]=\"review.error()\">\n          @if (review.value()?.latest; as r) {\n            <p class=\"muted small\">{{ fmtDate(r.createdAt) }}</p>\n            <p>{{ r.summary }}</p>\n            @if (r.hints.length) {\n              <ul class=\"plain-list\">\n                @for (h of r.hints; track $index) {\n                  <li>{{ h.text }}</li>\n                }\n              </ul>\n            }\n          } @else {\n            <p class=\"notice notice-empty\">\n              No review yet. Run <code>/ngcoach:review</code> in Claude Code for a summary and personal hints.\n            </p>\n          }\n        </app-view-state>\n      </section>\n    }\n\n    <section class=\"card\" aria-labelledby=\"top-h\">\n      <h2 id=\"top-h\">Top mistakes</h2>\n      <app-view-state\n        [loading]=\"mistakes.isLoading()\"\n        [error]=\"mistakes.error()\"\n        [empty]=\"!topMistakes().length\"\n        emptyText=\"No recurring mistakes. Nice.\"\n      >\n        <ol class=\"plain-list\">\n          @for (m of topMistakes(); track m.ruleId) {\n            <li>\n              <code>{{ m.ruleId }}</code> <span class=\"muted\">× {{ m.count }}</span>\n              @if (m.guidance) {\n                <p class=\"guidance\">{{ m.guidance }}</p>\n              }\n            </li>\n          }\n        </ol>\n      </app-view-state>\n      <a routerLink=\"/mistakes\">All recurring mistakes</a>\n    </section>\n  `,\n})\nexport class OverviewView {\n  private readonly api = inject(ApiService);\n\n  protected readonly overview = httpResource<Overview>(() => this.api.request('overview'));\n  protected readonly scores = httpResource<ScoreSeries>(() => this.api.request('scores', { bucket: 'day', since: '30d' }));\n  protected readonly mistakes = httpResource<Mistakes>(() => this.api.request('mistakes'));\n  protected readonly digest = httpResource<Digest>(() => this.api.request('digest', { since: '24h' }));\n\n  protected readonly team = inject(ConfigService).isTeam;\n  protected readonly review = httpResource<LatestReview>(() => (this.team() ? undefined : this.api.request('review')));\n\n  protected readonly topMistakes = computed(() => this.mistakes.value()?.items.slice(0, 3) ?? []);\n  protected readonly agents = computed(() =>\n    Object.entries(this.overview.value()?.byAgent ?? {}).map(([name, count]) => ({ name, count, label: agentLabel(name) })),\n  );\n\n  protected readonly fmt = formatScore;\n  protected readonly fmtDate = formatDate;\n  protected trendText(d: Digest): string {\n    return TREND_TEXT[d.trend];\n  }\n}\n"],"file":"/chunk-PZLWNIYM.js"}
