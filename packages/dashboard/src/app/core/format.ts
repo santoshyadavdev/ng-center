@@ -1,7 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiError, ApiPrompt, Digest } from '../api.types';
+import { ApiError, ApiPrompt, Digest, Mode } from '../api.types';
 
 export const EXPIRED_MESSAGE = 'This dashboard link has expired. Run `ngcoach dashboard` again.';
+/** Team mode 401 (the shell also drops the session and shows sign-in). */
+export const TEAM_SESSION_MESSAGE = 'Your session has ended. Sign in again.';
+/** Team mode 403 without a server message. */
+export const TEAM_FORBIDDEN_MESSAGE =
+  'You do not have access to this repo. You need read access to it on GitHub and membership in the GitHub organization this server allows.';
 
 /** Resource errors may wrap the HttpErrorResponse in `cause`. */
 function unwrap(err: unknown): unknown {
@@ -15,13 +20,20 @@ export function isExpired(err: unknown): boolean {
   return e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403);
 }
 
-export function describeError(err: unknown): string {
+export function describeError(err: unknown, mode: Mode = 'local'): string {
   const e = unwrap(err);
   if (e instanceof HttpErrorResponse) {
-    if (e.status === 401 || e.status === 403) return EXPIRED_MESSAGE;
-    if (e.status === 0) return 'Could not reach the ngcoach server. Is `ngcoach dashboard` still running?';
     const body = e.error as Partial<ApiError> | null;
-    if (body && typeof body.error === 'string' && body.error) return body.error;
+    const serverMessage = body && typeof body.error === 'string' && body.error ? body.error : null;
+    if (mode === 'team') {
+      if (e.status === 401) return TEAM_SESSION_MESSAGE;
+      if (e.status === 403) return serverMessage ?? TEAM_FORBIDDEN_MESSAGE;
+      if (e.status === 0) return 'Could not reach the team server. Check your connection and try again.';
+    } else {
+      if (e.status === 401 || e.status === 403) return EXPIRED_MESSAGE;
+      if (e.status === 0) return 'Could not reach the ngcoach server. Is `ngcoach dashboard` still running?';
+    }
+    if (serverMessage) return serverMessage;
     return `The request failed (HTTP ${e.status}).`;
   }
   return 'Something went wrong while loading this view.';
@@ -65,3 +77,7 @@ export const TREND_TEXT: Record<Digest['trend'], string> = {
   same: 'About the same as the previous period.',
   'no-data': 'Not enough data to compare with the previous period yet.',
 };
+
+/** Team mode notes on History and Search. */
+export const TEAM_SHARED_NOTE = 'Only prompts from developers in sharing mode appear here.';
+export const TEAM_DELETE_NOTE = 'Developers delete their prompts locally with `ngcoach delete`. Deletions sync to this server.';

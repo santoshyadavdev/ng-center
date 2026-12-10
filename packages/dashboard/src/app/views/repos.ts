@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Repos } from '../api.types';
 import { ApiService } from '../core/api.service';
+import { ConfigService } from '../core/config.service';
 import { formatScore } from '../core/format';
 import { ViewState } from '../shared/view-state';
 
@@ -11,13 +12,13 @@ import { ViewState } from '../shared/view-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Repos</h1>
-    <p class="muted">Repos this machine has captured prompts for.</p>
+    <p class="muted">{{ team() ? 'Repos on this team server that you can see.' : 'Repos this machine has captured prompts for.' }}</p>
 
     <app-view-state
       [loading]="repos.isLoading()"
       [error]="repos.error()"
       [empty]="!items().length"
-      emptyText="No repos yet. Run \`ngcoach init\` in a repo to start."
+      [emptyText]="team() ? teamEmpty : localEmpty"
     >
       <div class="table-wrap">
         <table>
@@ -51,6 +52,9 @@ import { ViewState } from '../shared/view-state';
 })
 export class ReposView {
   private readonly api = inject(ApiService);
+  protected readonly team = inject(ConfigService).isTeam;
+  protected readonly localEmpty = 'No repos yet. Run `ngcoach init` in a repo to start.';
+  protected readonly teamEmpty = 'No repos on this team server yet.';
   protected readonly repos = httpResource<Repos>(() => this.api.request('repos'));
   protected readonly items = computed(() => (this.repos.hasValue() ? this.repos.value().items : []));
   protected readonly fmt = formatScore;

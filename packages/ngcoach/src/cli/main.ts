@@ -24,6 +24,8 @@ Commands:
   init [options]          Set up ngcoach in this repo
     --repo <path>         Set up another repo
     --no-history          Don't import prompts from before setup
+    --team <url>          Use a team server (writes .ngcoach/team.json and
+                          .claude/settings.json for you to commit)
   scan [--rebuild]        Import prompts from Claude Code, Copilot CLI and Cursor
                           into the repos where ngcoach is set up
   report [options]        Show this repo's prompts most worth improving
@@ -45,6 +47,10 @@ Commands:
   review export|save      Used by /ngcoach:review in Claude Code
   suggest                 Approve or reject AGENTS.md suggestions one by one
   suggest list|approve <n>|reject <n>
+  login [--server <url>]  Sign in to this repo's team server with GitHub
+  logout                  Sign out of the team server
+  sync                    Send this repo's data to the team server now
+  suggest --team          Team AGENTS.md suggestions; approving opens a pull request
   privacy [private|share] Show or set what you send to a team server (default private)
   hook <user-prompt|stop> Used by the Claude Code plugin; reads the hook JSON on stdin
   doctor                  Check adapters and this repo's setup
@@ -214,15 +220,19 @@ export function main(
         return 2;
     }
   } catch (err) {
-    if (err instanceof UsageError || (err as { code?: string }).code?.startsWith('ERR_PARSE_ARGS')) {
-      write(`${(err as Error).message}\n\n${USAGE}`);
-      return 2;
-    }
-    // Filesystem and SQLite errors carry a `code`; report them briefly. Anything else is a bug: keep the stack.
-    if (err instanceof Error && typeof (err as { code?: unknown }).code === 'string') {
-      write(`ngcoach: ${err.message.split('\n')[0]}\n`);
-      return 1;
-    }
-    throw err;
+    return handleError(err, write);
   }
+}
+
+/** Usage errors print the usage (exit 2); filesystem and SQLite errors print briefly (exit 1); anything else is a bug. */
+export function handleError(err: unknown, write: Write): number {
+  if (err instanceof UsageError || (err as { code?: string }).code?.startsWith('ERR_PARSE_ARGS')) {
+    write(`${(err as Error).message}\n\n${USAGE}`);
+    return 2;
+  }
+  if (err instanceof Error && typeof (err as { code?: unknown }).code === 'string') {
+    write(`ngcoach: ${err.message.split('\n')[0]}\n`);
+    return 1;
+  }
+  throw err;
 }

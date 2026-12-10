@@ -1,0 +1,101 @@
+import semver from 'semver';
+
+export interface Config {
+  databaseUrl: string;
+  githubClientId: string;
+  githubClientSecret: string;
+  /** Lowercase org logins. */
+  orgs: string[];
+  publicUrl: string | null;
+  /** Exact origins, e.g. https://ngcoach.example.com */
+  allowedOrigins: string[];
+  storeUploader: boolean;
+  secret: string;
+  minCliVersion: string;
+  port: number;
+  host: string;
+}
+
+export class ConfigError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`Invalid configuration:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+  }
+}
+
+const list = (value: string | undefined) =>
+  (value ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** Read and validate the server settings. Throws ConfigError listing every problem at once. */
+export function loadConfig(env: NodeJS.ProcessEnv, serverVersion: string): Config {
+  const problems: string[] = [];
+  const required = (name: string): string => {
+    const v = env[name]?.trim();
+    if (!v) problems.push(`${name} is required.`);
+    return v ?? '';
+  };
+
+  const databaseUrl = required('DATABASE_URL');
+  const githubClientId = required('GITHUB_CLIENT_ID');
+  const githubClientSecret = required('GITHUB_CLIENT_SECRET');
+
+  const orgs = [...new Set(list(env.NGCOACH_GITHUB_ORGS).map((o) => o.toLowerCase()))];
+  if (!orgs.length) problems.push('NGCOACH_GITHUB_ORGS is required: a comma-separated list of GitHub organizations.');
+  for (const org of orgs) if (!/^[a-z0-9-]+$/.test(org)) problems.push(`NGCOACH_GITHUB_ORGS: "${org}" is not a valid GitHub organization name.`);
+
+  let publicUrl: string | null = null;
+  if (env.NGCOACH_PUBLIC_URL?.trim()) {
+    try {
+      const u = new URL(env.NGCOACH_PUBLIC_URL.trim());
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error();
+      publicUrl = u.toString().replace(/\/$/, '');
+    } catch {
+      problems.push(`NGCOACH_PUBLIC_URL: "${env.NGCOACH_PUBLIC_URL}" is not an http(s) URL.`);
+    }
+  }
+
+  const allowedOrigins: string[] = [];
+  for (const o of list(env.NGCOACH_ALLOWED_ORIGINS)) {
+    let origin: string | null = null;
+    try {
+      origin = new URL(o).origin;
+    } catch {
+      // reported below
+    }
+    if (!origin || origin === 'null' || origin !== o.replace(/\/$/, '')) {
+      problems.push(`NGCOACH_ALLOWED_ORIGINS: "${o}" is not an exact origin such as https://dashboard.example.com (no path).`);
+    } else allowedOrigins.push(origin);
+  }
+
+  let storeUploader = true;
+  const su = env.NGCOACH_STORE_UPLOADER?.trim().toLowerCase();
+  if (su) {
+    if (['true', '1', 'yes', 'on'].includes(su)) storeUploader = true;
+    else if (['false', '0', 'no', 'off'].includes(su)) storeUploader = false;
+    else problems.push(`NGCOACH_STORE_UPLOADER must be true or false, not "${env.NGCOACH_STORE_UPLOADER}".`);
+  }
+
+  const secret = env.NGCOACH_SECRET ?? '';
+  if (!secret) problems.push('NGCOACH_SECRET is required: 32 or more random characters (for example `openssl rand -base64 48`).');
+  else if (secret.length < 32) problems.push(`NGCOACH_SECRET must be at least 32 characters (it has ${secret.length}).`);
+
+  const own = semver.parse(serverVersion);
+  let minCliVersion = own ? `${own.major}.${own.minor}.0` : '0.0.0';
+  if (env.NGCOACH_MIN_CLI_VERSION?.trim()) {
+    const v = semver.valid(env.NGCOACH_MIN_CLI_VERSION.trim());
+    if (!v) problems.push(`NGCOACH_MIN_CLI_VERSION: "${env.NGCOACH_MIN_CLI_VERSION}" is not a version such as 0.2.0.`);
+    else minCliVersion = v;
+  }
+
+  let port = 8080;
+  if (env.PORT?.trim()) {
+    port = Number(env.PORT);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) problems.push(`PORT must be a number from 0 to 65535, not "${env.PORT}".`);
+  }
+  const host = env.HOST?.trim() || '0.0.0.0';
+
+  if (problems.length) throw new ConfigError(problems);
+  return { databaseUrl, githubClientId, githubClientSecret, orgs, publicUrl, allowedOrigins, storeUploader, secret, minCliVersion, port, host };
+}

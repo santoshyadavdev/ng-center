@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { ConfigError, loadConfig } from '../src/config.js';
+
+const good = {
+  DATABASE_URL: 'postgres://u:p@db/ngcoach',
+  GITHUB_CLIENT_ID: 'id',
+  GITHUB_CLIENT_SECRET: 'secret',
+  NGCOACH_GITHUB_ORGS: 'Acme, other-org',
+  NGCOACH_SECRET: 's'.repeat(32),
+};
+
+const problems = (env: Record<string, string>) => {
+  try {
+    loadConfig(env, '0.2.3');
+  } catch (err) {
+    expect(err).toBeInstanceOf(ConfigError);
+    return (err as ConfigError).problems;
+  }
+  throw new Error('expected a ConfigError');
+};
+
+describe('loadConfig', () => {
+  it('applies defaults', () => {
+    const c = loadConfig(good, '0.2.3');
+    expect(c).toMatchObject({
+      orgs: ['acme', 'other-org'],
+      allowedOrigins: [],
+      storeUploader: true,
+      minCliVersion: '0.2.0',
+      port: 8080,
+      host: '0.0.0.0',
+      publicUrl: null,
+    });
+  });
+
+  it('reads every optional setting', () => {
+    const c = loadConfig(
+      {
+        ...good,
+        NGCOACH_PUBLIC_URL: 'https://coach.example.com/',
+        NGCOACH_ALLOWED_ORIGINS: 'https://a.example.com, http://localhost:4200',
+        NGCOACH_STORE_UPLOADER: 'false',
+        NGCOACH_MIN_CLI_VERSION: '0.3.1',
+        PORT: '9000',
+        HOST: '127.0.0.1',
+      },
+      '0.2.3',
+    );
+    expect(c).toMatchObject({
+      publicUrl: 'https://coach.example.com',
+      allowedOrigins: ['https://a.example.com', 'http://localhost:4200'],
+      storeUploader: false,
+      minCliVersion: '0.3.1',
+      port: 9000,
+      host: '127.0.0.1',
+    });
+  });
+
+  it('lists every missing required setting at once', () => {
+    const p = problems({});
+    expect(p.join('\n')).toMatch(/DATABASE_URL is required/);
+    expect(p.join('\n')).toMatch(/GITHUB_CLIENT_ID is required/);
+    expect(p.join('\n')).toMatch(/GITHUB_CLIENT_SECRET is required/);
+    expect(p.join('\n')).toMatch(/NGCOACH_GITHUB_ORGS is required/);
+    expect(p.join('\n')).toMatch(/NGCOACH_SECRET is required/);
+    expect(p).toHaveLength(5);
+  });
+
+  it.each([
+    [{ NGCOACH_SECRET: 'short' }, /at least 32 characters/],
+    [{ NGCOACH_GITHUB_ORGS: 'acme,bad org' }, /not a valid GitHub organization/],
+    [{ NGCOACH_ALLOWED_ORIGINS: 'https://a.example.com/path' }, /not an exact origin/],
+    [{ NGCOACH_ALLOWED_ORIGINS: 'nope' }, /not an exact origin/],
+    [{ NGCOACH_STORE_UPLOADER: 'maybe' }, /must be true or false/],
+    [{ NGCOACH_MIN_CLI_VERSION: 'one' }, /not a version/],
+    [{ PORT: '70000' }, /PORT must be/],
+    [{ NGCOACH_PUBLIC_URL: 'ftp://x' }, /not an http\(s\) URL/],
+  ])('rejects %o', (bad, message) => {
+    const p = problems({ ...good, ...bad });
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatch(message);
+  });
+});

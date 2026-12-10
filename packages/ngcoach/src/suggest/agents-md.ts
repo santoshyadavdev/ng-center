@@ -30,14 +30,20 @@ export function agentsHasLine(repo: string, line: string): boolean {
  * Returns false (and changes nothing) if the line is already there.
  */
 export function appendAgentsLine(repo: string, line: string): boolean {
-  if (agentsHasLine(repo, line)) return false;
   const file = agentsPath(repo);
+  const next = appendLineToText(existsSync(file) ? readFileSync(file, 'utf8') : null, line);
+  if (next === null) return false;
+  writeFileSync(file, next);
+  return true;
+}
+
+/** Pure form of appendAgentsLine: the new AGENTS.md text, or null if the line is already there. */
+export function appendLineToText(text: string | null, line: string): string | null {
+  const want = normalizeLine(line);
+  if (text !== null && text.split(/\r?\n/).some((l) => normalizeLine(l) === want)) return null;
   const item = `- ${line.replace(/^\s*[-*+]\s+/, '').trim()}`;
-  if (!existsSync(file)) {
-    writeFileSync(file, `# AGENTS.md\n\n${SECTION}\n\n${item}\n`);
-    return true;
-  }
-  const lines = readFileSync(file, 'utf8').replace(/\s+$/, '').split(/\r?\n/);
+  if (text === null) return `# AGENTS.md\n\n${SECTION}\n\n${item}\n`;
+  const lines = text.replace(/\s+$/, '').split(/\r?\n/);
   const start = lines.findIndex((l) => l.trim() === SECTION);
   if (start === -1) {
     lines.push('', SECTION, '', item);
@@ -49,6 +55,5 @@ export function appendAgentsLine(repo: string, line: string): boolean {
     while (at > start + 1 && lines[at - 1]!.trim() === '') at--;
     lines.splice(at, 0, item);
   }
-  writeFileSync(file, `${lines.join('\n')}\n`);
-  return true;
+  return `${lines.join('\n')}\n`;
 }

@@ -58,6 +58,24 @@
                   "input": "dev"
                 }
               ]
+            },
+            "team": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/config-url.ts",
+                  "with": "src/app/core/config-url.team.ts"
+                }
+              ],
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "config.team.json",
+                  "input": "dev"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -70,6 +88,9 @@
             },
             "development": {
               "buildTarget": "dashboard:build:development"
+            },
+            "team": {
+              "buildTarget": "dashboard:build:development,team"
             }
           },
           "defaultConfiguration": "development",

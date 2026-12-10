@@ -2,7 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { PromptPage } from '../api.types';
 import { ApiService } from '../core/api.service';
-import { AGENT_LABELS } from '../core/format';
+import { ConfigService } from '../core/config.service';
+import { AGENT_LABELS, TEAM_DELETE_NOTE, TEAM_SHARED_NOTE } from '../core/format';
 import { DeleteAllDialog } from '../shared/delete-all-dialog';
 import { PromptCard } from '../shared/prompt-card';
 import { promptDeleter } from '../shared/prompt-deleter';
@@ -25,8 +26,16 @@ export const SINCE_OPTIONS = [
   template: `
     <div class="page-head">
       <h1>History</h1>
-      <app-delete-all-dialog [busy]="deleter.busyId() !== null" (confirmed)="deleter.deleteAll()" />
+      @if (!team()) {
+        <app-delete-all-dialog [busy]="deleter.busyId() !== null" (confirmed)="deleter.deleteAll()" />
+      }
     </div>
+    @if (team()) {
+      <div class="notice team-note">
+        <p>{{ sharedNote }}</p>
+        <p><app-code-text [text]="deleteNote" /></p>
+      </div>
+    }
 
     <form class="filters" aria-label="Filter prompts" (submit)="$event.preventDefault()">
       <label>
@@ -64,12 +73,12 @@ export const SINCE_OPTIONS = [
       [loading]="prompts.isLoading() && !prompts.hasValue()"
       [error]="prompts.error()"
       [empty]="!items().length"
-      emptyText="No prompts match these filters. Prompts appear here once the ngcoach plugin captures them."
+      [emptyText]="team() ? teamEmpty : localEmpty"
     >
       <p class="muted" aria-live="polite">Showing {{ rangeText() }} of {{ total() }}</p>
       <ul class="prompt-list">
         @for (p of items(); track p.id) {
-          <li><app-prompt-card [prompt]="p" [busy]="deleter.busyId() === p.id" (delete)="deleter.deleteOne($event)" /></li>
+          <li><app-prompt-card [prompt]="p" [busy]="deleter.busyId() === p.id" [deletable]="!team()" (delete)="deleter.deleteOne($event)" /></li>
         }
       </ul>
       <nav class="pager" aria-label="Pages">
@@ -82,6 +91,12 @@ export const SINCE_OPTIONS = [
 })
 export class HistoryView {
   private readonly api = inject(ApiService);
+  /** Team mode: shared prompts only, no deletes. */
+  protected readonly team = inject(ConfigService).isTeam;
+  protected readonly sharedNote = TEAM_SHARED_NOTE;
+  protected readonly deleteNote = TEAM_DELETE_NOTE;
+  protected readonly localEmpty = 'No prompts match these filters. Prompts appear here once the ngcoach plugin captures them.';
+  protected readonly teamEmpty = 'No shared prompts match these filters.';
 
   protected readonly agents = Object.entries(AGENT_LABELS).map(([value, label]) => ({ value, label }));
   protected readonly sinceOptions = SINCE_OPTIONS;

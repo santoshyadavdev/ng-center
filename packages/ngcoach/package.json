@@ -32,5 +32,14 @@
     "type": "git",
     "url": "git+https://github.com/santoshyadavdev/ng-center.git",
     "directory": "packages/ngcoach"
+  },
+  "exports": {
+    ".": "./dist/bin.js",
+    "./team": {
+      "types": "./src/team/index.ts",
+      "source": "./src/team/index.ts",
+      "default": "./dist/team/index.js"
+    },
+    "./package.json": "./package.json"
   }
 }

@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { DashboardConfig } from '../api.types';
+import { CONFIG_URL } from './config-url';
 
 /** Loads `config.json` (served next to index.html) once, before the app starts. */
 @Injectable({ providedIn: 'root' })
@@ -10,10 +11,12 @@ export class ConfigService {
 
   readonly config = signal<DashboardConfig | null>(null);
   readonly error = signal<string | null>(null);
+  /** Team mode: GitHub sign-in, repo picker, no deletes. */
+  readonly isTeam = computed(() => this.config()?.mode === 'team');
 
   async load(): Promise<void> {
     try {
-      const raw = await firstValueFrom(this.http.get<unknown>('config.json'));
+      const raw = await firstValueFrom(this.http.get<unknown>(CONFIG_URL));
       this.config.set(parseConfig(raw));
       this.error.set(null);
     } catch (err) {

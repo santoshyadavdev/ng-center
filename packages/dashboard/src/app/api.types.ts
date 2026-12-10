@@ -133,3 +133,41 @@ export interface DecideResult {
 export interface LatestReview {
   latest: { createdAt: string; summary: string; hints: Array<{ text: string; promptIds: string[] }> } | null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Team mode. Copy of the dashboard-facing parts of packages/ngcoach/src/team/protocol.ts (the source
+// of truth). In team mode every /api/... call above also carries `?repo=owner/name` and
+// `Authorization: Bearer <session token>`; the routes below live under /api/v1/.
+
+/** GET /api/v1/meta, no auth. */
+export interface ServerMeta {
+  version: string;
+  minCliVersion: string;
+  githubClientId: string;
+  orgs: string[];
+  scopes: string[];
+}
+
+/** POST /api/v1/auth/exchange (GitHub web flow). redirectUri's origin must be allowed by the server. */
+export interface AuthExchangeRequest {
+  code: string;
+  redirectUri: string;
+}
+
+/** The exchange answer. `token` starts with `ngs_`. DELETE /api/v1/auth/session ends it. */
+export interface AuthSession {
+  token: string;
+  login: string;
+  expiresAt: string;
+}
+
+/** GET /api/v1/repos: the repos on the team server the caller may see. */
+export interface TeamRepos {
+  items: Array<{ repo: string; developers: number; prompts: number; averageScore: number; lastActivity: string | null }>;
+}
+
+/** Team mode answer to POST /api/suggestions/:id/approve (opens a PR as the approving user) and /reject. */
+export interface TeamDecideResult {
+  status: 'pr-opened' | 'already-in-file' | 'rejected';
+  url?: string;
+}

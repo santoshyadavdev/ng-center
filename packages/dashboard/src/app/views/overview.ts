@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { Digest, LatestReview, Mistakes, Overview, ScoreSeries } from '../api.types';
 import { ApiService } from '../core/api.service';
+import { ConfigService } from '../core/config.service';
 import { TREND_TEXT, agentLabel, formatDate, formatScore } from '../core/format';
 import { ScoreChart } from '../shared/score-chart';
 import { ViewState } from '../shared/view-state';
@@ -23,7 +24,9 @@ import { ViewState } from '../shared/view-state';
             <div class="stat"><dt>Prompts</dt><dd>{{ o.prompts }}</dd></div>
             <div class="stat"><dt>To improve</dt><dd>{{ o.toImprove }}</dd></div>
             <div class="stat"><dt>Average score <small>(lower is better)</small></dt><dd>{{ fmt(o.averageScore) }}</dd></div>
-            <div class="stat"><dt>Deleted</dt><dd>{{ o.deleted }}</dd></div>
+            @if (!team()) {
+              <div class="stat"><dt>Deleted</dt><dd>{{ o.deleted }}</dd></div>
+            }
           </dl>
           @if (agents().length) {
             <p class="muted">
@@ -62,26 +65,29 @@ import { ViewState } from '../shared/view-state';
       </section>
     </div>
 
-    <section class="card" aria-labelledby="review-h">
-      <h2 id="review-h">Latest review</h2>
-      <app-view-state [loading]="review.isLoading()" [error]="review.error()">
-        @if (review.value()?.latest; as r) {
-          <p class="muted small">{{ fmtDate(r.createdAt) }}</p>
-          <p>{{ r.summary }}</p>
-          @if (r.hints.length) {
-            <ul class="plain-list">
-              @for (h of r.hints; track $index) {
-                <li>{{ h.text }}</li>
-              }
-            </ul>
+    <!-- /api/review is local only: the team server has no reviews. -->
+    @if (!team()) {
+      <section class="card" aria-labelledby="review-h">
+        <h2 id="review-h">Latest review</h2>
+        <app-view-state [loading]="review.isLoading()" [error]="review.error()">
+          @if (review.value()?.latest; as r) {
+            <p class="muted small">{{ fmtDate(r.createdAt) }}</p>
+            <p>{{ r.summary }}</p>
+            @if (r.hints.length) {
+              <ul class="plain-list">
+                @for (h of r.hints; track $index) {
+                  <li>{{ h.text }}</li>
+                }
+              </ul>
+            }
+          } @else {
+            <p class="notice notice-empty">
+              No review yet. Run <code>/ngcoach:review</code> in Claude Code for a summary and personal hints.
+            </p>
           }
-        } @else {
-          <p class="notice notice-empty">
-            No review yet. Run <code>/ngcoach:review</code> in Claude Code for a summary and personal hints.
-          </p>
-        }
-      </app-view-state>
-    </section>
+        </app-view-state>
+      </section>
+    }
 
     <section class="card" aria-labelledby="top-h">
       <h2 id="top-h">Top mistakes</h2>
@@ -114,7 +120,8 @@ export class OverviewView {
   protected readonly mistakes = httpResource<Mistakes>(() => this.api.request('mistakes'));
   protected readonly digest = httpResource<Digest>(() => this.api.request('digest', { since: '24h' }));
 
-  protected readonly review = httpResource<LatestReview>(() => this.api.request('review'));
+  protected readonly team = inject(ConfigService).isTeam;
+  protected readonly review = httpResource<LatestReview>(() => (this.team() ? undefined : this.api.request('review')));
 
   protected readonly topMistakes = computed(() => this.mistakes.value()?.items.slice(0, 3) ?? []);
   protected readonly agents = computed(() =>

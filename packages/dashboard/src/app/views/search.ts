@@ -4,6 +4,8 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { PromptPage } from '../api.types';
 import { ApiService } from '../core/api.service';
+import { ConfigService } from '../core/config.service';
+import { TEAM_DELETE_NOTE, TEAM_SHARED_NOTE } from '../core/format';
 import { PromptCard } from '../shared/prompt-card';
 import { promptDeleter } from '../shared/prompt-deleter';
 import { CodeText, ViewState } from '../shared/view-state';
@@ -16,8 +18,14 @@ export const SEARCH_DEBOUNCE_MS = 300;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Search</h1>
+    @if (team()) {
+      <div class="notice team-note">
+        <p>{{ sharedNote }}</p>
+        <p><app-code-text [text]="deleteNote" /></p>
+      </div>
+    }
     <form role="search" class="search" (submit)="$event.preventDefault()">
-      <label for="search-input">Search your prompts and follow-ups</label>
+      <label for="search-input">{{ team() ? 'Search shared prompts and follow-ups' : 'Search your prompts and follow-ups' }}</label>
       <input
         id="search-input"
         type="search"
@@ -44,7 +52,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
         <p class="muted" aria-live="polite">{{ total() }} match{{ total() === 1 ? '' : 'es' }}@if (total() > items().length) {, showing the first {{ items().length }}}</p>
         <ul class="prompt-list">
           @for (p of items(); track p.id) {
-            <li><app-prompt-card [prompt]="p" [busy]="deleter.busyId() === p.id" (delete)="deleter.deleteOne($event)" /></li>
+            <li><app-prompt-card [prompt]="p" [busy]="deleter.busyId() === p.id" [deletable]="!team()" (delete)="deleter.deleteOne($event)" /></li>
           }
         </ul>
       </app-view-state>
@@ -53,6 +61,10 @@ export const SEARCH_DEBOUNCE_MS = 300;
 })
 export class SearchView {
   private readonly api = inject(ApiService);
+  /** Team mode: shared prompts only, no deletes. */
+  protected readonly team = inject(ConfigService).isTeam;
+  protected readonly sharedNote = TEAM_SHARED_NOTE;
+  protected readonly deleteNote = TEAM_DELETE_NOTE;
 
   readonly query = signal('');
   /** The query after the user stops typing for a moment. */

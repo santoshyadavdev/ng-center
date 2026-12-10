@@ -56,6 +56,7 @@ const SCHEMA = `
   create index if not exists events_source on events(source);
   create table if not exists deleted (id text primary key, deleted_at text not null);
   create table if not exists meta (key text primary key, value text not null);
+  create table if not exists synced (id text primary key, hash text not null);
   create table if not exists reviews (id integer primary key, created_at text not null, summary text not null);
   create table if not exists hints (id integer primary key, review_id integer not null references reviews(id) on delete cascade,
     created_at text not null, text text not null, prompt_ids text not null);
@@ -173,6 +174,7 @@ export class Store {
         removed += Number(del.run(id).changes);
         mark.run(id, now.toISOString());
       }
+      if (ids.length) this.setMeta('sync_dirty', '1');
     });
     return removed;
   }
@@ -191,6 +193,42 @@ export class Store {
   setImportSince(iso: string | null): void {
     if (iso === null) this.db.prepare("delete from meta where key = 'import_since'").run();
     else this.db.prepare("insert into meta (key, value) values ('import_since', ?) on conflict(key) do update set value = excluded.value").run(iso);
+  }
+
+  getMeta(key: string): string | null {
+    const row = this.db.prepare('select value from meta where key = ?').get(key) as { value: string } | undefined;
+    return row ? row.value : null;
+  }
+
+  setMeta(key: string, value: string | null): void {
+    if (value === null) this.db.prepare('delete from meta where key = ?').run(key);
+    else this.db.prepare('insert into meta (key, value) values (?, ?) on conflict(key) do update set value = excluded.value').run(key, value);
+  }
+
+  /** Prompts sent to the team server, by id, with the hash of what was sent (team sync). */
+  syncedHashes(): Map<string, string> {
+    const rows = this.db.prepare('select id, hash from synced').all() as unknown as Array<{ id: string; hash: string }>;
+    return new Map(rows.map((r) => [r.id, r.hash]));
+  }
+
+  /** After a successful sync: remember what the server now holds. */
+  recordSynced(sent: Array<{ id: string; hash: string }>, removed: string[]): void {
+    this.tx(() => {
+      const up = this.db.prepare('insert into synced (id, hash) values (?, ?) on conflict(id) do update set hash = excluded.hash');
+      for (const e of sent) up.run(e.id, e.hash);
+      const del = this.db.prepare('delete from synced where id = ?');
+      for (const id of removed) del.run(id);
+    });
+  }
+
+  clearSynced(): void {
+    this.db.prepare('delete from synced').run();
+  }
+
+  /** Time of the newest stored prompt, or null. */
+  lastPromptAt(): string | null {
+    const row = this.db.prepare('select max(timestamp) as t from events').get() as { t: string | null };
+    return row.t;
   }
 
   countDeleted(): number {

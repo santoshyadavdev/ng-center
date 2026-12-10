@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { isInitialized, repoDataDir, repoDbPath, statePath } from '../config/paths.js';
 import { StateStore, Store } from '../store/index.js';
-import { targetRepo, type Env, type Write } from './shared.js';
+import { enablePluginForTeam, normalizeServerUrl, repoSlug, writeTeamConfig } from '../team/config.js';
+import { targetRepo, UsageError, type Env, type Write } from './shared.js';
 
 const IGNORE_LINE = '.ngcoach/data/';
 const COVERING = new Set(['.ngcoach/data/', '.ngcoach/data', '/.ngcoach/data/', '/.ngcoach/data', '.ngcoach/', '.ngcoach', '/.ngcoach/', '/.ngcoach']);
@@ -19,7 +20,15 @@ export function ensureGitignore(repo: string): boolean {
 }
 
 export function cmdInit(args: string[], write: Write, env: Env, cwd: string): number {
-  const { values } = parseArgs({ args, options: { repo: { type: 'string' }, 'no-history': { type: 'boolean', default: false } } });
+  const { values } = parseArgs({ args, options: { repo: { type: 'string' }, 'no-history': { type: 'boolean', default: false }, team: { type: 'string' } } });
+  let server: string | null = null;
+  if (values.team !== undefined) {
+    try {
+      server = normalizeServerUrl(values.team);
+    } catch (err) {
+      throw new UsageError(`Invalid --team: ${(err as Error).message}`);
+    }
+  }
   const { path, repo } = targetRepo(values.repo, cwd);
   if (repo === null) {
     write(`${path} is not inside a git repository. ngcoach only captures prompts in git repos.\n`);
@@ -48,11 +57,25 @@ export function cmdInit(args: string[], write: Write, env: Env, cwd: string): nu
     history = 'The next scan also imports earlier prompts for this repo.\n';
   }
 
+  let team = '';
+  if (server) {
+    writeTeamConfig(repo, { server });
+    const plugin = enablePluginForTeam(repo);
+    const slug = repoSlug(repo);
+    team =
+      `Team server: ${server} (.ngcoach/team.json)\n` +
+      (plugin ? 'Enabled the ngcoach Claude Code plugin for this repo (.claude/settings.json)\n' : '') +
+      'Commit .ngcoach/team.json' + (plugin ? ' and .claude/settings.json' : '') + ' so your team uses the same server.\n' +
+      (slug ? '' : 'Warning: this repo has no GitHub remote, so it cannot sync until it has one.\n') +
+      'Each developer runs `ngcoach login` once. Only summaries are sent unless they run `ngcoach privacy share`.\n';
+  }
+
   write(
     `${already ? 'ngcoach was already set up in' : 'Set up ngcoach in'} ${repo}\n` +
       `Database: ${repoDbPath(repo)}\n` +
       (ignored ? `Added ${IGNORE_LINE} to .gitignore\n` : '') +
       history +
+      team +
       'Run `ngcoach scan` to import prompts.\n',
   );
   return 0;

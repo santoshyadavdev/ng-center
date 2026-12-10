@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { ApiPrompt } from '../api.types';
 import { agentLabel, formatDate, formatScore } from '../core/format';
 
-/** One prompt with its findings. Delete needs a second click to confirm, then emits the prompt id. */
+/**
+ * One prompt with its findings. Delete needs a second click to confirm, then emits the prompt id.
+ * Team mode sets `deletable` to false: developers delete locally. The card never shows who wrote a prompt.
+ */
 @Component({
   selector: 'app-prompt-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,17 +54,19 @@ import { agentLabel, formatDate, formatScore } from '../core/format';
         </details>
       }
 
-      <footer class="prompt-actions">
-        @if (confirming()) {
-          <span role="status">Delete this prompt for good?</span>
-          <button type="button" class="btn btn-danger" (click)="confirm()" [disabled]="busy()">Yes, delete</button>
-          <button type="button" class="btn" (click)="confirming.set(false)">Cancel</button>
-        } @else {
-          <button type="button" class="btn btn-quiet" (click)="confirming.set(true)" [disabled]="busy()">
-            Delete<span class="visually-hidden"> prompt {{ prompt().shortId }}</span>
-          </button>
-        }
-      </footer>
+      @if (deletable()) {
+        <footer class="prompt-actions">
+          @if (confirming()) {
+            <span role="status">Delete this prompt for good?</span>
+            <button type="button" class="btn btn-danger" (click)="confirm()" [disabled]="busy()">Yes, delete</button>
+            <button type="button" class="btn" (click)="confirming.set(false)">Cancel</button>
+          } @else {
+            <button type="button" class="btn btn-quiet" (click)="confirming.set(true)" [disabled]="busy()">
+              Delete<span class="visually-hidden"> prompt {{ prompt().shortId }}</span>
+            </button>
+          }
+        </footer>
+      }
     </article>
   `,
 })
@@ -69,6 +74,7 @@ export class PromptCard {
   readonly prompt = input.required<ApiPrompt>();
   /** Set by the parent while the delete request is in flight. */
   readonly busy = input(false);
+  readonly deletable = input(true);
   readonly delete = output<string>();
 
   protected readonly confirming = signal(false);

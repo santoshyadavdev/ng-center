@@ -1,4 +1,6 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { ConfigService } from './core/config.service';
 
 const t = (view: string) => `${view} · ngcoach dashboard`;
 
@@ -11,6 +13,13 @@ export const routes: Routes = [
   { path: 'search', title: t('Search'), loadComponent: () => import('./views/search').then((m) => m.SearchView) },
   { path: 'digest', title: t('Digest'), loadComponent: () => import('./views/digest').then((m) => m.DigestView) },
   { path: 'suggestions', title: t('Suggestions'), loadComponent: () => import('./views/suggestions').then((m) => m.SuggestionsView) },
+  // GitHub sends the browser back here after sign-in (team mode only; local mode falls through to '').
+  {
+    path: 'auth/callback',
+    title: t('Signing in'),
+    canMatch: [() => inject(ConfigService).isTeam()],
+    loadComponent: () => import('./views/auth-callback').then((m) => m.AuthCallbackView),
+  },
   { path: '**', redirectTo: '' },
 ];
 

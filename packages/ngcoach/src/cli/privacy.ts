@@ -14,9 +14,15 @@ export function cmdPrivacy(args: string[], write: Write, cwd: string): number {
   if (mode !== undefined && mode !== 'private' && mode !== 'share') throw new UsageError(`Unknown privacy mode "${mode}". Use private or share.`);
   const opened = openRepoStore(values.repo, cwd, write);
   if (!opened) return 1;
-  opened.store.close();
   const settings = readLocalSettings(opened.repo);
-  if (mode && mode !== settings.mode) writeLocalSettings(opened.repo, { ...settings, mode });
+  try {
+    if (mode && mode !== settings.mode) {
+      writeLocalSettings(opened.repo, { ...settings, mode });
+      opened.store.setMeta('sync_dirty', '1');
+    }
+  } finally {
+    opened.store.close();
+  }
   write(`${mode ? 'Now ' : ''}${EXPLAIN[mode ?? settings.mode]}\n`);
   return 0;
 }
