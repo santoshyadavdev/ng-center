@@ -21,6 +21,8 @@ export interface ScanOptions {
   envValues?: (repo: string) => string[];
   mtime?: (source: string) => number;
   now?: () => Date;
+  /** Save adapter stats (default true). The Stop hook reads one log file and must not overwrite a full scan's stats. */
+  recordStats?: boolean;
 }
 
 export interface ScanResult {
@@ -148,7 +150,7 @@ export function scan(opts: ScanOptions): ScanResult {
       scannedAt: now().toISOString(),
     };
     try {
-      state.setAdapterStats(result);
+      if (opts.recordStats !== false) state.setAdapterStats(result);
     } catch (err) {
       const failure = `stats: ${message(err)}`;
       result.error = result.error ? `${result.error}; ${failure}` : failure;

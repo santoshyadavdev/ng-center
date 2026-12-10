@@ -1,6 +1,6 @@
 {
   "name": "ngcoach",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Angular-aware prompt coach for AI coding agents",
   "type": "module",
   "license": "MIT",
