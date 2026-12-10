@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readLocalSettings, writeLocalSettings } from '../config/local.js';
+import { readLocalSettings, updateLocalSettings } from '../config/local.js';
 import { isInitialized, repoDataDir, repoDbPath } from '../config/paths.js';
 import type { Env } from '../cli/shared.js';
 import { Store } from '../store/index.js';
@@ -47,7 +47,7 @@ export function developerId(repo: string): string {
   const settings = readLocalSettings(repo);
   if (settings.developerId) return settings.developerId;
   const id = randomUUID();
-  writeLocalSettings(repo, { ...settings, developerId: id });
+  updateLocalSettings(repo, { developerId: id });
   return id;
 }
 

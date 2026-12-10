@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoDataDir } from './paths.js';
 
@@ -32,7 +32,21 @@ export function readLocalSettings(repo: string): LocalSettings {
   }
 }
 
+/** Write atomically (temp file + rename), so a reader never sees a half-written file. */
 export function writeLocalSettings(repo: string, settings: LocalSettings): void {
   mkdirSync(repoDataDir(repo), { recursive: true });
-  writeFileSync(localSettingsPath(repo), `${JSON.stringify(settings, null, 2)}\n`);
+  const file = localSettingsPath(repo);
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(settings, null, 2)}\n`);
+  renameSync(tmp, file);
+}
+
+/**
+ * Change some settings, re-reading the file right before writing so a concurrent change to another field
+ * (for example `ngcoach privacy` while a hook marks the notice as shown) is not overwritten by a stale copy.
+ */
+export function updateLocalSettings(repo: string, patch: Partial<LocalSettings>): LocalSettings {
+  const next = { ...readLocalSettings(repo), ...patch };
+  writeLocalSettings(repo, next);
+  return next;
 }
