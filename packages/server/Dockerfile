@@ -1,0 +1,24 @@
+# ngcoach team server. Build from the repo root:
+#   docker build -f packages/server/Dockerfile -t ngcoach-server .
+FROM node:24-slim AS build
+RUN npm install -g pnpm@12
+WORKDIR /repo
+COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+COPY packages/ngcoach/package.json packages/ngcoach/
+COPY packages/server/package.json packages/server/
+RUN pnpm install --frozen-lockfile --filter @ngcoach/server...
+COPY packages/ngcoach packages/ngcoach
+COPY packages/server packages/server
+# ngcoach's build also copies the dashboard UI when it exists; the server doesn't need it.
+RUN pnpm --filter ngcoach build && pnpm --filter @ngcoach/server build \
+ && pnpm --filter @ngcoach/server deploy --prod /out
+
+FROM node:24-slim
+ENV NODE_ENV=production PORT=8080
+WORKDIR /app
+COPY --from=build --chown=node:node /out ./
+USER node
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+CMD ["node", "dist/main.js"]

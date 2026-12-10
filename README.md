@@ -227,8 +227,24 @@ Prompts that ask to migrate away from a legacy API ("migrate", "convert", "repla
 | `~/.ngcoach/state.db` | Which agent log files were read and which repos they fed, and adapter status. No prompt text | `NGCOACH_HOME` |
 | Agent logs under `~` | Read only | `NGCOACH_AGENT_HOME` |
 
+## Deployment
+
+The CLI, the plugin and the local dashboard run on each developer's machine and need no deployment. The local
+dashboard only listens on 127.0.0.1.
+
+For team mode, you host two parts yourself:
+- **The team server** (`ngcoach-server` Docker image, with Postgres).
+- **The team dashboard** (`ngcoach-dashboard` Docker image, or the static build on any static host such as Cloudflare).
+
+```bash
+cp .env.example .env && docker compose up -d --build   # server, dashboard and Postgres on one machine
+```
+
+- [docs/deployment.md](docs/deployment.md): GitHub OAuth app, settings, HTTPS, backups and upgrading.
+- [docs/deployment-cloudflare.md](docs/deployment-cloudflare.md): the team dashboard on Cloudflare.
+
 ## Roadmap
 
 See `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`. Next:
 
-- Docker images and deployment guides
+- Publishing to npm, the plugin marketplace and a container registry

@@ -174,3 +174,32 @@ reviewed and reversed. Newest at the bottom of each milestone.
   `/api/v1/auth/exchange`, as in spec §12.2.
   - The session lives in sessionStorage, cleared on 401 or expiry.
   - Team mode has no delete controls: developers delete locally and the deletion syncs.
+
+## Milestone 6: self-hosting
+
+- **Server image**: two stages on `node:24-slim`.
+  - `pnpm deploy --prod` gives a standalone folder with only runtime dependencies (`pg`, `semver` and the built
+    `ngcoach` workspace package).
+  - Runs as the `node` user, with a `HEALTHCHECK` on `/healthz`.
+- **Dashboard image**: the Angular build behind `nginxinc/nginx-unprivileged` (non-root, port 8080).
+  - An entrypoint script writes `config.json` from `NGCOACH_API_BASE` at start, so one image fits every team, as
+    in spec §12.2.
+  - It refuses non-https URLs (localhost excepted) and characters that would break the JSON.
+  - `config.json` is served `no-store`, `index.html` `no-cache`, hashed bundles immutable.
+  - The app also revalidates `config.json` on every load, so static hosts whose cache headers we can't set
+    (Cloudflare) pick up changes without a rebuild.
+- **docker-compose.yml**: Postgres 17, server and dashboard, bound to 127.0.0.1 and meant to sit behind a TLS
+  proxy. The deployment guide shows Caddy as the example. Required settings fail fast with `${VAR:?}`.
+- **Cloudflare guide**: uses Workers static assets with `not_found_handling: "single-page-application"` and no
+  Worker script, because Cloudflare's Pages overview now says new static sites should start on Workers. The
+  team server is not on Cloudflare: it needs Node and Postgres.
+- **CI**:
+  - The test job now runs a real Postgres 17 service. `packages/server/tests/postgres.test.ts` runs migrations,
+    including two at once, plus sync, search and a rollback against it; it is skipped locally without
+    `TEST_DATABASE_URL`.
+  - A docker job builds both images (no push) and smoke-tests them: the server refuses to start without config,
+    the dashboard serves config.json and the SPA fallback, and refuses an http API base.
+  - No image is pushed anywhere, because publishing is milestone 7 and needs your go-ahead.
+- **Not verified on this machine**: there is no Docker or nginx here. I checked the image build steps by
+  running them in clean folders with only the files each Dockerfile copies, and both produced a working build.
+  The real image builds run in CI.

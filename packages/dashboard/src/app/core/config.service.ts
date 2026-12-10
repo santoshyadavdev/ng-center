@@ -16,7 +16,8 @@ export class ConfigService {
 
   async load(): Promise<void> {
     try {
-      const raw = await firstValueFrom(this.http.get<unknown>(CONFIG_URL));
+      // Revalidate every time: the file changes at deploy time (static hosts, the Docker image), not at build time.
+      const raw = await firstValueFrom(this.http.get<unknown>(CONFIG_URL, { headers: { 'cache-control': 'no-cache' } }));
       this.config.set(parseConfig(raw));
       this.error.set(null);
     } catch (err) {
