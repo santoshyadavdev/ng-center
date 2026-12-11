@@ -51,6 +51,7 @@ export function cmdReview(args: string[], write: Write, cwd: string, readStdin: 
       write(
         `Saved review with ${plural(r.hints, 'hint')}. ${plural(r.suggestionsAdded, 'AGENTS.md suggestion')} added` +
           (r.suggestionsSkipped ? ` (${r.suggestionsSkipped} already known)` : '') +
+          `. ${store.listSuggestions('pending').length} waiting for approval in all` +
           '.\nSee them with `ngcoach digest`, approve suggestions with `ngcoach suggest`, or open `ngcoach dashboard`.\n',
       );
       return 0;

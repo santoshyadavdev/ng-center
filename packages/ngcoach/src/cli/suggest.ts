@@ -6,6 +6,8 @@ import { approve } from '../suggest/approve.js';
 import { refreshRuleSuggestions } from '../suggest/rules.js';
 import { openRepoStore, plural, UsageError, type Write } from './shared.js';
 
+const PAUSE = new Int32Array(new SharedArrayBuffer(4));
+
 /** Read one line from stdin synchronously (the terminal), or null at end of input. */
 export function readLineSync(): string | null {
   const buf = Buffer.alloc(1);
@@ -15,7 +17,11 @@ export function readLineSync(): string | null {
     try {
       n = readSync(0, buf, 0, 1, null);
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'EAGAIN') continue;
+      if ((err as NodeJS.ErrnoException).code === 'EAGAIN') {
+        // stdin is non-blocking (shared with another process): wait a little for input instead of spinning.
+        Atomics.wait(PAUSE, 0, 0, 50);
+        continue;
+      }
       return line || null;
     }
     if (n === 0) return line || null;
@@ -65,9 +71,7 @@ export function cmdSuggest(
         const id = Number(raw.replace(/^#/, ''));
         if (!Number.isInteger(id)) throw new UsageError(`Invalid suggestion number "${raw}".`);
         if (sub === 'reject') {
-          const s = store.getSuggestion(id);
-          if (!s || s.status !== 'pending') write(`#${id} is not waiting for a decision.\n`);
-          else (store.decideSuggestion(id, 'rejected'), write(`Rejected #${id}.\n`));
+          write(store.decideSuggestion(id, 'rejected') ? `Rejected #${id}.\n` : `#${id} is not waiting for a decision.\n`);
           continue;
         }
         const r = approve(store, repo, id);

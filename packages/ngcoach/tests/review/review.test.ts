@@ -59,7 +59,7 @@ test('review save validates, stores hints, adds new suggestions and skips known 
     ],
   };
   expect(run(JSON.stringify(good), 'review', 'save')).toBe(0);
-  expect(text()).toContain('Saved review with 1 hint. 1 AGENTS.md suggestion added (1 already known).');
+  expect(text()).toContain('Saved review with 1 hint. 1 AGENTS.md suggestion added (1 already known). 1 waiting for approval in all.');
   const store = new Store(repoDbPath(repo));
   expect(store.latestHints()).toEqual([{ text: 'Ask for @if.', createdAt: expect.any(String), promptIds: ['e0'.padEnd(16, '0')] }]);
   expect(store.listSuggestions('pending').map((s) => s.line)).toEqual(['Use @if and @for in templates.']);
@@ -68,6 +68,10 @@ test('review save validates, stores hints, adds new suggestions and skips known 
   out = [];
   expect(run('{"summary": "", "hints": []}', 'review', 'save')).toBe(2);
   expect(text()).toContain('summary');
+  out = [];
+  const multiline = { summary: 's', hints: [{ text: 'h' }], agentsMd: [{ line: 'Use @if.\n## Injected', reason: 'r' }] };
+  expect(run(JSON.stringify(multiline), 'review', 'save')).toBe(2);
+  expect(text()).toContain('agentsMd.0.line: must be a single line');
   out = [];
   expect(run('nope', 'review', 'save')).toBe(2);
   expect(run('', 'review', 'bogus')).toBe(2);
@@ -86,6 +90,9 @@ test('rule suggestions appear once a rule fires 3 times, and not if AGENTS.md ha
   again.close();
   expect(ruleLine('gen/vague-request', ANGULAR_20)).toBeNull();
   expect(ruleLine('ng/version-unstated', ANGULAR_20)).toMatch(/Angular 20/);
+  // Old findings don't produce lines that no longer match the project.
+  expect(ruleLine('ng/zoneless', { ...ANGULAR_20, zoneless: false })).toBeNull();
+  expect(ruleLine('ng/standalone', { ...ANGULAR_20, standalone: false })).toBeNull();
 });
 
 test('suggest: interactive approve, reject, skip; list; approve/reject by number', () => {

@@ -90,7 +90,7 @@ export const SyncRequest = z.object({
   days: z.array(DaySummary).max(3700),
   prompts: z.array(SharedPrompt).max(2000),
   deletedPromptIds: z.array(z.string().max(64)).max(100_000),
-  candidates: z.array(z.object({ line: z.string().min(1).max(300), reason: z.string().max(500) })).max(100),
+  candidates: z.array(z.object({ line: z.string().min(1).max(300).regex(/^[^\r\n]*$/, 'must be a single line'), reason: z.string().max(500) })).max(100),
 });
 export type SyncRequest = z.input<typeof SyncRequest>;
 export interface SyncResponse {

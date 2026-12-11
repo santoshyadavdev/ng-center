@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { agentsHasLine, appendAgentsLine } from '../../src/suggest/agents-md.js';
@@ -24,4 +24,14 @@ test('does not add a line that is already there, ignoring case and list markers'
   expect(agentsHasLine(repo, 'Use inject() for DI')).toBe(true);
   expect(appendAgentsLine(repo, '- Use inject() for DI')).toBe(false);
   expect(readFileSync(join(repo, 'AGENTS.md'), 'utf8')).toBe('* use INJECT()  for DI\n');
+});
+
+test('writes the whole file in one step and refuses to follow a symbolic link', () => {
+  const repo = tempRepo({ 'CLAUDE.md': '# Claude\n' });
+  appendAgentsLine(repo, 'One');
+  expect(readdirSync(repo).filter((f) => f.includes('.tmp'))).toEqual([]);
+  const linked = tempRepo({ 'CLAUDE.md': '# Claude\n' });
+  symlinkSync(join(linked, 'CLAUDE.md'), join(linked, 'AGENTS.md'));
+  expect(() => appendAgentsLine(linked, 'One')).toThrow(/symbolic link/);
+  expect(readFileSync(join(linked, 'CLAUDE.md'), 'utf8')).toBe('# Claude\n');
 });

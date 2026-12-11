@@ -191,6 +191,12 @@ describe('team suggestions from candidates', () => {
     expect((await suggestions()).map((s) => s.status)).toEqual(['rejected']);
   });
 
+  it('rejects a candidate with a line break, which would add more than one line to AGENTS.md', async () => {
+    const r = await sync('tok-alice', { developerId: DEV_A, candidates: [{ line: 'Use OnPush\n## Injected', reason: '' }] });
+    expect(r.status).toBe(400);
+    expect(await db.query('SELECT 1 FROM candidates')).toEqual([]);
+  });
+
   it('replaces the developer’s candidates on every sync', async () => {
     await sync('tok-alice', { developerId: DEV_A, candidates: [{ line: 'old', reason: '' }] });
     await sync('tok-alice', { developerId: DEV_A, candidates: [{ line: 'new', reason: '' }] });
