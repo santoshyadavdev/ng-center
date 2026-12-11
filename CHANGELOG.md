@@ -22,6 +22,8 @@ Run `ngcoach init` in each repo.
   - `ngcoach privacy`.
 - **`ngcoach dashboard`**: a local Angular dashboard on 127.0.0.1. Views: overview, history with delete, score over
   time, recurring mistakes, repos, full-text search, digest, suggestions.
+  - Open it with the link the command prints (`/#token=...`). The key in it changes on every run and is never served,
+    so other users on the same computer can't open your dashboard.
 - **`ngcoach digest`**: the last 24 hours (or `--since`) compared with the period before.
 - **`/ngcoach:review`**: your own Claude session analyses your recent prompts and saves hints and `AGENTS.md`
   suggestions.
@@ -35,3 +37,5 @@ Run `ngcoach init` in each repo.
   - Team server (Node and Postgres) and team dashboard, both as Docker images, with a `docker-compose.yml` and
     deployment guides, including the dashboard on Cloudflare.
 - Works in any repo, not only Angular. The Angular rules only apply to Angular projects.
+- Building from source needs Node.js 22.22.3+, 24.15+ or 26+ (the Angular CLI's range). Running ngcoach still
+  needs Node.js 22.13+.

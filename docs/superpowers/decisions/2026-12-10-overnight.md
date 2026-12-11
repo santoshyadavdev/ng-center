@@ -251,3 +251,22 @@ PR #3 keeps it out of master.
   the server check access to private repos.
 - **npm package name `ngcoach`, license MIT** (LICENSE: "Copyright (c) 2026 Santosh Yadav"). `npm view ngcoach`
   returned 404 on 2026-12-10, so the name was free then. Nothing has been published.
+
+## Review fixes (CodeRabbit on PR #4, 2026-12-11)
+
+Fixed on `feat/v2-m3-dashboard` and merged up through M4 to M7. The choices behind them:
+- **The local dashboard token is in the link only.** `/config.json` no longer returns it. `ngcoach dashboard`
+  prints and opens `http://127.0.0.1:<port>/#token=...`. The app keeps the token in `localStorage` and removes it
+  from the address bar. Before, any process on the computer, including other OS users, could fetch the token from
+  127.0.0.1. The token only works while that run of `ngcoach dashboard` is alive. (Team sessions still use
+  `sessionStorage`.)
+- **Dev setup:** `ng serve` proxies `/config.json` to the running `ngcoach dashboard`, and `dev/config.json` with
+  its fixed `dev` token is gone. That token never matched the random one, so the old dev setup could not work.
+- **Search index:** the schema is created in one transaction. A database without the index (from before search)
+  is rebuilt. FTS5 `secure-delete` is on, so deleted prompts don't linger in index segments.
+- **Stale deletes:** if the Stop hook replaces a pending prompt between lookup and delete, the API returns 409, and
+  the dashboard never says "Prompt deleted" for 0 deletions.
+- **Node:** the workspace `engines` field is now the Angular CLI's build range (`^22.22.3 || ^24.15.0 || >=26.0.0`).
+  The `ngcoach` package keeps `>=22.13` for running.
+- **Not changed:** the digest still points to `/ngcoach:review` when there are no hints. That command is added in
+  PR #5 (M4), stacked right on top, and nothing is released before the stack is merged.
