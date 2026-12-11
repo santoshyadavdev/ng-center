@@ -206,7 +206,7 @@ Before anything is stored, ngcoach replaces secrets with `[REDACTED]` in prompts
 - Values of 8+ characters from the repo's `.env` and `.env.*` files, when the key looks secret (the words above, or a name ending in `_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD`, `_PASS` or `_PWD`) or the value is high entropy. They are replaced only as whole tokens, so `NODE_ENV=development` never touches the word "development". `.env.example`, `.env.sample` and `.env.template` are skipped
 - Long random-looking strings (24+ characters mixing letters and digits, high entropy)
 
-Limits: hex-only secrets are not caught by the random-string check, a secret split across lines is not found, and a short all-letter secret after `:` (`password: hunter`) is not caught. If redaction fails for a prompt, the prompt is not stored.
+Limits: hex-only secrets are not caught by the random-string check, a secret split across lines is not found, and a short all-letter secret after `:` (`password: hunter`) is not caught. `Bearer` and `Basic` tokens made only of letters are not caught either (`Authorization: Bearer QwErTyUiOpAsDfGhJkLzXcVbNm`), because those rules need a digit or punctuation to tell a token from prose such as "Bearer token". If redaction fails for a prompt, the prompt is not stored.
 
 ## What it checks
 

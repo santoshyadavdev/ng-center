@@ -17,7 +17,7 @@ Before anything is stored, ngcoach replaces secrets with `[REDACTED]` in prompts
 - Long random-looking strings (24+ characters mixing letters and digits, high entropy)
 
 :::caution[Limits]
-Hex-only secrets are not caught by the random-string check, a secret split across lines is not found, and a short all-letter secret after `:` (`password: hunter`) is not caught. If redaction fails for a prompt, the prompt is not stored.
+Hex-only secrets are not caught by the random-string check, a secret split across lines is not found, and a short all-letter secret after `:` (`password: hunter`) is not caught. `Bearer` and `Basic` tokens made only of letters are not caught either (`Authorization: Bearer QwErTyUiOpAsDfGhJkLzXcVbNm`), because those rules need a digit or punctuation to tell a token from prose such as "Bearer token". If redaction fails for a prompt, the prompt is not stored.
 :::
 
 ## What gets skipped

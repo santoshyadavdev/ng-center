@@ -9,7 +9,7 @@ This site is an [Astro Starlight](https://starlight.astro.build) project in `pac
 
 ```bash
 pnpm docs:dev       # http://localhost:4321, reloads on save
-pnpm docs:build     # static site in packages/docs/dist (also part of pnpm build)
+pnpm docs:build     # static site in packages/docs/dist (CI runs this; pnpm build does not)
 ```
 
 Link to other pages with site paths such as `/guides/team-mode/`, not file names.
