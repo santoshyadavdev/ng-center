@@ -14,7 +14,13 @@ Building it from source needs more, because the Angular CLI that builds the dash
 
 ## Install
 
-ngcoach is not published to npm yet (see [docs/releasing.md](docs/releasing.md)). Build it from a clone:
+From the first release (0.3.0) on:
+
+```bash
+npm install -g ngcoach
+```
+
+Before that, or to try unreleased changes, build it from a clone:
 
 ```bash
 pnpm install && pnpm build                 # builds the dashboard, then the CLI
@@ -50,7 +56,7 @@ The `ngcoach` Claude Code plugin saves each prompt the moment you send it, inste
 /plugin install ngcoach@ngcoach
 ```
 
-The plugin calls the `ngcoach` CLI, so install that too. Until ngcoach is on npm, build and link it from a clone (see Install above) so `ngcoach` is on your PATH. Once published, a devDependency of the repo (`pnpm add -D ngcoach`) also works. The plugin looks in the repo's `node_modules` first, then on your PATH. If it can't find ngcoach, it does nothing.
+The plugin calls the `ngcoach` CLI, so install that too (see Install above), or add it as a devDependency of the repo (`pnpm add -D ngcoach`). The plugin looks in the repo's `node_modules` first, then on your PATH. If it can't find ngcoach, it does nothing.
 
 The first time a prompt is captured in a repo, you see a short notice saying what is stored and how to delete it. Problems are written to `.ngcoach/data/hook.log` instead of your terminal.
 

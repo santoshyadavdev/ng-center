@@ -1,6 +1,6 @@
-# Publishes a release. Runs only when a maintainer pushes a tag like v0.2.0 (see docs/releasing.md).
-# The publishing jobs use the "release" environment: add required reviewers to it in the repo settings so
-# nothing is published without an approval.
+# Publishes a release. Runs only when a maintainer pushes a tag like v0.3.0 on master (see docs/releasing.md).
+# The publishing jobs use the "release" environment: add required reviewers to it, and keep NPM_TOKEN as a secret of
+# that environment (not of the repository), so neither publishing nor the token is reachable without an approval.
 name: Release
 
 on:
@@ -10,20 +10,30 @@ on:
 permissions:
   contents: read
 
+# One release at a time, so an older run can never finish after a newer one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  # The same checks as CI (real Postgres, both images and their smoke tests), on the tagged commit itself.
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   verify:
+    needs: ci
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      latest: ${{ steps.latest.outputs.latest }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
         with:
-          version: 12
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
+          fetch-depth: 0 # master and every tag, for the checks below
+      - name: The tag must be on master
+        run: |
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master || { echo "::error::$GITHUB_REF_NAME is not on master. Merge the release into master and tag that commit."; exit 1; }
       - id: version
         name: Tag must match every shipped version
         run: |
@@ -34,10 +44,13 @@ jobs:
           done
           grep -q "^## $tag" CHANGELOG.md || { echo "::error file=CHANGELOG.md::no section for $tag"; exit 1; }
           echo "version=$tag" >> "$GITHUB_OUTPUT"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - id: latest
+        name: Is this the newest stable release?
+        run: |
+          # Only the highest stable version moves the images' latest tag; a re-run of an older release or a
+          # prerelease publishes its own version tag only.
+          newest=$(git tag -l 'v*.*.*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          echo "latest=$([ "$newest" = "$GITHUB_REF_NAME" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   npm:
     needs: verify
@@ -56,9 +69,15 @@ jobs:
           node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      - run: pnpm --filter ngcoach publish --no-git-checks
+      - id: published
+        name: Already published? (re-runs only publish what is missing)
+        run: echo "done=$(npm view "ngcoach@${{ needs.verify.outputs.version }}" version >/dev/null 2>&1 && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.published.outputs.done != 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.published.outputs.done != 'true'
+        run: pnpm build
+      - if: steps.published.outputs.done != 'true'
+        run: pnpm --filter ngcoach publish --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
@@ -82,15 +101,44 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: name
         run: echo "repo=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ngcoach-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+      # Only the version tag here; latest moves in the promote job, once everything is published.
       - uses: docker/build-push-action@v6
         with:
           context: .
           file: packages/${{ matrix.image }}/Dockerfile
           push: true
-          tags: |
-            ${{ steps.name.outputs.repo }}:${{ needs.verify.outputs.version }}
-            ${{ steps.name.outputs.repo }}:latest
+          tags: ${{ steps.name.outputs.repo }}:${{ needs.verify.outputs.version }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.verify.outputs.version }}
             org.opencontainers.image.licenses=MIT
+
+  # Runs only when npm and both images are published. A green run means the release is complete; announce it only
+  # then. If a job failed, use "Re-run failed jobs": what is already published is skipped or pushed again unchanged.
+  promote:
+    needs: [verify, npm, images]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Everything is published
+        run: |
+          v=${{ needs.verify.outputs.version }}
+          npm view "ngcoach@$v" version
+          for image in server dashboard; do docker buildx imagetools inspect "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ngcoach-$image:$v" >/dev/null; done
+      - name: Move latest to this version (newest stable release only)
+        if: needs.verify.outputs.latest == 'true'
+        run: |
+          v=${{ needs.verify.outputs.version }}
+          for image in server dashboard; do
+            repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ngcoach-$image"
+            docker buildx imagetools create -t "$repo:latest" "$repo:$v"
+          done

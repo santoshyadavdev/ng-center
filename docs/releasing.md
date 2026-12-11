@@ -5,35 +5,50 @@ One version covers everything that ships (spec §12.3): the npm package `ngcoach
 
 ## One-time setup (repo settings)
 
-1. **npm**: create an automation token for an npm account that may publish `ngcoach`. Add it as the repository
-   secret `NPM_TOKEN`. Check that the name is free first: `npm view ngcoach`.
-2. **Environment `release`** (Settings → Environments): add yourself as a required reviewer. Every publishing job
+1. **Environment `release`** (Settings → Environments): add yourself as a required reviewer. Every publishing job
    waits for your approval.
+2. **npm**: check that the name is free first (`npm view ngcoach`). Create a **granular access token** for an npm
+   account that may publish `ngcoach`, with read and write access to that package and "bypass two-factor
+   authentication" enabled, so the workflow can publish. Add it as the secret `NPM_TOKEN` **of the `release`
+   environment**, not of the repository: then only the approved publishing jobs can read it.
+   - npm is moving publishing away from long-lived tokens. After the first release, when the package exists, set up
+     **trusted publishing** for this repository and the `release.yml` workflow in the package settings on npmjs.com,
+     then delete the token. Check npm's current deadline for token publishing and plan the switch before it.
 3. **GHCR**: nothing to set up. Images go to `ghcr.io/<owner>/ngcoach-server` and `ngcoach-dashboard` with the
    workflow's `GITHUB_TOKEN`. After the first push, make the packages public in their package settings if teams
    should pull them without signing in.
 
 ## Each release
 
-1. Merge the release into `master`.
-2. Set the version everywhere and update the changelog:
+1. Merge everything that goes into the release into `master`.
+2. Set the version everywhere and update the changelog, in a commit that ends up on `master`. Either commit it on
+   an up-to-date `master`:
    ```bash
+   git switch master && git pull
    node scripts/set-version.mjs 0.3.0
    pnpm install          # refresh the lockfile
-   # edit CHANGELOG.md: rename "(unreleased)" to the date
+   # CHANGELOG.md: rename "## 0.3.0 (unreleased)" to "## 0.3.0 (2026-12-20)", or, if there is no unreleased
+   # section, add "## 0.3.0 (2026-12-20)" at the top with this release's notes
    pnpm typecheck && pnpm test && pnpm build
    git commit -am "release: 0.3.0" && git push
    ```
+   or make the same commit on a branch and merge its pull request into `master` first.
    CI fails if any version differs or the changelog has no section for it (`packages/ngcoach/tests/release.test.ts`).
-3. Tag and push:
+3. Tag the release commit on `master` and push the tag:
    ```bash
+   git switch master && git pull
    git tag v0.3.0 && git push origin v0.3.0
    ```
-4. The **Release** workflow checks that the tag matches every version, runs the tests and builds. It then waits
-   for your approval in the `release` environment. After approval it publishes:
+4. The **Release** workflow runs all of CI on the tagged commit (including real Postgres and the image smoke
+   tests), refuses a tag that is not on `master`, and checks that the tag matches every version. It then waits for
+   your approval in the `release` environment. After approval it publishes:
    - `ngcoach@0.3.0` to npm, with provenance
-   - `ghcr.io/<owner>/ngcoach-server:0.3.0` and `:latest`
-   - `ghcr.io/<owner>/ngcoach-dashboard:0.3.0` and `:latest`
+   - `ghcr.io/<owner>/ngcoach-server:0.3.0` and `ghcr.io/<owner>/ngcoach-dashboard:0.3.0`
+
+   Its last job, **promote**, runs once all three are published. Only then, and only for the newest stable
+   release, does it move the images' `:latest` tag. The release is complete when the whole run is green; announce
+   it only then. If a job failed, open the run and use **Re-run failed jobs**: npm is skipped if that version is
+   already published, and an image push of the same version is harmless.
 5. **Plugin**: the marketplace is this repository (`.claude-plugin/marketplace.json` at the root), so the plugin is
    released when `master` has the new `plugin/.claude-plugin/plugin.json` version. Users get it with
    `/plugin marketplace update ngcoach`.

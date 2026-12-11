@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [master]
+  workflow_call: # the Release workflow runs these same checks on the tagged commit
+
+permissions:
+  contents: read
 
 jobs:
   test:
