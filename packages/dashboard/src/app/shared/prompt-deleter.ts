@@ -16,7 +16,9 @@ export function promptDeleter(afterDelete: (all: boolean) => void) {
     request.subscribe({
       next: (res) => {
         busyId.set(null);
-        message.set(done.replace('{n}', String(res.deleted)));
+        // Never claim a deletion that did not happen.
+        if (id !== '*' && res.deleted === 0) error.set('That prompt was already gone. The list has been refreshed.');
+        else message.set(done.replace('{n}', String(res.deleted)));
         afterDelete(id === '*');
       },
       error: (err) => {

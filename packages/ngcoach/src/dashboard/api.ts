@@ -2,8 +2,8 @@
  * JSON contract between `ngcoach dashboard` (local) or the team server, and the Angular dashboard.
  * The dashboard keeps its own copy of these types in packages/dashboard/src/app/api.types.ts; keep both in sync.
  *
- * Local mode: every /api request must carry the header `X-Ngcoach-Token: <token>`, where the token comes from
- * GET /config.json. Requests with another Host than 127.0.0.1:<port> or localhost:<port> are refused.
+ * Local mode: every /api request must carry the header `X-Ngcoach-Token: <token>`. The token is only in the
+ * link `ngcoach dashboard` prints (`/#token=<token>`); GET /config.json does not include it. Requests with another Host than 127.0.0.1:<port> or localhost:<port> are refused.
  */
 
 export type Mode = 'local' | 'team';
@@ -13,7 +13,7 @@ export interface DashboardConfig {
   mode: Mode;
   /** Prefix for API calls, '' when the API is served by the same origin. */
   apiBase: string;
-  /** Local mode only. */
+  /** Not sent by `ngcoach dashboard`; the app reads the token from the link. Kept for configs that set one. */
   token?: string;
 }
 

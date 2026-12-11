@@ -93,7 +93,16 @@ export class Store {
     // WAL lets hooks, scans and the dashboard use the database at the same time. secure_delete overwrites
     // deleted rows so deleted prompts do not stay readable in free pages.
     this.db.exec('pragma journal_mode = wal; pragma secure_delete = on; pragma foreign_keys = on; pragma busy_timeout = 5000;');
-    this.db.exec(SCHEMA);
+    // One transaction: tables, the search index and its triggers appear together, or not at all.
+    this.tx(() => {
+      const hadIndex = this.db.prepare("select 1 from sqlite_master where name = 'events_fts'").get() !== undefined;
+      this.db.exec(SCHEMA);
+      // A database from before search existed: index the prompts it already holds.
+      if (!hadIndex) this.db.exec("insert into events_fts(events_fts) values ('rebuild')");
+      // FTS5 keeps deleted terms in its index until a merge unless secure-delete is on (SQLite 3.44+).
+      const secure = this.db.prepare("select v from events_fts_config where k = 'secure-delete'").get() as { v: number } | undefined;
+      if (secure?.v !== 1) this.db.exec("insert into events_fts(events_fts, rank) values ('secure-delete', 1)");
+    });
   }
 
   saveEvent(e: PromptEvent, findings: Finding[], source: string | null = null): void {

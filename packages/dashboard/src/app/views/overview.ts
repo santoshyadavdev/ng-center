@@ -17,7 +17,8 @@ import { ViewState } from '../shared/view-state';
     <section aria-labelledby="totals-h">
       <h2 id="totals-h" class="visually-hidden">Totals</h2>
       <app-view-state [loading]="overview.isLoading()" [error]="overview.error()">
-        @if (overview.value(); as o) {
+        @if (overview.hasValue()) {
+          @let o = overview.value();
           <p class="muted">Repo <code>{{ o.repo }}</code> · last prompt {{ fmtDate(o.lastPromptAt) }}</p>
           <dl class="stats">
             <div class="stat"><dt>Prompts</dt><dd>{{ o.prompts }}</dd></div>
@@ -42,7 +43,7 @@ import { ViewState } from '../shared/view-state';
         <h2 id="chart-h">Score, last 30 days</h2>
         <p class="muted small">Average weakness score per day. Lower is better.</p>
         <app-view-state [loading]="scores.isLoading()" [error]="scores.error()">
-          <app-score-chart [points]="scores.value()?.points ?? []" [compact]="true" />
+          <app-score-chart [points]="scores.hasValue() ? scores.value().points : []" [compact]="true" />
         </app-view-state>
         <a routerLink="/scores">More on score over time</a>
       </section>
@@ -50,7 +51,8 @@ import { ViewState } from '../shared/view-state';
       <section class="card" aria-labelledby="digest-h">
         <h2 id="digest-h">Last 24 hours</h2>
         <app-view-state [loading]="digest.isLoading()" [error]="digest.error()">
-          @if (digest.value(); as d) {
+          @if (digest.hasValue()) {
+            @let d = digest.value();
             <p class="trend trend-{{ d.trend }}"><strong>{{ trendText(d) }}</strong></p>
             <p>
               {{ d.prompts }} prompt{{ d.prompts === 1 ? '' : 's' }}, average {{ fmt(d.averageScore) }}
@@ -93,9 +95,10 @@ export class OverviewView {
   protected readonly mistakes = httpResource<Mistakes>(() => this.api.request('mistakes'));
   protected readonly digest = httpResource<Digest>(() => this.api.request('digest', { since: '24h' }));
 
-  protected readonly topMistakes = computed(() => this.mistakes.value()?.items.slice(0, 3) ?? []);
+  // value() throws while a resource is in error, so check hasValue() first and let ViewState show the error.
+  protected readonly topMistakes = computed(() => (this.mistakes.hasValue() ? this.mistakes.value().items.slice(0, 3) : []));
   protected readonly agents = computed(() =>
-    Object.entries(this.overview.value()?.byAgent ?? {}).map(([name, count]) => ({ name, count, label: agentLabel(name) })),
+    Object.entries(this.overview.hasValue() ? this.overview.value().byAgent : {}).map(([name, count]) => ({ name, count, label: agentLabel(name) })),
   );
 
   protected readonly fmt = formatScore;

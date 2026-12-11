@@ -58,7 +58,7 @@ h1 { font-size: 1.6rem; margin: 0 0 0.75rem; }
 h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
 h3 { font-size: 1rem; margin: 0; }
 p { margin: 0 0 0.5rem; }
-code { font-family: var(--mono); font-size: 0.9em; background: var(--surface-2); padding: 0.05em 0.35em; border-radius: 4px; }
+code { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; background: var(--surface-2); padding: 0.05em 0.35em; border-radius: 4px; }
 a { color: var(--accent); }
 small, .small { font-size: 0.85em; }
 .muted { color: var(--muted); }

@@ -6,7 +6,7 @@ import { isInitialized, repoDbPath } from '../config/paths.js';
 import type { AgentId } from '../core/index.js';
 import { weaknessScore } from '../report/score.js';
 import { StateStore, Store } from '../store/index.js';
-import { parseSince } from '../util/since.js';
+import { parseSince, previousFrom } from '../util/since.js';
 import type { DashboardConfig, PromptPage, Repos } from './api.js';
 import { digest, mistakes, overview, scoreSeries, toApiPrompt, type DigestExtras } from './data.js';
 
@@ -63,7 +63,9 @@ function sameToken(a: string, b: string): boolean {
 /**
  * Local dashboard server. Binds to 127.0.0.1 only. Two guards keep other web pages out:
  * the Host header must be 127.0.0.1:<port> or localhost:<port> (blocks DNS rebinding), and
- * every /api call needs the per-run token from /config.json (blocks cross-site requests).
+ * every /api call needs the per-run token (blocks cross-site requests). The token is only in the link
+ * `ngcoach dashboard` prints and opens (`/#token=...`), never served: other users on this computer can
+ * reach 127.0.0.1 too, but not the terminal or browser of the user who started the dashboard.
  */
 export function createDashboardServer(opts: DashboardOptions): { server: Server; token: string } {
   const token = opts.token ?? randomBytes(24).toString('base64url');
@@ -79,11 +81,11 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
     }
   };
 
-  const since = (value: string | null, fallback?: string): string | undefined => {
+  const since = (value: string | null, fallback?: string, at: Date = now()): string | undefined => {
     const v = value ?? fallback;
     if (v === undefined || v === '') return undefined;
     try {
-      return parseSince(v, now());
+      return parseSince(v, at);
     } catch (err) {
       throw new HttpError(400, (err as Error).message);
     }
@@ -124,7 +126,11 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
       return withStore((s) => {
         const ids = s.resolveId(one[1]!);
         if (ids.length !== 1) throw new HttpError(ids.length ? 409 : 404, ids.length ? 'Ambiguous id' : 'No such prompt');
-        return { deleted: s.deleteEvents(ids) };
+        const deleted = s.deleteEvents(ids);
+        // The Stop hook can replace a pending prompt with its complete form (a new id) between the lookup
+        // and the delete. Say so instead of reporting a deletion that did not happen.
+        if (deleted === 0) throw new HttpError(409, 'This prompt changed while you were deleting it. Reload and try again.');
+        return { deleted };
       });
     }
     if (req.method === 'GET' && path === '/scores') {
@@ -137,10 +143,15 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
       return withStore((s) => mistakes(s.listEvents({ since: since(q.get('since')) })));
     }
     if (req.method === 'GET' && path === '/digest') {
-      const from = new Date(since(q.get('since'), '24h')!);
-      const span = now().getTime() - from.getTime();
-      const prevFrom = new Date(from.getTime() - span).toISOString();
-      return withStore((s) => digest(s.listEvents({ since: prevFrom }), from, now(), opts.digestExtras?.(s)));
+      const at = now();
+      const from = new Date(since(q.get('since'), '24h', at)!);
+      let prevFrom: string;
+      try {
+        prevFrom = previousFrom(from, at);
+      } catch (err) {
+        throw new HttpError(400, (err as Error).message);
+      }
+      return withStore((s) => digest(s.listEvents({ since: prevFrom }), from, at, opts.digestExtras?.(s)));
     }
     if (req.method === 'GET' && path === '/repos') {
       const state = new StateStore(opts.statePath);
@@ -197,7 +208,7 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
 
       const url = new URL(req.url ?? '/', `http://${host}`);
       if (url.pathname === '/config.json') {
-        const config: DashboardConfig = { mode: 'local', apiBase: '', token };
+        const config: DashboardConfig = { mode: 'local', apiBase: '' };
         send(res, 200, config);
         return;
       }
