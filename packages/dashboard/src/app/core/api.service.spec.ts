@@ -2,7 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ApiService, TOKEN_HEADER, cleanParams } from './api.service';
-import { ConfigService, parseConfig } from './config.service';
+import { ConfigService, TOKEN_STORAGE_KEY, parseConfig, takeLinkToken } from './config.service';
 import { EXPIRED_MESSAGE, describeError } from './format';
 
 describe('ApiService', () => {
@@ -84,5 +84,18 @@ describe('ApiService', () => {
     await done;
     expect(config.config()?.token).toBe('dev');
     expect(config.error()).toBeNull();
+  });
+
+  it('takes the token from the link, remembers it and removes it from the address', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+    const replaced: string[] = [];
+    const history = { state: null, replaceState: (_s: unknown, _t: string, url?: string | URL | null) => void replaced.push(String(url)) };
+    expect(takeLinkToken({ hash: '#token=abc_DEF-1', pathname: '/history', search: '?x=1' }, history, storage)).toBe('abc_DEF-1');
+    expect(store.get(TOKEN_STORAGE_KEY)).toBe('abc_DEF-1');
+    expect(replaced).toEqual(['/history?x=1']);
+    // Later loads without the hash use the remembered token.
+    expect(takeLinkToken({ hash: '', pathname: '/', search: '' }, history, storage)).toBe('abc_DEF-1');
+    expect(takeLinkToken({ hash: '', pathname: '/', search: '' }, history, { getItem: () => null, setItem: () => {} })).toBeNull();
   });
 });
