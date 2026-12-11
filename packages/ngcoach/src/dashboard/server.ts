@@ -177,18 +177,21 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
         const found = s.getSuggestion(id);
         if (!found) throw new HttpError(404, 'No such suggestion');
         if (found.status !== 'pending') throw new HttpError(409, `Already ${found.status}`);
+        // Another window or the CLI can decide it between the check above and this decision.
+        const changed = () => new HttpError(409, 'This suggestion was decided somewhere else. Reload to see it.');
         if (decide[2] === 'reject') {
-          s.decideSuggestion(id, 'rejected', now());
+          if (!s.decideSuggestion(id, 'rejected', now())) throw changed();
           return { status: 'rejected' };
         }
         const r = approve(s, opts.repo, id, now());
+        if (r === 'not-pending') throw changed();
         return { status: r === 'already-in-file' ? 'already-in-file' : 'approved' };
       });
     }
     if (req.method === 'GET' && path === '/review') {
       return withStore((s): LatestReview => {
         const latest = s.latestReview();
-        return { latest: latest && { createdAt: latest.createdAt, summary: latest.summary, hints: s.latestHints(10).map(({ text, promptIds }) => ({ text, promptIds })) } };
+        return { latest: latest && { createdAt: latest.createdAt, summary: latest.summary, hints: s.latestHints(10, latest.id).map(({ text, promptIds }) => ({ text, promptIds })) } };
       });
     }
     if (req.method === 'GET' && path === '/repos') {

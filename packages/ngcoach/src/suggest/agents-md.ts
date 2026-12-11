@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const AGENTS_FILE = 'AGENTS.md';
@@ -25,6 +25,17 @@ export function agentsHasLine(repo: string, line: string): boolean {
   return readAgentsLines(repo).some((l) => normalizeLine(l) === want);
 }
 
+/** Replace AGENTS.md in one step (temp file, then rename), so nobody ever reads a half-written file. */
+function writeAtomic(file: string, text: string): void {
+  const tmp = `${file}.ngcoach-${process.pid}.tmp`;
+  try {
+    writeFileSync(tmp, text);
+    renameSync(tmp, file);
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+}
+
 /**
  * Append `line` as a list item under "## Learned from ngcoach" in AGENTS.md, creating the file or the section.
  * Returns false (and changes nothing) if the line is already there.
@@ -32,9 +43,13 @@ export function agentsHasLine(repo: string, line: string): boolean {
 export function appendAgentsLine(repo: string, line: string): boolean {
   if (agentsHasLine(repo, line)) return false;
   const file = agentsPath(repo);
+  // ngcoach only ever edits the repo's own AGENTS.md. A link could point at CLAUDE.md or a file outside the repo.
+  if (existsSync(file) && lstatSync(file).isSymbolicLink()) {
+    throw Object.assign(new Error(`${file} is a symbolic link. ngcoach only edits a regular AGENTS.md file; add the line yourself.`), { code: 'ENGCOACH_SYMLINK' });
+  }
   const item = `- ${line.replace(/^\s*[-*+]\s+/, '').trim()}`;
   if (!existsSync(file)) {
-    writeFileSync(file, `# AGENTS.md\n\n${SECTION}\n\n${item}\n`);
+    writeAtomic(file, `# AGENTS.md\n\n${SECTION}\n\n${item}\n`);
     return true;
   }
   const lines = readFileSync(file, 'utf8').replace(/\s+$/, '').split(/\r?\n/);
@@ -49,6 +64,6 @@ export function appendAgentsLine(repo: string, line: string): boolean {
     while (at > start + 1 && lines[at - 1]!.trim() === '') at--;
     lines.splice(at, 0, item);
   }
-  writeFileSync(file, `${lines.join('\n')}\n`);
+  writeAtomic(file, `${lines.join('\n')}\n`);
   return true;
 }
