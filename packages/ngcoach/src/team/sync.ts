@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readLocalSettings, updateLocalSettings } from '../config/local.js';
@@ -26,6 +26,8 @@ export interface SyncDeps {
 }
 
 export class SyncError extends Error {}
+/** Another process is sending this repo's data right now. */
+export class SyncBusyError extends SyncError {}
 
 /** A usable GitHub token for the server, refreshing an expiring one through the server. Null if not signed in. */
 export async function tokenFor(env: Env, client: TeamClient, now: number): Promise<Credential | null> {
@@ -36,6 +38,9 @@ export async function tokenFor(env: Env, client: TeamClient, now: number): Promi
   try {
     const t = await client.refresh(cred.refreshToken);
     const next: Credential = { login: cred.login, accessToken: t.accessToken, ...(t.refreshToken ? { refreshToken: t.refreshToken } : {}), ...(t.expiresAt ? { expiresAt: t.expiresAt } : {}) };
+    // `ngcoach logout` or `login` may have replaced the sign-in while the refresh ran: never write the old one back.
+    const current = readCredential(env, client.server);
+    if (current?.refreshToken !== cred.refreshToken || current.login !== cred.login) return current && current.accessToken !== cred.accessToken ? current : null;
     writeCredential(env, client.server, next);
     return next;
   } catch {
@@ -70,9 +75,6 @@ export async function syncRepo(repo: string, env: Env, deps: SyncDeps = {}): Pro
   const client = new TeamClient(team.server, VERSION, deps.fetch);
   const cred = await tokenFor(env, client, now());
   if (!cred) throw new SyncError(`Not signed in to ${team.server}. Run \`ngcoach login\`.`);
-  const { mode } = readLocalSettings(repo);
-  const devId = developerId(repo);
-
   let names: string[] = [...gitIdentity(repo), cred.login];
   try {
     names = [...names, ...(await client.names(cred.accessToken, slug)).names];
@@ -81,29 +83,60 @@ export async function syncRepo(repo: string, env: Env, deps: SyncDeps = {}): Pro
     // Without the org's names, the developer's own names are still removed.
   }
 
-  const summary: SyncSummary = { server: team.server, repo: slug, mode, storedPrompts: 0, deletedPrompts: 0, days: 0 };
-  for (;;) {
-    const store = new Store(repoDbPath(repo));
+  // One sender at a time per repo (background and `ngcoach sync`), so an older payload can't land after a newer one.
+  mkdirSync(repoDataDir(repo), { recursive: true });
+  if (!acquireLock(sendLockPath(repo))) throw new SyncBusyError('Another ngcoach sync is sending this repo’s data right now. Try again in a minute.');
+  try {
+    // The developer id is created under the lock, so two first syncs can't each pick one.
+    const devId = developerId(repo);
+    const startedAt = new Date(now()).toISOString();
+    // Snapshot: the change revision first, then the mode. `ngcoach privacy` writes the mode before marking the change,
+    // so a switch either shows up in this mode or leaves a newer revision for the next sync.
+    let rev: number;
+    const first = new Store(repoDbPath(repo));
     try {
-      const batch = nextBatch(store, { repo: slug, developerId: devId, mode, names });
-      const res = await client.sync(cred.accessToken, batch.request);
-      store.recordSynced(batch.sent, batch.removed);
-      if (mode === 'private') store.clearSynced();
-      summary.storedPrompts += res.storedPrompts;
-      summary.deletedPrompts += res.deletedPrompts;
-      summary.days = batch.request.days.length;
-      if (!batch.more) {
-        store.setMeta('last_sync_at', new Date(now()).toISOString());
-        store.setMeta('sync_dirty', null);
-        return summary;
+      // What was sent to another server or repo says nothing about this one.
+      const target = `${team.server} ${slug}`;
+      if (first.getMeta('synced_target') !== target) {
+        first.clearSynced();
+        first.setMeta('synced_target', target);
       }
+      rev = first.changeRevision();
     } finally {
-      store.close();
+      first.close();
     }
+    const { mode } = readLocalSettings(repo);
+    const summary: SyncSummary = { server: team.server, repo: slug, mode, storedPrompts: 0, deletedPrompts: 0, days: 0 };
+    for (;;) {
+      const store = new Store(repoDbPath(repo));
+      try {
+        // snapshotAt lets the server refuse a share request older than a private one it already applied.
+        const batch = nextBatch(store, { repo: slug, developerId: devId, mode, names, snapshotAt: startedAt });
+        const res = await client.sync(cred.accessToken, batch.request);
+        store.recordSynced(batch.sent, batch.removed);
+        if (mode === 'private') store.clearSynced();
+        summary.storedPrompts += res.storedPrompts;
+        summary.deletedPrompts += res.deletedPrompts;
+        summary.days = batch.request.days.length;
+        if (!batch.more) {
+          // The start time: deletions from here on are sent again next time (see nextBatch).
+          store.setMeta('last_sync_at', startedAt);
+          store.setMeta('synced_rev', String(rev));
+          return summary;
+        }
+      } finally {
+        store.close();
+      }
+    }
+  } finally {
+    rmSync(sendLockPath(repo), { force: true });
   }
 }
 
+/** Held by `sync --when-due` while it waits; only one waits per repo. */
 const lockPath = (repo: string) => join(repoDataDir(repo), 'sync.lock');
+/** Held while data is being sent, by any sync. */
+const sendLockPath = (repo: string) => join(repoDataDir(repo), 'send.lock');
 
 function alive(pid: number): boolean {
   try {
@@ -116,31 +149,45 @@ function alive(pid: number): boolean {
 
 /** True if another live process holds this repo's sync lock. */
 export function syncRunning(repo: string): boolean {
-  const file = lockPath(repo);
+  return lockHeld(lockPath(repo));
+}
+
+function lockHeld(file: string): boolean {
   if (!existsSync(file)) return false;
   const pid = Number(readFileSync(file, 'utf8'));
   return Number.isInteger(pid) && pid !== process.pid && alive(pid);
 }
 
-function acquireLock(repo: string): boolean {
-  if (syncRunning(repo)) return false;
+function acquireLock(file: string): boolean {
+  if (lockHeld(file)) return false;
   try {
-    writeFileSync(lockPath(repo), String(process.pid), { flag: 'wx' });
+    writeFileSync(file, String(process.pid), { flag: 'wx' });
     return true;
   } catch {
-    // A stale lock from a dead process: take it over.
-    if (syncRunning(repo)) return false;
-    writeFileSync(lockPath(repo), String(process.pid));
-    return true;
+    // A stale lock from a dead process. Only the process that creates the claim file may replace it.
+    const claim = `${file}.claim`;
+    try {
+      writeFileSync(claim, String(process.pid), { flag: 'wx' });
+    } catch {
+      // Another process is taking over. A claim left by a crashed one is cleared for the next attempt.
+      if (!lockHeld(claim)) rmSync(claim, { force: true });
+      return false;
+    }
+    try {
+      if (lockHeld(file)) return false;
+      writeFileSync(file, String(process.pid));
+      return true;
+    } finally {
+      rmSync(claim, { force: true });
+    }
   }
 }
 
 /** Whether there's anything to send, and how long until a send is due (0 = now). */
 export function dueIn(store: Store, now: number, startedAt: number): number | null {
+  if (store.changeRevision() === Number(store.getMeta('synced_rev') ?? 0)) return null;
   const last = store.lastPromptAt();
   const lastSync = store.getMeta('last_sync_at');
-  const dirty = store.getMeta('sync_dirty') === '1';
-  if (!dirty && (!last || (lastSync && last <= lastSync))) return null;
   const idle = last ? now - Date.parse(last) : Number.POSITIVE_INFINITY;
   const since = now - (lastSync ? Date.parse(lastSync) : startedAt);
   return Math.max(0, Math.min(IDLE_MS - idle, INTERVAL_MS - since));
@@ -153,7 +200,7 @@ export function dueIn(store: Store, now: number, startedAt: number): number | nu
 export async function syncWhenDue(repo: string, env: Env, deps: SyncDeps = {}): Promise<'sent' | 'nothing' | 'busy' | 'gave-up'> {
   const now = deps.now ?? Date.now;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  if (!acquireLock(repo)) return 'busy';
+  if (!acquireLock(lockPath(repo))) return 'busy';
   const started = now();
   try {
     while (now() - started < MAX_WAIT_MS) {
@@ -166,7 +213,13 @@ export async function syncWhenDue(repo: string, env: Env, deps: SyncDeps = {}): 
       }
       if (wait === null) return 'nothing';
       if (wait === 0) {
-        await syncRepo(repo, env, deps);
+        try {
+          await syncRepo(repo, env, deps);
+        } catch (err) {
+          // A manual `ngcoach sync` is sending; it covers this.
+          if (err instanceof SyncBusyError) return 'busy';
+          throw err;
+        }
         return 'sent';
       }
       await sleep(Math.max(wait, 5_000));

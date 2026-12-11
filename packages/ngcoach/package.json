@@ -36,8 +36,8 @@
   "exports": {
     ".": "./dist/bin.js",
     "./team": {
-      "types": "./src/team/index.ts",
       "source": "./src/team/index.ts",
+      "types": "./dist/team/index.d.ts",
       "default": "./dist/team/index.js"
     },
     "./package.json": "./package.json"

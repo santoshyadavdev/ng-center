@@ -94,7 +94,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, serverVersion: string): Confi
     port = Number(env.PORT);
     if (!Number.isInteger(port) || port < 0 || port > 65535) problems.push(`PORT must be a number from 0 to 65535, not "${env.PORT}".`);
   }
-  const host = env.HOST?.trim() || '0.0.0.0';
+  const host = env.HOST?.trim() || '127.0.0.1';
 
   if (problems.length) throw new ConfigError(problems);
   return { databaseUrl, githubClientId, githubClientSecret, orgs, publicUrl, allowedOrigins, storeUploader, secret, minCliVersion, port, host };

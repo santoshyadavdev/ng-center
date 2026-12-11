@@ -26,6 +26,9 @@ export interface Suggestion {
   decidedAt: string | null;
 }
 
+/** The form a suggestion line is stored and compared in: no list marker, single spaces, trimmed. */
+export const cleanLine = (line: string) => line.replace(/^\s*[-*+]\s+/, '').trim().replace(/\s+/g, ' ');
+
 export interface EventFilter {
   agent?: AgentId;
   /** Full-text search over prompt and follow-up text; the last word matches as a prefix. */
@@ -74,6 +77,16 @@ const SCHEMA = `
   create trigger if not exists events_fts_update after update on events begin
     insert into events_fts(events_fts, rowid, text, follow_ups) values ('delete', old.rowid, old.text, old.follow_ups);
     insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
+  end;
+  -- 'rev' counts changes to stored prompts. Team sync sends when it differs from the revision last sent.
+  create trigger if not exists events_rev_insert after insert on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
+  end;
+  create trigger if not exists events_rev_update after update on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
+  end;
+  create trigger if not exists events_rev_delete after delete on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
   end;
 `;
 
@@ -182,6 +195,7 @@ export class Store {
       const mark = this.db.prepare('insert or ignore into deleted (id, deleted_at) values (?, ?)');
       const find = this.db.prepare('select source, text, outcome from events where id = ?');
       const markPending = this.db.prepare('insert or ignore into deleted_pending (source, text) values (?, ?)');
+      const dropHints = this.db.prepare('delete from hints where exists (select 1 from json_each(prompt_ids) where value = ?)');
       for (const id of ids) {
         // A pending prompt (from the hook) gets a new id once its turn is complete. Remember it by source and
         // text, so the Stop hook and scan don't bring it back under that new id.
@@ -189,15 +203,20 @@ export class Store {
         if (row?.outcome === 'pending' && row.source) markPending.run(row.source, row.text);
         removed += Number(del.run(id).changes);
         mark.run(id, now.toISOString());
+        // Review hints that point at this prompt may quote it.
+        dropHints.run(id);
       }
-      if (ids.length) this.setMeta('sync_dirty', '1');
     });
     return removed;
   }
 
   deleteAll(now: Date = new Date()): number {
     const ids = (this.db.prepare('select id from events').all() as unknown as Array<{ id: string }>).map((r) => r.id);
-    return this.deleteEvents(ids, now);
+    const removed = this.deleteEvents(ids, now);
+    // Reviews and their pending suggestions are written from prompts and may quote them. Approved lines are in
+    // AGENTS.md already; rejected ones are kept so the same wording is not suggested again.
+    this.tx(() => this.db.exec("delete from reviews; delete from suggestions where source = 'review' and status = 'pending';"));
+    return removed;
   }
 
   /** Prompts older than this ISO time are never stored (set by `ngcoach init --no-history`); null imports everything. */
@@ -219,6 +238,22 @@ export class Store {
   setMeta(key: string, value: string | null): void {
     if (value === null) this.db.prepare('delete from meta where key = ?').run(key);
     else this.db.prepare('insert into meta (key, value) values (?, ?) on conflict(key) do update set value = excluded.value').run(key, value);
+  }
+
+  /** How many times stored prompts have changed (insert, update, delete), plus `markChanged` calls. */
+  changeRevision(): number {
+    return Number(this.getMeta('rev') ?? 0);
+  }
+
+  /** Something other than a prompt changed that the team server must hear about (the privacy mode). */
+  markChanged(): void {
+    this.db.prepare("insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1").run();
+  }
+
+  /** Ids of prompts deleted at or after `since` (all deleted ids for null). */
+  deletedSince(since: string | null): string[] {
+    const rows = (since === null ? this.db.prepare('select id from deleted').all() : this.db.prepare('select id from deleted where deleted_at >= ?').all(since)) as unknown as Array<{ id: string }>;
+    return rows.map((r) => r.id);
   }
 
   /** Prompts sent to the team server, by id, with the hash of what was sent (team sync). */
@@ -272,11 +307,13 @@ export class Store {
     return id;
   }
 
-  /** The hints of the most recent review, newest review first. */
-  latestHints(limit = 10): Array<{ text: string; createdAt: string; promptIds: string[] }> {
-    const rows = this.db
-      .prepare('select text, created_at, prompt_ids from hints where review_id = (select max(id) from reviews) order by id limit ?')
-      .all(limit) as unknown as Array<{ text: string; created_at: string; prompt_ids: string }>;
+  /** The hints of one review (by default the most recent one). */
+  latestHints(limit = 10, reviewId?: number): Array<{ text: string; createdAt: string; promptIds: string[] }> {
+    const rows = (
+      reviewId === undefined
+        ? this.db.prepare('select text, created_at, prompt_ids from hints where review_id = (select max(id) from reviews) order by id limit ?').all(limit)
+        : this.db.prepare('select text, created_at, prompt_ids from hints where review_id = ? order by id limit ?').all(reviewId, limit)
+    ) as unknown as Array<{ text: string; created_at: string; prompt_ids: string }>;
     return rows.map((r) => ({ text: r.text, createdAt: r.created_at, promptIds: JSON.parse(r.prompt_ids) as string[] }));
   }
 
@@ -287,14 +324,17 @@ export class Store {
     return row ? { id: row.id, createdAt: row.created_at, summary: row.summary } : null;
   }
 
-  /** Add a pending AGENTS.md suggestion unless the same line (ignoring case) was suggested before. Returns its id or null. */
+  /**
+   * Add a pending AGENTS.md suggestion unless the same line was suggested before, ignoring case, list markers and
+   * spacing (the line is stored in that cleaned form). Returns its id or null.
+   */
   addSuggestion(s: { line: string; reason: string; source: SuggestionSource; ruleId?: string }, now: Date = new Date()): number | null {
     const result = this.db
       .prepare(
         `insert into suggestions (line, reason, source, rule_id, status, created_at) values (?, ?, ?, ?, 'pending', ?)
          on conflict do nothing`,
       )
-      .run(s.line, s.reason, s.source, s.ruleId ?? null, now.toISOString());
+      .run(cleanLine(s.line), s.reason, s.source, s.ruleId ?? null, now.toISOString());
     return result.changes ? Number(result.lastInsertRowid) : null;
   }
 
@@ -326,8 +366,21 @@ export class Store {
     return this.listSuggestions().find((s) => s.id === id) ?? null;
   }
 
-  decideSuggestion(id: number, status: 'approved' | 'rejected', now: Date = new Date()): void {
-    this.db.prepare("update suggestions set status = ?, decided_at = ? where id = ? and status = 'pending'").run(status, now.toISOString(), id);
+  /** Decide a pending suggestion. False if it was not pending (already decided, or gone). */
+  decideSuggestion(id: number, status: 'approved' | 'rejected', now: Date = new Date()): boolean {
+    return this.db.prepare("update suggestions set status = ?, decided_at = ? where id = ? and status = 'pending'").run(status, now.toISOString(), id).changes > 0;
+  }
+
+  /**
+   * Run `fn` holding the database write lock. Other ngcoach processes (CLI, dashboard, hooks) wait for it, so a
+   * check followed by a file write and an update cannot interleave with another decision.
+   */
+  exclusive<T>(fn: () => T): T {
+    let result!: T;
+    this.tx(() => {
+      result = fn();
+    });
+    return result;
   }
 
   close(): void {

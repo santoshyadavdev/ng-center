@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { TeamClient, TeamError, type Fetch } from '../team/client.js';
+import { GITHUB_SCOPES } from '../team/protocol.js';
 import { normalizeServerUrl, readTeamConfig, repoSlug } from '../team/config.js';
 import { writeCredential, readCredential } from '../team/credentials.js';
 import { githubLogin, pollDeviceToken, requestDeviceCode } from '../team/device.js';
@@ -31,6 +32,14 @@ async function cmdLogin(args: string[], write: Write, env: Env, cwd: string, dep
   const server = serverFor(values.server, values.repo, cwd);
   const fetchImpl = deps.fetch ?? fetch;
   const meta = await new TeamClient(server, VERSION, fetchImpl).meta();
+  // The server is named in a committed file; don't let it ask GitHub for more than ngcoach needs.
+  const extra = meta.scopes.filter((s) => !(GITHUB_SCOPES as readonly string[]).includes(s));
+  if (extra.length) throw new SyncError(`${server} asks for GitHub access ngcoach never needs (${extra.join(', ')}). Not signing in.`);
+  // Each team server has its own GitHub OAuth app, so there is no single id to expect. Teams can pin theirs.
+  const pinned = env.NGCOACH_GITHUB_CLIENT_ID?.trim();
+  if (pinned && meta.githubClientId !== pinned) {
+    throw new SyncError(`${server} uses GitHub OAuth app ${meta.githubClientId}, not ${pinned} (NGCOACH_GITHUB_CLIENT_ID). Not signing in.`);
+  }
   const code = await requestDeviceCode(fetchImpl, meta.githubClientId, meta.scopes);
   write(
     `To sign in to ${server}, open ${code.verification_uri} and enter the code ${code.user_code}\n` +

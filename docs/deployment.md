@@ -57,7 +57,7 @@ HTTPS in front of both (section 4).
 | `NGCOACH_STORE_UPLOADER` | no (default `true`) | Store which GitHub account sent each upload, for dealing with misuse. Never shown or returned. `false` stores only random developer ids |
 | `NGCOACH_MIN_CLI_VERSION` | no | Oldest CLI accepted (default: the server's `major.minor.0`) |
 | `DATABASE_URL` | yes without compose | Postgres connection string. Compose sets it for you |
-| `PORT`, `HOST` | no | Defaults `8080`, `0.0.0.0` |
+| `PORT`, `HOST` | no | Defaults `8080`, `0.0.0.0` in the image (the server alone defaults to `127.0.0.1`). Compose publishes the port on `127.0.0.1` only; keep it closed to everything but the TLS proxy |
 
 The server checks every setting at start and lists all problems at once.
 

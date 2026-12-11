@@ -29,6 +29,6 @@ export async function testDb() {
   const db = pgliteDb();
   await migrate(db);
   const reset = () =>
-    db.query('TRUNCATE day_summaries, prompts, candidates, sessions; TRUNCATE team_suggestions RESTART IDENTITY');
+    db.query('TRUNCATE day_summaries, prompts, candidates, sessions, developers; TRUNCATE team_suggestions RESTART IDENTITY');
   return Object.assign(db, { reset });
 }
