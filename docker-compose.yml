@@ -1,7 +1,7 @@
 # ngcoach team server, team dashboard and Postgres on one machine.
 #   cp .env.example .env   # then fill it in
 #   docker compose up -d --build
-# Put a TLS reverse proxy in front of ports 8080 (server) and 8081 (dashboard); see docs/deployment.md.
+# Put a TLS reverse proxy in front of ports 8080 (server) and 8081 (dashboard); see packages/docs/src/content/docs/self-hosting/docker.md.
 services:
   postgres:
     image: postgres:17-alpine

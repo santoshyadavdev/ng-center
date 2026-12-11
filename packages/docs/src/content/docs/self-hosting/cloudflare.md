@@ -1,8 +1,13 @@
-# Team dashboard on Cloudflare
+---
+title: Team dashboard on Cloudflare
+description: Host the static team dashboard on Cloudflare Workers with Wrangler.
+sidebar:
+  order: 3
+---
 
 The team dashboard is a static Angular build that reads the server address from `config.json` at startup, so it can
 be hosted on Cloudflare (or any static host). The **team server can't**: it needs Node and Postgres, so run it
-as described in [deployment.md](deployment.md).
+as described in [Docker and Postgres](/self-hosting/docker/).
 
 These steps use Workers with static assets, which Cloudflare recommends for new static sites. No Worker code is
 needed. (Checked against Cloudflare's docs on 2026-12-10.)

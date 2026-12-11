@@ -1,4 +1,4 @@
-# Publishes a release. Runs only when a maintainer pushes a tag like v0.3.0 on master (see docs/releasing.md).
+# Publishes a release. Runs only when a maintainer pushes a tag like v0.3.0 on master (see packages/docs/src/content/docs/contributing/releasing.md).
 # The publishing jobs use the "release" environment: add required reviewers to it, and keep NPM_TOKEN as a secret of
 # that environment (not of the repository), so neither publishing nor the token is reachable without an approval.
 name: Release

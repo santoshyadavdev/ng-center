@@ -6,3 +6,4 @@ allowBuilds:
   "@parcel/watcher": false
   lmdb: false
   msgpackr-extract: false
+  workerd: false

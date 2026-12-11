@@ -6,6 +6,8 @@ ngcoach reads your local history from **Claude Code**, **GitHub Copilot CLI** an
 
 Everything stays on your machine. ngcoach never sends prompts anywhere. Prompts are stored inside the repo they belong to, with secrets replaced by `[REDACTED]`.
 
+The full documentation is an Astro site in [`packages/docs`](packages/docs/src/content/docs/). Run `pnpm docs:dev` to read it locally.
+
 ## Requirements
 
 Running ngcoach needs Node.js 22.13 or newer (it uses the built-in `node:sqlite`).
@@ -29,7 +31,7 @@ cd packages/ngcoach && pnpm link --global   # puts `ngcoach` on your PATH
 
 Or skip the link and run `node packages/ngcoach/dist/bin.js <command>` from the clone.
 
-The repo is a pnpm workspace: `packages/ngcoach` is the CLI, `packages/dashboard` is the Angular dashboard, and `plugin/` is the Claude Code plugin.
+The repo is a pnpm workspace: `packages/ngcoach` is the CLI, `packages/dashboard` is the Angular dashboard, `packages/server` is the team server, `packages/docs` is the documentation site, and `plugin/` is the Claude Code plugin.
 
 ## Usage
 
@@ -246,15 +248,15 @@ For team mode, you host two parts yourself:
 - **The team dashboard** (`ngcoach-dashboard` Docker image, or the static build on any static host such as Cloudflare).
 
 ```bash
-cp .env.example .env       # then edit .env and fill in the required values (see docs/deployment.md)
+cp .env.example .env       # then edit .env and fill in the required values (see the Docker and Postgres guide)
 docker compose up -d --build   # server, dashboard and Postgres on one machine
 ```
 
-- [docs/deployment.md](docs/deployment.md): GitHub OAuth app, settings, HTTPS, backups and upgrading.
-- [docs/deployment-cloudflare.md](docs/deployment-cloudflare.md): the team dashboard on Cloudflare.
+- [Docker and Postgres](packages/docs/src/content/docs/self-hosting/docker.md): GitHub OAuth app, settings, HTTPS, backups and upgrading.
+- [Team dashboard on Cloudflare](packages/docs/src/content/docs/self-hosting/cloudflare.md): the team dashboard on Cloudflare.
 
 ## Roadmap
 
 See `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`. Next:
 
-- The first published release: npm, the plugin marketplace and GHCR images ([docs/releasing.md](docs/releasing.md))
+- The first published release: npm, the plugin marketplace and GHCR images ([Releasing](packages/docs/src/content/docs/contributing/releasing.md))

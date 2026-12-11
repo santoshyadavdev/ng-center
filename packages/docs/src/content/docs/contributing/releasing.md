@@ -1,4 +1,9 @@
-# Releasing
+---
+title: Releasing
+description: How to publish the npm package, plugin and Docker images.
+sidebar:
+  order: 3
+---
 
 One version covers everything that ships (spec §12.3): the npm package `ngcoach`, the Claude Code plugin, and the
 `ngcoach-server` and `ngcoach-dashboard` images.
@@ -65,4 +70,4 @@ One version covers everything that ships (spec §12.3): the npm package `ngcoach
 A server accepts CLIs from its own `major.minor.0` upward (a prerelease server such as `0.4.0-rc.1` also accepts
 the `0.4.0` prereleases). When a release bumps the minor version, tell teams to
 upgrade their server, and to set `NGCOACH_MIN_CLI_VERSION` to the previous version until every developer has
-updated the CLI (see `docs/deployment.md`).
+updated the CLI (see [Upgrading](/self-hosting/docker/#7-upgrading)).

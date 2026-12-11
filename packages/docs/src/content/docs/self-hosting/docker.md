@@ -1,4 +1,9 @@
-# Deploying ngcoach for a team
+---
+title: Docker and Postgres
+description: Run the ngcoach team server and team dashboard with Docker.
+sidebar:
+  order: 2
+---
 
 ngcoach has no hosted service. Each developer installs the CLI and the Claude Code plugin. A team that wants shared
 trends runs its own **team server** and **team dashboard**.
@@ -90,7 +95,7 @@ docker run -d --name ngcoach-dashboard -p 127.0.0.1:8081:8080 \
 - The dashboard image writes `config.json` (`{"mode":"team","apiBase":…}`) from `NGCOACH_API_BASE` when it
   starts, so one image works for every team. It refuses to start with an `http://` URL, except localhost.
 
-To put the dashboard on a static host instead, see [deployment-cloudflare.md](deployment-cloudflare.md).
+To put the dashboard on a static host instead, see [Team dashboard on Cloudflare](/self-hosting/cloudflare/).
 
 ## 4. HTTPS
 

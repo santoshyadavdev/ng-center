@@ -8,8 +8,11 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "build": "pnpm --filter ./packages/dashboard build && pnpm --filter ngcoach build && pnpm --filter @ngcoach/server build",
+    "build": "pnpm --filter ./packages/dashboard build && pnpm --filter ngcoach build && pnpm --filter @ngcoach/server build && pnpm --filter @ngcoach/docs build",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "docs:dev": "pnpm --filter @ngcoach/docs dev",
+    "docs:build": "pnpm --filter @ngcoach/docs build",
+    "docs:deploy": "pnpm --filter @ngcoach/docs run deploy"
   }
 }
