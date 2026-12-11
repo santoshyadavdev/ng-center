@@ -8,7 +8,7 @@ case "$api" in
   *) echo "ngcoach-dashboard: set NGCOACH_API_BASE to the team server's https:// URL (got '${api}')." >&2; exit 1 ;;
 esac
 case "$api" in
-  *'"'*|*'\'*|*' '*) echo "ngcoach-dashboard: NGCOACH_API_BASE must not contain quotes, backslashes or spaces." >&2; exit 1 ;;
+  *'"'*|*'\'*|*' '*|*[[:cntrl:]]*) echo "ngcoach-dashboard: NGCOACH_API_BASE must not contain quotes, backslashes, spaces or control characters." >&2; exit 1 ;;
 esac
 api="${api%/}"
 mkdir -p /tmp/ngcoach

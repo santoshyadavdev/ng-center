@@ -240,7 +240,8 @@ For team mode, you host two parts yourself:
 - **The team dashboard** (`ngcoach-dashboard` Docker image, or the static build on any static host such as Cloudflare).
 
 ```bash
-cp .env.example .env && docker compose up -d --build   # server, dashboard and Postgres on one machine
+cp .env.example .env       # then edit .env and fill in the required values (see docs/deployment.md)
+docker compose up -d --build   # server, dashboard and Postgres on one machine
 ```
 
 - [docs/deployment.md](docs/deployment.md): GitHub OAuth app, settings, HTTPS, backups and upgrading.

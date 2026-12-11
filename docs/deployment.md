@@ -48,7 +48,7 @@ HTTPS in front of both (section 4).
 
 | Variable | Required | Meaning |
 |---|---|---|
-| `POSTGRES_PASSWORD` | compose only | Password for the bundled Postgres |
+| `POSTGRES_PASSWORD` | compose only | Password for the bundled Postgres. Letters and digits only (`openssl rand -hex 32`): Compose puts it into the server's connection URL unencoded. Set it before the first start; Postgres keeps the first one |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | yes | The OAuth app from step 1 |
 | `NGCOACH_GITHUB_ORGS` | yes | Comma-separated organizations. Only their members can sign in, only for repos they can access on GitHub, and only repos owned by these organizations |
 | `NGCOACH_SECRET` | yes | 32+ random characters (`openssl rand -base64 48`). Encrypts dashboard sessions. Changing it signs everyone out of the dashboard |
@@ -56,7 +56,7 @@ HTTPS in front of both (section 4).
 | `NGCOACH_ALLOWED_ORIGINS` | yes for a dashboard | Comma-separated dashboard origins, exact (`https://ngcoach.example.com`). Browsers from other origins are refused |
 | `NGCOACH_STORE_UPLOADER` | no (default `true`) | Store which GitHub account sent each upload, for dealing with misuse. Never shown or returned. `false` stores only random developer ids |
 | `NGCOACH_MIN_CLI_VERSION` | no | Oldest CLI accepted (default: the server's `major.minor.0`) |
-| `DATABASE_URL` | yes without compose | Postgres connection string. Compose sets it for you |
+| `DATABASE_URL` | yes without compose | Postgres connection string. Compose sets it for you. Percent-encode special characters in the password; the server refuses a URL it can't parse |
 | `PORT`, `HOST` | no | Defaults `8080`, `0.0.0.0` in the image (the server alone defaults to `127.0.0.1`). Compose publishes the port on `127.0.0.1` only; keep it closed to everything but the TLS proxy |
 
 The server checks every setting at start and lists all problems at once.
@@ -69,18 +69,21 @@ The images are independent; the dashboard only needs the server's URL.
 docker build -f packages/server/Dockerfile -t ngcoach-server .
 docker build -f packages/dashboard/Dockerfile -t ngcoach-dashboard .
 
-docker run -d --name ngcoach-server -p 8080:8080 \
+docker run -d --name ngcoach-server -p 127.0.0.1:8080:8080 \
   -e DATABASE_URL=postgres://user:pass@db.example.com:5432/ngcoach \
   -e GITHUB_CLIENT_ID=... -e GITHUB_CLIENT_SECRET=... \
   -e NGCOACH_GITHUB_ORGS=acme -e NGCOACH_SECRET=... \
   -e NGCOACH_ALLOWED_ORIGINS=https://ngcoach.example.com \
   ngcoach-server
 
-docker run -d --name ngcoach-dashboard -p 8081:8080 \
+docker run -d --name ngcoach-dashboard -p 127.0.0.1:8081:8080 \
   -e NGCOACH_API_BASE=https://ngcoach-api.example.com \
   ngcoach-dashboard
 ```
 
+- Both commands publish their port on `127.0.0.1` only, for the TLS proxy on the same machine (section 4). If the
+  proxy runs elsewhere, publish the ports on a private network the proxy alone can reach, never on a public address:
+  the images speak plain HTTP.
 - The server runs database migrations on start. It is safe to start several replicas at once: migrations take a
   Postgres advisory lock.
 - `GET /healthz` returns 200 when the database is reachable. Both images run as non-root users.
@@ -125,11 +128,30 @@ All team data is in Postgres. Back it up as you would any database, for example 
 
 ```bash
 docker compose exec -T postgres pg_dump -U ngcoach -Fc ngcoach > ngcoach-$(date +%F).dump
-# restore: docker compose exec -T postgres pg_restore -U ngcoach -d ngcoach --clean < ngcoach-2026-12-10.dump
 ```
 
-The data can be rebuilt: developers' machines keep their own copies and resend summaries on the next sync. Prompt
-text is only resent for prompts that changed, so restore from a backup when you can.
+To restore, stop everything that reads or writes the database first, restore in one transaction, and clear what
+must not come back before you start again:
+
+```bash
+docker compose stop server dashboard
+docker compose exec -T postgres pg_restore -U ngcoach -d ngcoach --clean --if-exists --single-transaction < ngcoach-2026-12-10.dump
+# Sign everyone out of the dashboard: sessions ended after the backup would otherwise work again.
+docker compose exec -T postgres psql -U ngcoach -d ngcoach -c 'TRUNCATE sessions'
+docker compose up -d
+```
+
+- `--single-transaction` makes a failed restore change nothing. Check that it ended without errors before starting
+  the server, and restore with the same or an older ngcoach version than the one that made the backup: the server
+  migrates the schema forward on start, never back.
+- A backup can hold prompt text that developers deleted, or took back by switching to private, after it was made.
+  The server can't tell. Each developer's next sync removes what they deleted since their previous sync, and a
+  private developer's next sync removes all their text, but a developer who no longer syncs never does. If that
+  matters, also run `TRUNCATE prompts` before starting: summaries come back on the next syncs, while prompt text
+  only comes back for prompts that change.
+
+The data can be rebuilt without a backup: developers' machines keep their own copies and resend summaries on the
+next sync. Prompt text is only resent for prompts that change.
 
 ## 7. Upgrading
 
@@ -148,5 +170,6 @@ git pull && docker compose up -d --build
 - Prompt text is only sent by developers who run `ngcoach privacy share`. It is redacted, and names are replaced
   with `[NAME]`.
 - The dashboard never shows who wrote a prompt.
-- Deleting a prompt locally deletes it on the server at the next sync. Switching back to private removes that
-  developer's prompt text from the server.
+- Deleting a prompt locally deletes it on the server at the next successful sync. Switching back to private removes
+  that developer's prompt text and suggestion lines from the server at the next successful sync.
+- `AGENTS.md` suggestion lines are only sent by developers in sharing mode, without their reasons.

@@ -19,6 +19,8 @@ test.skipIf(!db)('migrations apply once on real Postgres, even when two run at t
 });
 
 test.skipIf(!db)('sync, search and rollback on real Postgres', async () => {
+  // Runs on its own too, without the migration test before it.
+  await migrate(db!);
   const app = await startApp(db!);
   app.github.addUser('tok', { login: 'dev', orgs: ['acme'], repos: { 'acme/web': true } });
   try {

@@ -11,6 +11,11 @@ import { describeError } from './format';
 export const SESSION_KEY = 'ngcoach.session';
 /** sessionStorage: the OAuth `state` sent to GitHub, checked on the way back. */
 export const STATE_KEY = 'ngcoach.oauthState';
+/**
+ * sessionStorage: the team server (`apiBase`) the stored session and sign-in state belong to. When config.json
+ * points at another server, both are dropped, so a session or a sign-in code never goes to a different server.
+ */
+export const SERVER_KEY = 'ngcoach.server';
 /** localStorage: the repo picked in the sidebar. Not secret. */
 export const REPO_KEY = 'ngcoach.repo';
 
@@ -72,7 +77,7 @@ export class TeamService {
     return this.injector.get(ApiService);
   }
 
-  private readonly sessionState = signal<AuthSession | null>(readSession());
+  private readonly sessionState = signal<AuthSession | null>(readSession(this.server()));
   readonly session = this.sessionState.asReadonly();
   readonly signedIn = computed(() => this.config.isTeam() && this.sessionState() !== null);
   readonly login = computed(() => this.sessionState()?.login ?? null);
@@ -102,6 +107,11 @@ export class TeamService {
     return s && !hasExpired(s) ? s.token : null;
   }
 
+  /** The team server this tab talks to. */
+  private server(): string {
+    return this.config.config()?.apiBase ?? '';
+  }
+
   /** `<base href>auth/callback`: must match the OAuth app's callback URL and an allowed origin on the server. */
   redirectUri(): string {
     return new URL(CALLBACK_PATH, this.doc.baseURI).href;
@@ -111,6 +121,7 @@ export class TeamService {
   startSignIn(meta: Pick<ServerMeta, 'githubClientId' | 'scopes'>): void {
     const state = randomState();
     storage('session')?.setItem(STATE_KEY, state);
+    storage('session')?.setItem(SERVER_KEY, this.server());
     this.redirect(authorizeUrl(meta, this.redirectUri(), state));
   }
 
@@ -126,6 +137,9 @@ export class TeamService {
       );
     }
     if (!expected || !q.state || q.state !== expected) throw new SignInError(STATE_MISMATCH_MESSAGE);
+    if (storage('session')?.getItem(SERVER_KEY) !== this.server()) {
+      throw new SignInError('The team server changed while you were signing in. Sign in again.');
+    }
     if (!q.code) throw new SignInError('GitHub did not send a sign-in code. Sign in again.');
 
     let session: AuthSession;
@@ -140,6 +154,7 @@ export class TeamService {
 
   setSession(session: AuthSession): void {
     storage('session')?.setItem(SESSION_KEY, JSON.stringify(session));
+    storage('session')?.setItem(SERVER_KEY, this.server());
     this.ended.set(null);
     this.sessionState.set(session);
     this.scheduleExpiry();
@@ -228,8 +243,10 @@ function hasExpired(s: AuthSession): boolean {
   return Date.parse(s.expiresAt) <= Date.now();
 }
 
-function readSession(): AuthSession | null {
+function readSession(server: string): AuthSession | null {
   try {
+    // A session for another team server is never sent to this one.
+    if (storage('session')?.getItem(SERVER_KEY) !== server) throw new Error('other server');
     const raw = storage('session')?.getItem(SESSION_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (isSession(parsed) && !hasExpired(parsed)) return parsed;

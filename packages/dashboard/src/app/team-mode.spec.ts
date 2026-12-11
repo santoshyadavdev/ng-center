@@ -10,6 +10,7 @@ import {
   BROWSER_REDIRECT,
   NOT_MEMBER_MESSAGE,
   REPO_KEY,
+  SERVER_KEY,
   SESSION_KEY,
   STATE_KEY,
   STATE_MISMATCH_MESSAGE,
@@ -47,10 +48,13 @@ describe('Team mode', () => {
   let http: HttpTestingController;
   let redirects: string[];
 
-  function setup(options: { session?: AuthSession | null; providers?: unknown[] } = {}) {
+  function setup(options: { session?: AuthSession | null; server?: string; providers?: unknown[] } = {}) {
     sessionStorage.clear();
     localStorage.clear();
-    if (options.session !== null) sessionStorage.setItem(SESSION_KEY, JSON.stringify(options.session ?? SESSION));
+    if (options.session !== null) {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(options.session ?? SESSION));
+      sessionStorage.setItem(SERVER_KEY, options.server ?? BASE);
+    }
     redirects = [];
     TestBed.configureTestingModule({
       providers: [
@@ -109,6 +113,14 @@ describe('Team mode', () => {
       const state = url.searchParams.get('state')!;
       expect(state).toMatch(/^[0-9a-f]{32}$/);
       expect(sessionStorage.getItem(STATE_KEY)).toBe(state);
+      expect(sessionStorage.getItem(SERVER_KEY)).toBe(BASE);
+    });
+
+    it('drops a stored session that belongs to another team server', () => {
+      setup({ server: 'https://old-ngcoach.example.com' });
+      const team = TestBed.inject(TeamService);
+      expect(team.signedIn()).toBe(false);
+      expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
     });
 
     it('drops a stored session that has expired', () => {
@@ -123,12 +135,13 @@ describe('Team mode', () => {
   describe('callback', () => {
     let navigated: string[];
 
-    async function callback(query: Record<string, string>, storedState: string | null = 'state123') {
+    async function callback(query: Record<string, string>, storedState: string | null = 'state123', server = BASE) {
       setup({
         session: null,
         providers: [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }],
       });
       if (storedState) sessionStorage.setItem(STATE_KEY, storedState);
+      sessionStorage.setItem(SERVER_KEY, server);
       navigated = [];
       vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockImplementation(async (url) => {
         navigated.push(String(url));
@@ -157,6 +170,13 @@ describe('Team mode', () => {
       TestBed.tick();
       http.expectOne(`${BASE}/api/v1/repos`).flush(REPOS);
       expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('refuses a sign-in started against another team server', async () => {
+      const { fixture, el } = await callback({ code: 'gh-code', state: 'state123' }, 'state123', 'https://old-ngcoach.example.com');
+      await fixture.whenStable();
+      http.expectNone(`${BASE}/api/v1/auth/exchange`);
+      expect(text(el.querySelector('[role="alert"]')!)).toContain('The team server changed while you were signing in');
     });
 
     it('refuses a state mismatch without calling the server', async () => {
