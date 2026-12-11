@@ -6,3 +6,8 @@ allowBuilds:
   "@parcel/watcher": false
   lmdb: false
   msgpackr-extract: false
+  workerd: false
+
+overrides:
+  # Starlight allows @astrojs/mdx ^8.0.3, but 8.2 needs Astro 7.5. Keep the MDX line that matches the pinned Astro 7.4.
+  "@astrojs/starlight>@astrojs/mdx": ~8.1.6

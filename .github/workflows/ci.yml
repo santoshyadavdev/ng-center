@@ -41,6 +41,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # The docs are not part of `pnpm build`, so the Release workflow's publishing job never runs their build.
+      - run: pnpm docs:build
 
   docker:
     runs-on: ubuntu-latest

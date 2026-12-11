@@ -6,6 +6,8 @@ ngcoach reads your local history from **Claude Code**, **GitHub Copilot CLI** an
 
 Everything stays on your machine. ngcoach never sends prompts anywhere. Prompts are stored inside the repo they belong to, with secrets replaced by `[REDACTED]`.
 
+The full documentation is an Astro site in [`packages/docs`](packages/docs/src/content/docs/). Run `pnpm docs:dev` to read it locally.
+
 ## Requirements
 
 Running ngcoach needs Node.js 22.13 or newer (it uses the built-in `node:sqlite`).
@@ -29,7 +31,7 @@ cd packages/ngcoach && pnpm link --global   # puts `ngcoach` on your PATH
 
 Or skip the link and run `node packages/ngcoach/dist/bin.js <command>` from the clone.
 
-The repo is a pnpm workspace: `packages/ngcoach` is the CLI, `packages/dashboard` is the Angular dashboard, and `plugin/` is the Claude Code plugin.
+The repo is a pnpm workspace: `packages/ngcoach` is the CLI, `packages/dashboard` is the Angular dashboard, `packages/server` is the team server, `packages/docs` is the documentation site, and `plugin/` is the Claude Code plugin.
 
 ## Usage
 
@@ -200,11 +202,11 @@ Before anything is stored, ngcoach replaces secrets with `[REDACTED]` in prompts
 - Private key blocks
 - AWS access key ids; GitHub, npm, Slack, Anthropic, OpenAI-style, Google API and Stripe keys; JWTs; `Bearer` and `Basic` auth tokens
 - Passwords in URLs (`scheme://user:password@host`, also with an empty user: `redis://:password@host`)
-- Values of secret-looking keys (`password`, `secret`, `token`, `api_key`, `client_secret`, `authToken`, …). Quoted values are always replaced. An unquoted value after `=` is replaced up to the next whitespace (`DB_PASSWORD=p4ss;w0rd!x`). An unquoted value after `:` is replaced only if it looks like a secret (has a digit or punctuation, is 16+ characters, or is high entropy), so prose like `password: reset flow is broken` is left alone. `auth` on its own is not a secret key (`Auth: users cannot log in`). Code such as `token = inject(Token)`, `token: string`, `token = await fetchToken()` or `token: this.token` is left alone
+- Values of secret-looking keys (`password`, `secret`, `token`, `api_key`, `client_secret`, `authToken`, …). Quoted values are replaced, unless they already contain `[REDACTED]` (see the limits below). An unquoted value after `=` is replaced up to the next whitespace (`DB_PASSWORD=p4ss;w0rd!x`). An unquoted value after `:` is replaced only if it looks like a secret (has a digit or punctuation, is 16+ characters, or is high entropy), so prose like `password: reset flow is broken` is left alone. `auth` on its own is not a secret key (`Auth: users cannot log in`). Code such as `token = inject(Token)`, `token: string`, `token = await fetchToken()` or `token: this.token` is left alone: an unquoted value is not replaced when it starts with a code keyword followed by a word boundary (`new`, `await`, `this`, `typeof`, `function`, `async`, `string`, `number`, `boolean`, `any`, `unknown`, `never`, `void`, `null`, `undefined`, `object`, `true`, `false`) or looks like a call (`name(`)
 - Values of 8+ characters from the repo's `.env` and `.env.*` files, when the key looks secret (the words above, or a name ending in `_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD`, `_PASS` or `_PWD`) or the value is high entropy. They are replaced only as whole tokens, so `NODE_ENV=development` never touches the word "development". `.env.example`, `.env.sample` and `.env.template` are skipped
 - Long random-looking strings (24+ characters mixing letters and digits, high entropy)
 
-Limits: hex-only secrets are not caught by the random-string check, a secret split across lines is not found, and a short all-letter secret after `:` (`password: hunter`) is not caught. If redaction fails for a prompt, the prompt is not stored.
+Limits: hex-only secrets are not caught by the random-string check, a secret split across lines is not found, and a short all-letter secret after `:` (`password: hunter`) is not caught. `Bearer` and `Basic` tokens made only of letters are not caught either (`Authorization: Bearer QwErTyUiOpAsDfGhJkLzXcVbNm`), because those rules need a digit or punctuation to tell a token from prose such as "Bearer token". Because of the code exception, an unquoted secret that starts with one of those keywords is kept (`password=true-12345`); quoted, it is replaced. A value that already contains `[REDACTED]` is kept whole, so the rest of it stays (`password="hunter2x[REDACTED]"` keeps `hunter2x`). If redaction fails for a prompt, the prompt is not stored.
 
 ## What it checks
 
@@ -246,15 +248,15 @@ For team mode, you host two parts yourself:
 - **The team dashboard** (`ngcoach-dashboard` Docker image, or the static build on any static host such as Cloudflare).
 
 ```bash
-cp .env.example .env       # then edit .env and fill in the required values (see docs/deployment.md)
+cp .env.example .env       # then edit .env and fill in the required values (see the Docker and Postgres guide)
 docker compose up -d --build   # server, dashboard and Postgres on one machine
 ```
 
-- [docs/deployment.md](docs/deployment.md): GitHub OAuth app, settings, HTTPS, backups and upgrading.
-- [docs/deployment-cloudflare.md](docs/deployment-cloudflare.md): the team dashboard on Cloudflare.
+- [Docker and Postgres](packages/docs/src/content/docs/self-hosting/docker.md): GitHub OAuth app, settings, HTTPS, backups and upgrading.
+- [Team dashboard on Cloudflare](packages/docs/src/content/docs/self-hosting/cloudflare.md): the team dashboard on Cloudflare.
 
 ## Roadmap
 
 See `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`. Next:
 
-- The first published release: npm, the plugin marketplace and GHCR images ([docs/releasing.md](docs/releasing.md))
+- The first published release: npm, the plugin marketplace and GHCR images ([Releasing](packages/docs/src/content/docs/contributing/releasing.md))

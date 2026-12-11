@@ -1,11 +1,16 @@
-# Team dashboard on Cloudflare
+---
+title: Team dashboard on Cloudflare
+description: Host the static team dashboard on Cloudflare Workers with the Cloudflare CLI (cf).
+sidebar:
+  order: 3
+---
 
 The team dashboard is a static Angular build that reads the server address from `config.json` at startup, so it can
 be hosted on Cloudflare (or any static host). The **team server can't**: it needs Node and Postgres, so run it
-as described in [deployment.md](deployment.md).
+as described in [Docker and Postgres](/self-hosting/docker/).
 
 These steps use Workers with static assets, which Cloudflare recommends for new static sites. No Worker code is
-needed. (Checked against Cloudflare's docs on 2026-12-10.)
+needed. (Checked against Cloudflare's docs on 2026-12-11, with `cf` 1.1.)
 
 ## 1. Build
 
@@ -25,34 +30,47 @@ it only needs a redeploy, not a rebuild.
 
 ## 3. Configure and deploy
 
-`ngcoach-dashboard/wrangler.jsonc`:
+The deploy uses the Cloudflare CLI, [`cf`](https://developers.cloudflare.com/cf/). Its configuration file is TypeScript,
+so install `cf` next to it:
 
-```jsonc
-{
-  "name": "ngcoach-dashboard",
-  "compatibility_date": "2026-12-10",
-  "assets": {
-    "directory": "./public/",
+`ngcoach-dashboard/package.json`:
+
+```json
+{ "private": true, "type": "module", "devDependencies": { "cf": "^1.1.0" } }
+```
+
+`ngcoach-dashboard/cloudflare.config.ts`:
+
+```ts
+import { defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'ngcoach-dashboard',
+    compatibilityDate: '2026-12-10',
     // Unknown paths (/history, /auth/callback, ...) get index.html; real files such as config.json are served as is.
-    "not_found_handling": "single-page-application"
-  }
-}
+    assets: { notFoundHandling: 'single-page-application' },
+  },
+});
 ```
 
 ```bash
-cd ngcoach-dashboard && npx wrangler deploy
+cd ngcoach-dashboard && npm install
+npx cf auth login           # once; in CI set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID instead
+npx cf deploy ./public
 ```
 
-Wrangler asks you to sign in to Cloudflare the first time. The dashboard is then at
-`https://ngcoach-dashboard.<your-subdomain>.workers.dev`.
+`cf` keeps its own sign-in and does not reuse a Wrangler login. The dashboard is then at
+`https://ngcoach-dashboard.<your-subdomain>.workers.dev`. `npx cf deploy ./public --dry-run` checks everything
+without uploading or signing in.
 
 ## 4. Custom domain (optional)
 
-The hostname must be in a zone on your Cloudflare account, with no existing DNS record for it. Add this to
-`wrangler.jsonc` and deploy again; Cloudflare creates the DNS record and the certificate:
+The hostname must be in a zone on your Cloudflare account, with no existing DNS record for it. Add it to the
+`worker` section of `cloudflare.config.ts` and deploy again; Cloudflare creates the DNS record and the certificate:
 
-```jsonc
-  "routes": [{ "pattern": "ngcoach.example.com", "custom_domain": true }]
+```ts
+    domains: ['ngcoach.example.com'],
 ```
 
 Or use the Cloudflare dashboard: **Workers & Pages → ngcoach-dashboard → Settings → Domains & Routes → Add → Custom Domain**.
