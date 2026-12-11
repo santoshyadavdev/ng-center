@@ -92,3 +92,93 @@ reviewed and reversed. Newest at the bottom of each milestone.
   lists instead of waiting, so scripts and CI never hang. `suggest approve|reject <n>` exists for scripts.
 - **The digest shows the latest review's hints** (up to 5) and the number of pending suggestions. The dashboard
   gets a Suggestions page and a "Latest review" card.
+
+## Milestone 5: team mode (CLI side)
+
+- **One wire contract**, `packages/ngcoach/src/team/protocol.ts` (exported as `ngcoach/team`), shared by the CLI, the
+  server and the team dashboard. The server resolves it through a `source` export condition in development and
+  `dist` at runtime.
+- **GitHub scopes `read:org repo`**:
+  - `read:org` is the documented scope for org membership.
+  - `repo` is needed to read private repo permissions and to commit and open the AGENTS.md pull request (the
+    contents API names `repo` for OAuth tokens).
+  
+  `repo` is broad. The server uses it only for access checks and for pull requests the developer approves, and
+  the login message says so. A GitHub App would allow narrower permissions; that would be a later change.
+- **The CLI signs in with GitHub's device flow directly, with no client secret.** The token is stored in
+  `~/.ngcoach/credentials.json` (mode 0600), keyed by server URL. New OAuth apps get 8-hour expiring tokens from
+  2027-01-05, and refreshing needs the client secret, so the CLI refreshes through the server
+  (`POST /api/v1/auth/refresh`).
+- **The CLI sends the GitHub token itself as the bearer token**, and the server checks it against GitHub (cached).
+  This avoids a second credential type for the CLI.
+- **The repo is identified by its GitHub `owner/name`, read from the `origin` remote** (or the first GitHub
+  remote). A repo with no GitHub remote can't sync, and `init --team` warns about this.
+- **Sync model**:
+  - Daily summaries are a full snapshot each time, so deletions and rescoring are always reflected exactly.
+  - Prompt text (share mode only) is incremental: the CLI remembers a hash of what it sent for each prompt, and
+    sends new or changed prompts plus deletions.
+  - Switching to private removes all of that developer's prompt text from the server.
+  - At most 2000 prompts per request; larger histories take several requests within one sync.
+- **Pending prompts are not sent** until they are final, so half-captured prompts never reach the team.
+- **Name removal happens only on the copy that is sent.** The local database keeps names, as the spec says.
+  Known names (git identity, GitHub login, org members from the server) are matched as whole words: logins and
+  full names ignore case, single parts of a name only match when capitalized. Emails are always removed. A rough
+  pass also catches "ask Priya", "thanks Jan de Vries" and "Dr. Alice Moore", with tool names such as Claude and
+  Angular excluded. Angular syntax (`@if`, `@Component`, `@angular/core`) is deliberately left alone.
+- **Background sync**: the Stop hook starts a detached `ngcoach sync --when-due`, unless one is already running
+  (a lock file holding the pid, and stale locks are taken over).
+  - The process waits until 15 minutes pass without a prompt or 30 minutes since the last send, sends once and
+    exits.
+  - It gives up after 35 minutes, and the next Stop hook starts a new one.
+  - Deleting or changing privacy mode marks the repo as having changes, so they are sent too.
+- **`init --team` also enables the plugin for everyone** through `.claude/settings.json`
+  (`extraKnownMarketplaces.ngcoach` pointing at the GitHub repo `santoshyadavdev/ng-center`,
+  `enabledPlugins["ngcoach@ngcoach"]`), keeping existing settings. The developer commits both files.
+- **The server URL must be https**, except for localhost and 127.0.0.1, which are for trying the server locally.
+
+## Milestone 5: team server
+
+- **`packages/server` (`@ngcoach/server`, private)**: plain `node:http`, `pg`, no framework or ORM. Tests use
+  PGlite (Postgres in WebAssembly), because this machine has no Docker or Postgres. Tests also include an
+  end-to-end run of the real CLI sync code against the real server app.
+- **Migrations run on start**, each in its own transaction holding `pg_advisory_xact_lock`, so several replicas
+  can start at once.
+- **Auth**: a bearer token is either a GitHub token (CLI) or an `ngs_` dashboard session.
+  - Sessions are random tokens stored as SHA-256 hashes.
+  - The GitHub token behind a session is encrypted with AES-256-GCM, using a key derived (HKDF) from
+    `NGCOACH_SECRET`. Changing the secret signs everyone out of the dashboard.
+  - User, membership and repo-access checks are cached for 5 minutes, keyed by token hash. Org member names are
+    cached for 1 hour.
+  - A repo's owner must be one of `NGCOACH_GITHUB_ORGS`, and the caller needs pull access to it.
+- **CORS**: a request whose Origin isn't in `NGCOACH_ALLOWED_ORIGINS` gets 403. Requests with no Origin (the CLI)
+  pass.
+- **Version check** applies to `/api/v1/sync` only; a missing or older `X-Ngcoach-Version` gets 426 with the
+  minimum version. The default minimum is the server's own major.minor.0.
+- **Never returned**: the uploader's GitHub login (stored only when `NGCOACH_STORE_UPLOADER` is not false) and
+  developer ids. Prompt items carry `sessionId: ''`. Tests check every response for leaks.
+- **Ownership**: a prompt id belonging to another developer, or to another uploader when uploaders are stored, is
+  never overwritten or deleted by a sync.
+- **Team suggestions**: an AGENTS.md line that two or more developers of a repo have locally (pending or approved)
+  becomes a team suggestion. The first developer's wording wins.
+  - Approving marks the suggestion first, so two approvals can't open two PRs, then opens a PR as the approver:
+    branch `ngcoach/agents-md-<id>`, AGENTS.md updated with the same append logic as the CLI.
+  - If GitHub fails, the suggestion goes back to pending and the caller gets 502.
+  - `already-in-file` marks it approved without a PR.
+- **Data that only has days**: team scores and mistakes count whole UTC days; `since` includes the day it falls in.
+  The digest counts a day when its 00:00 UTC falls in the window.
+- **Rule severity and guidance** reach the server through `RULE_INFO`, exported from `ngcoach/team`, so the team
+  dashboard explains findings like the local one.
+- **Search** uses a generated `tsvector` column (`simple` configuration) with a GIN index, and the last word as a
+  prefix.
+- **Team dashboard**: GitHub web sign-in returns to the dashboard's own `/auth/callback`, which posts the code to
+  `/api/v1/auth/exchange`, as in spec §12.2.
+  - The session lives in sessionStorage, cleared on 401 or expiry.
+  - Team mode has no delete controls: developers delete locally and the deletion syncs.
+- **Private mode and team suggestions** (from the #6 review): private mode sends summaries only, as §7 promises, so
+  AGENTS.md suggestion lines are synced in sharing mode only, with names removed and without their reasons. Team
+  suggestions therefore come from developers in sharing mode. Revisit if teams want lines without sharing prompts.
+- **Sync ordering** (from the #6 review): each sync request carries `snapshotAt`, and the server refuses a share
+  request older than a private one it already applied for that developer (409). Same-developer syncs are serialized
+  by locking a `developers` row, which also records the account that owns the developer id.
+- **OAuth client id**: every team server has its own GitHub OAuth app, so the CLI can't pin one. It refuses scopes
+  beyond `read:org repo`, and `NGCOACH_GITHUB_CLIENT_ID` lets a team pin its app's id.

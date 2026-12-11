@@ -60,6 +60,7 @@ const SCHEMA = `
   create table if not exists deleted (id text primary key, deleted_at text not null);
   create table if not exists deleted_pending (source text not null, text text not null, primary key (source, text));
   create table if not exists meta (key text primary key, value text not null);
+  create table if not exists synced (id text primary key, hash text not null);
   create table if not exists reviews (id integer primary key, created_at text not null, summary text not null);
   create table if not exists hints (id integer primary key, review_id integer not null references reviews(id) on delete cascade,
     created_at text not null, text text not null, prompt_ids text not null);
@@ -76,6 +77,16 @@ const SCHEMA = `
   create trigger if not exists events_fts_update after update on events begin
     insert into events_fts(events_fts, rowid, text, follow_ups) values ('delete', old.rowid, old.text, old.follow_ups);
     insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
+  end;
+  -- 'rev' counts changes to stored prompts. Team sync sends when it differs from the revision last sent.
+  create trigger if not exists events_rev_insert after insert on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
+  end;
+  create trigger if not exists events_rev_update after update on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
+  end;
+  create trigger if not exists events_rev_delete after delete on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
   end;
 `;
 
@@ -217,6 +228,58 @@ export class Store {
   setImportSince(iso: string | null): void {
     if (iso === null) this.db.prepare("delete from meta where key = 'import_since'").run();
     else this.db.prepare("insert into meta (key, value) values ('import_since', ?) on conflict(key) do update set value = excluded.value").run(iso);
+  }
+
+  getMeta(key: string): string | null {
+    const row = this.db.prepare('select value from meta where key = ?').get(key) as { value: string } | undefined;
+    return row ? row.value : null;
+  }
+
+  setMeta(key: string, value: string | null): void {
+    if (value === null) this.db.prepare('delete from meta where key = ?').run(key);
+    else this.db.prepare('insert into meta (key, value) values (?, ?) on conflict(key) do update set value = excluded.value').run(key, value);
+  }
+
+  /** How many times stored prompts have changed (insert, update, delete), plus `markChanged` calls. */
+  changeRevision(): number {
+    return Number(this.getMeta('rev') ?? 0);
+  }
+
+  /** Something other than a prompt changed that the team server must hear about (the privacy mode). */
+  markChanged(): void {
+    this.db.prepare("insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1").run();
+  }
+
+  /** Ids of prompts deleted at or after `since` (all deleted ids for null). */
+  deletedSince(since: string | null): string[] {
+    const rows = (since === null ? this.db.prepare('select id from deleted').all() : this.db.prepare('select id from deleted where deleted_at >= ?').all(since)) as unknown as Array<{ id: string }>;
+    return rows.map((r) => r.id);
+  }
+
+  /** Prompts sent to the team server, by id, with the hash of what was sent (team sync). */
+  syncedHashes(): Map<string, string> {
+    const rows = this.db.prepare('select id, hash from synced').all() as unknown as Array<{ id: string; hash: string }>;
+    return new Map(rows.map((r) => [r.id, r.hash]));
+  }
+
+  /** After a successful sync: remember what the server now holds. */
+  recordSynced(sent: Array<{ id: string; hash: string }>, removed: string[]): void {
+    this.tx(() => {
+      const up = this.db.prepare('insert into synced (id, hash) values (?, ?) on conflict(id) do update set hash = excluded.hash');
+      for (const e of sent) up.run(e.id, e.hash);
+      const del = this.db.prepare('delete from synced where id = ?');
+      for (const id of removed) del.run(id);
+    });
+  }
+
+  clearSynced(): void {
+    this.db.prepare('delete from synced').run();
+  }
+
+  /** Time of the newest stored prompt, or null. */
+  lastPromptAt(): string | null {
+    const row = this.db.prepare('select max(timestamp) as t from events').get() as { t: string | null };
+    return row.t;
   }
 
   countDeleted(): number {

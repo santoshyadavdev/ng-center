@@ -108,6 +108,28 @@ ngcoach also suggests a line itself when an Angular rule fires in 3 or more prom
 - You can also approve and reject suggestions on the dashboard's **Suggestions** page.
 - Review and commit `AGENTS.md` yourself.
 
+### Team mode
+
+A team can run its own ngcoach server (Node and Postgres; see `packages/server/README.md`) to see trends across developers and repos.
+
+```bash
+ngcoach init --team https://ngcoach.example.com   # once per repo; commit .ngcoach/team.json and .claude/settings.json
+ngcoach login                                     # once per developer: GitHub sign-in in the browser
+ngcoach privacy share                             # optional: also send redacted prompt text, names removed
+ngcoach sync                                      # send now (otherwise automatic)
+ngcoach suggest --team                            # team AGENTS.md suggestions; y opens a pull request as you
+```
+
+- **What is sent.** In private mode, the default, only daily summaries are sent: counts, scores, and findings per rule. In sharing mode, prompts are also sent, with secrets already redacted and names replaced by `[NAME]`, along with your pending and approved `AGENTS.md` suggestion lines (without their reasons). Name removal is approximate: names are replaced only where they are found, which can miss some. It looks for:
+  - your git name and email
+  - your GitHub login, also as an `@` mention
+  - the names of your organization's members
+  - names found by a rough pass that looks for patterns such as "ask Priya" or "Dr. …"
+- **When.** The Claude Code plugin sends data after 15 minutes without a new prompt, or 30 minutes after the last send, whichever comes first. If the server can't be reached, data waits and is sent next time.
+- **Team suggestions.** A line becomes a team suggestion when two or more developers in sharing mode have it. Developers in private mode don't contribute lines.
+- **Deleting.** Prompts you delete locally are deleted on the server at the next successful sync (run `ngcoach sync` to do it now). Switching to private removes all your prompt text and suggestion lines from the server at the next successful sync. A line that already became a team suggestion stays on the team dashboard, without saying who suggested it, until someone approves or rejects it.
+- **Who can see it.** Only members of the server's GitHub organizations can sign in, and they only see repos they can access on GitHub. The team dashboard never shows who wrote a prompt.
+
 ### Set up a repo
 
 `ngcoach init` creates `.ngcoach/data/` in the repo, holding its database, and adds `.ngcoach/data/` to `.gitignore`. Only repos where you ran `init` get prompts; `scan` drops prompts from other repos and from folders outside any git repo, and shows how many it dropped.
@@ -141,7 +163,7 @@ Inside the repo, sessions started in a subfolder such as `src/app` or an Nx `app
 
 ### Privacy mode
 
-`ngcoach privacy` shows what you would send to a team server for this repo, and `ngcoach privacy share` or `ngcoach privacy private` changes it. Private, the default, sends only summaries. Team servers are not available yet.
+`ngcoach privacy` shows what you would send to a team server for this repo, and `ngcoach privacy share` or `ngcoach privacy private` changes it. Private, the default, sends only summaries. See Team mode above.
 
 ### Deleting prompts
 
@@ -204,6 +226,7 @@ Prompts that ask to migrate away from a legacy API ("migrate", "convert", "repla
 | Path | Holds | Override |
 |---|---|---|
 | `<repo>/.ngcoach/data/ngcoach.db` | That repo's prompts, findings, deleted ids, reviews, hints and suggestions. Git-ignored | — |
+| `~/.ngcoach/credentials.json` | Team server sign-ins (GitHub tokens), readable only by you | `NGCOACH_HOME` |
 | `~/.ngcoach/state.db` | Which agent log files were read and which repos they fed, and adapter status. No prompt text | `NGCOACH_HOME` |
 | Agent logs under `~` | Read only | `NGCOACH_AGENT_HOME` |
 
@@ -211,5 +234,4 @@ Prompts that ask to migrate away from a legacy API ("migrate", "convert", "repla
 
 See `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`. Next:
 
-- A self-hosted team server (Node and Postgres) with GitHub sign-in, sync and team `AGENTS.md` pull requests
 - Docker images and deployment guides

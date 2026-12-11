@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ConfigService } from '../core/config.service';
 import { codeParts, describeError } from '../core/format';
 
 /** Renders text, turning `backtick` spans into <code>. */
@@ -43,5 +44,6 @@ export class ViewState {
   readonly empty = input(false);
   readonly emptyText = input('Nothing here yet.');
   readonly loadingText = input('Loading…');
-  protected readonly message = computed(() => describeError(this.error()));
+  private readonly config = inject(ConfigService);
+  protected readonly message = computed(() => describeError(this.error(), this.config.isTeam() ? 'team' : 'local'));
 }

@@ -41,18 +41,24 @@ function writeAtomic(file: string, text: string): void {
  * Returns false (and changes nothing) if the line is already there.
  */
 export function appendAgentsLine(repo: string, line: string): boolean {
-  if (agentsHasLine(repo, line)) return false;
   const file = agentsPath(repo);
   // ngcoach only ever edits the repo's own AGENTS.md. A link could point at CLAUDE.md or a file outside the repo.
   if (existsSync(file) && lstatSync(file).isSymbolicLink()) {
     throw Object.assign(new Error(`${file} is a symbolic link. ngcoach only edits a regular AGENTS.md file; add the line yourself.`), { code: 'ENGCOACH_SYMLINK' });
   }
+  const next = appendLineToText(existsSync(file) ? readFileSync(file, 'utf8') : null, line);
+  if (next === null) return false;
+  writeAtomic(file, next);
+  return true;
+}
+
+/** Pure form of appendAgentsLine: the new AGENTS.md text, or null if the line is already there. */
+export function appendLineToText(text: string | null, line: string): string | null {
+  const want = normalizeLine(line);
+  if (text !== null && text.split(/\r?\n/).some((l) => normalizeLine(l) === want)) return null;
   const item = `- ${line.replace(/^\s*[-*+]\s+/, '').trim()}`;
-  if (!existsSync(file)) {
-    writeAtomic(file, `# AGENTS.md\n\n${SECTION}\n\n${item}\n`);
-    return true;
-  }
-  const lines = readFileSync(file, 'utf8').replace(/\s+$/, '').split(/\r?\n/);
+  if (text === null) return `# AGENTS.md\n\n${SECTION}\n\n${item}\n`;
+  const lines = text.replace(/\s+$/, '').split(/\r?\n/);
   const start = lines.findIndex((l) => l.trim() === SECTION);
   if (start === -1) {
     lines.push('', SECTION, '', item);
@@ -64,6 +70,5 @@ export function appendAgentsLine(repo: string, line: string): boolean {
     while (at > start + 1 && lines[at - 1]!.trim() === '') at--;
     lines.splice(at, 0, item);
   }
-  writeAtomic(file, `${lines.join('\n')}\n`);
-  return true;
+  return `${lines.join('\n')}\n`;
 }

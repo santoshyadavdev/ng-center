@@ -6,10 +6,28 @@
     <p class="notice notice-error" role="alert">{{ error }}</p>
     <p>Start the dashboard with <code>ngcoach dashboard</code>, which serves <code>config.json</code> for you.</p>
   </main>
+} @else if (settings.isTeam() && !team.signedIn()) {
+  @if (onCallback()) {
+    <main id="main" class="auth-page" tabindex="-1">
+      <router-outlet />
+    </main>
+  } @else {
+    <app-sign-in />
+  }
 } @else {
   <div class="shell">
     <header class="sidebar">
       <p class="brand"><span aria-hidden="true" class="brand-mark">ng</span>coach</p>
+      @if (settings.isTeam() && repoItems().length) {
+        <div class="repo-picker">
+          <label for="repo-select">Repo</label>
+          <select id="repo-select" [value]="team.repo()" (change)="team.selectRepo($any($event.target).value)">
+            @for (r of repoItems(); track r.repo) {
+              <option [value]="r.repo" [selected]="r.repo === team.repo()">{{ r.repo }}</option>
+            }
+          </select>
+        </div>
+      }
       <nav aria-label="Main">
         <ul>
           @for (item of nav; track item.path) {
@@ -25,11 +43,27 @@
         </ul>
       </nav>
       @if (settings.config(); as c) {
-        <p class="mode muted small">{{ c.mode === 'team' ? 'Team' : 'Local' }} mode</p>
+        <div class="sidebar-foot">
+          @if (team.signedIn()) {
+            <p class="small account">Signed in as <strong>{{ team.login() }}</strong></p>
+            <button type="button" class="btn" [disabled]="team.signingOut()" (click)="team.signOut()">Sign out</button>
+          }
+          <p class="mode muted small">{{ c.mode === 'team' ? 'Team' : 'Local' }} mode</p>
+        </div>
       }
     </header>
     <main id="main" class="content" tabindex="-1">
-      <router-outlet />
+      @if (settings.isTeam() && !team.repo()) {
+        <app-view-state
+          [loading]="!team.repos.hasValue() && !team.repos.error()"
+          [error]="team.repos.error()"
+          [empty]="true"
+          [emptyText]="noReposText()"
+          loadingText="Loading repos…"
+        />
+      } @else {
+        <router-outlet />
+      }
     </main>
   </div>
 }

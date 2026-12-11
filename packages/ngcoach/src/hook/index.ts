@@ -1,3 +1,5 @@
+import { readTeamConfig } from '../team/config.js';
+import { startBackgroundSync } from '../team/sync.js';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isInitialized, repoDataDir, repoDbPath, statePath } from '../config/paths.js';
@@ -29,12 +31,20 @@ export type Env = Record<string, string | undefined>;
 const NOTHING: HookResult = { stdout: null };
 
 export function noticeText(repo: string, mode: SharingMode = 'private'): string {
+  const team = readTeamConfig(repo);
+  const sharing = mode === 'share';
   return [
     `ngcoach is capturing your prompts in ${repo}.`,
     'They are stored in .ngcoach/data/ in this repo (git-ignored), with secrets replaced by [REDACTED].',
-    mode === 'private'
-      ? 'You are in private mode: if this repo uses a team server, only summaries leave your machine. Share redacted prompt text with names removed: ngcoach privacy share.'
-      : 'You are in sharing mode: if this repo uses a team server, summaries and your redacted prompt text, with names removed, are sent. Stop sharing: ngcoach privacy private.',
+    team
+      ? `Team mode is on (${team.server}). ` +
+        (sharing
+          ? 'You are in sharing mode: summaries and your redacted prompt text, with names removed, are sent after `ngcoach login`. Stop sharing: ngcoach privacy private.'
+          : 'You are in private mode: only summaries (scores, counts) are sent, after `ngcoach login`. Share redacted prompt text with names removed: ngcoach privacy share.')
+      : 'Team mode is off: nothing leaves your machine. ' +
+        (sharing
+          ? 'You are in sharing mode: if the repo later uses a team server, your redacted prompt text, with names removed, will be sent. Stop sharing: ngcoach privacy private.'
+          : 'If the repo later uses a team server, you start in private mode: summaries only. Share prompt text with names removed: ngcoach privacy share.'),
     'Delete prompts: ngcoach delete. See them: ngcoach report.',
   ].join('\n');
 }
@@ -134,6 +144,7 @@ export function onStop(input: HookInput, env: Env = process.env): HookResult {
       for (const s of stores) s.close();
       state.close();
     }
+    startBackgroundSync(repo, env);
   } catch (err) {
     if (repo) logError(repo, err);
   }
