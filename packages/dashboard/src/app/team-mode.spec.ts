@@ -116,11 +116,24 @@ describe('Team mode', () => {
       expect(sessionStorage.getItem(SERVER_KEY)).toBe(BASE);
     });
 
-    it('drops a stored session that belongs to another team server', () => {
+    it('never uses a stored session that belongs to another team server', () => {
       setup({ server: 'https://old-ngcoach.example.com' });
       const team = TestBed.inject(TeamService);
       expect(team.signedIn()).toBe(false);
-      expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
+      expect(team.token()).toBeNull();
+    });
+
+    it('keeps the stored session when TeamService is created before config.json is in', () => {
+      setup();
+      const configService = TestBed.inject(ConfigService);
+      const loaded = configService.config();
+      configService.config.set(null);
+      const team = TestBed.inject(TeamService);
+      expect(team.token()).toBeNull();
+      configService.config.set(loaded);
+      expect(team.signedIn()).toBe(true);
+      expect(team.token()).toBe(SESSION.token);
+      expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
     });
 
     it('drops a stored session that has expired', () => {

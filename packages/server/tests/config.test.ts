@@ -57,7 +57,7 @@ describe('loadConfig', () => {
   });
 
   it('accepts ordinary database URLs, with or without a password and query', () => {
-    for (const DATABASE_URL of ['postgres://db/ngcoach?sslmode=require', 'postgresql://u:p%23ss@db:5432/ngcoach', 'postgres://u:abc123@db/ngcoach?sslmode=require']) {
+    for (const DATABASE_URL of ['postgres://db/ngcoach?sslmode=require', 'postgresql://u:p%23ss@db:5432/ngcoach', 'postgres://u:abc123@db/ngcoach?sslmode=require', 'postgres://u:p@db/ngcoach?application_name=a@b']) {
       expect(problems({ DATABASE_URL }).join('\n'), DATABASE_URL).not.toMatch(/DATABASE_URL/);
     }
   });
@@ -75,6 +75,7 @@ describe('loadConfig', () => {
   it.each([
     [{ DATABASE_URL: 'postgres://u:pa/ss@db/ngcoach' }, /DATABASE_URL is not a valid postgres:\/\/ URL/],
     [{ DATABASE_URL: 'postgres://u:pa#ss@db/ngcoach' }, /Percent-encode/],
+    [{ DATABASE_URL: 'postgres://u:pa?ss@db/ngcoach' }, /Percent-encode/],
     [{ DATABASE_URL: 'mysql://u:p@db/ngcoach' }, /DATABASE_URL is not a valid/],
     [{ NGCOACH_SECRET: 'short' }, /at least 32 characters/],
     [{ NGCOACH_GITHUB_ORGS: 'acme,bad org' }, /not a valid GitHub organization/],

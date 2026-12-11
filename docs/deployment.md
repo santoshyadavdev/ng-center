@@ -130,28 +130,34 @@ All team data is in Postgres. Back it up as you would any database, for example 
 docker compose exec -T postgres pg_dump -U ngcoach -Fc ngcoach > ngcoach-$(date +%F).dump
 ```
 
-To restore, stop everything that reads or writes the database first, restore in one transaction, and clear what
-must not come back before you start again:
+To restore, stop everything that reads or writes the database, restore into an empty database in one
+transaction, and clear what must not come back before you start again:
 
 ```bash
 docker compose stop server dashboard
-docker compose exec -T postgres pg_restore -U ngcoach -d ngcoach --clean --if-exists --single-transaction < ngcoach-2026-12-10.dump
+# Start from an empty database, so no table from a newer schema is left next to the backup's.
+docker compose exec -T postgres dropdb -U ngcoach --maintenance-db=postgres ngcoach
+docker compose exec -T postgres createdb -U ngcoach --maintenance-db=postgres ngcoach
+docker compose exec -T postgres pg_restore -U ngcoach -d ngcoach --single-transaction --exit-on-error < ngcoach-2026-12-10.dump
 # Sign everyone out of the dashboard: sessions ended after the backup would otherwise work again.
 docker compose exec -T postgres psql -U ngcoach -d ngcoach -c 'TRUNCATE sessions'
 docker compose up -d
 ```
 
-- `--single-transaction` makes a failed restore change nothing. Check that it ended without errors before starting
-  the server, and restore with the same or an older ngcoach version than the one that made the backup: the server
-  migrates the schema forward on start, never back.
+- `--single-transaction --exit-on-error` makes a failed restore leave the database empty instead of half restored.
+  Check that it ended without errors before starting the server.
+- Run the same or a newer ngcoach server than the one that made the backup. The server migrates the schema
+  forward on start, never back, so an older server can't use a newer backup.
 - A backup can hold prompt text that developers deleted, or took back by switching to private, after it was made.
   The server can't tell. Each developer's next sync removes what they deleted since their previous sync, and a
   private developer's next sync removes all their text, but a developer who no longer syncs never does. If that
   matters, also run `TRUNCATE prompts` before starting: summaries come back on the next syncs, while prompt text
   only comes back for prompts that change.
 
-The data can be rebuilt without a backup: developers' machines keep their own copies and resend summaries on the
-next sync. Prompt text is only resent for prompts that change.
+Without a backup, only part of the data comes back. Daily summaries return on each developer's next sync, because
+their machines keep their own copies. Prompt text does not: a developer's machine only sends text for prompts that
+changed since its last successful sync, so unchanged prompts stay missing from the server. Keep backups if you want
+to keep the prompt text.
 
 ## 7. Upgrading
 

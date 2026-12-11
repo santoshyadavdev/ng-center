@@ -71,5 +71,7 @@ jobs:
           curl -fs http://127.0.0.1:8081/auth/callback | grep -q "<app-root"
           # And refuses an http:// API base.
           if docker run --rm -e NGCOACH_API_BASE=http://example.com ngcoach-dashboard:ci; then echo "accepted http"; exit 1; fi
+          # Or an http:// host that only starts like localhost.
+          if docker run --rm -e NGCOACH_API_BASE=http://localhost.example.com ngcoach-dashboard:ci; then echo "accepted http"; exit 1; fi
           # And a control character, which would break config.json.
           if docker run --rm -e NGCOACH_API_BASE="$(printf 'https://example.com/\001')" ngcoach-dashboard:ci; then echo "accepted a control character"; exit 1; fi

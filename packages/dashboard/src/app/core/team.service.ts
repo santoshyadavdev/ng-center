@@ -77,10 +77,16 @@ export class TeamService {
     return this.injector.get(ApiService);
   }
 
-  private readonly sessionState = signal<AuthSession | null>(readSession(this.server()));
-  readonly session = this.sessionState.asReadonly();
-  readonly signedIn = computed(() => this.config.isTeam() && this.sessionState() !== null);
-  readonly login = computed(() => this.sessionState()?.login ?? null);
+  /** The stored session and the team server it belongs to. Read before config.json is in (the interceptor creates
+   * this service during that request), so it is only used once the configured server is known and matches. */
+  private readonly sessionState = signal<StoredSession | null>(readSession());
+  readonly session = computed(() => {
+    const stored = this.sessionState();
+    const config = this.config.config();
+    return stored && config && stored.server === config.apiBase ? stored.session : null;
+  });
+  readonly signedIn = computed(() => this.config.isTeam() && this.session() !== null);
+  readonly login = computed(() => this.session()?.login ?? null);
   /** Why the last session ended, for the sign-in page. */
   readonly ended = signal<'expired' | 'signed-out' | null>(null);
   readonly signingOut = signal(false);
@@ -103,7 +109,7 @@ export class TeamService {
 
   /** The bearer token, or null when there is no session or it has passed `expiresAt`. */
   token(): string | null {
-    const s = this.sessionState();
+    const s = this.session();
     return s && !hasExpired(s) ? s.token : null;
   }
 
@@ -156,7 +162,7 @@ export class TeamService {
     storage('session')?.setItem(SESSION_KEY, JSON.stringify(session));
     storage('session')?.setItem(SERVER_KEY, this.server());
     this.ended.set(null);
-    this.sessionState.set(session);
+    this.sessionState.set({ session, server: this.server() });
     this.scheduleExpiry();
   }
 
@@ -188,7 +194,7 @@ export class TeamService {
 
   private scheduleExpiry(): void {
     clearTimeout(this.expiryTimer);
-    const s = this.sessionState();
+    const s = this.sessionState()?.session;
     if (!s) return;
     const ms = Date.parse(s.expiresAt) - Date.now();
     if (ms <= 0) {
@@ -243,13 +249,18 @@ function hasExpired(s: AuthSession): boolean {
   return Date.parse(s.expiresAt) <= Date.now();
 }
 
-function readSession(server: string): AuthSession | null {
+interface StoredSession {
+  session: AuthSession;
+  /** The `apiBase` it was issued by. A session for another team server is never sent to this one. */
+  server: string;
+}
+
+function readSession(): StoredSession | null {
   try {
-    // A session for another team server is never sent to this one.
-    if (storage('session')?.getItem(SERVER_KEY) !== server) throw new Error('other server');
     const raw = storage('session')?.getItem(SESSION_KEY);
+    const server = storage('session')?.getItem(SERVER_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (isSession(parsed) && !hasExpired(parsed)) return parsed;
+    if (typeof server === 'string' && isSession(parsed) && !hasExpired(parsed)) return { session: parsed, server };
   } catch {
     // Unreadable: treat as signed out.
   }
