@@ -147,8 +147,23 @@ describe('FetchGitHub', () => {
     });
 
     it('throws GitHubError when a step fails', async () => {
-      const { gh } = client((m, url, b) => (m === 'POST' && url.pathname.endsWith('/git/refs') ? { status: 422, body: { message: 'Reference already exists' } } : repoHandler(null)(m, url, b, {})));
-      await expect(gh.openAgentsPr('t', 'acme', 'web', { id: 1, line: 'x' })).rejects.toMatchObject({ status: 422, message: expect.stringContaining('Reference already exists') });
+      const { gh } = client((m, url, b) => (m === 'PUT' ? { status: 409, body: { message: 'is at abc but expected def' } } : repoHandler(null)(m, url, b, {})));
+      await expect(gh.openAgentsPr('t', 'acme', 'web', { id: 1, line: 'x' })).rejects.toMatchObject({ status: 409, message: expect.stringContaining('expected def') });
+    });
+
+    it('a retry reuses the branch and the pull request a failed attempt left behind', async () => {
+      const { gh, seen } = client((m, url, b) => {
+        if (m === 'POST' && url.pathname.endsWith('/git/refs')) return { status: 422, body: { message: 'Reference already exists' } };
+        if (m === 'PATCH') return { status: 200, body: {} };
+        if (m === 'POST' && url.pathname.endsWith('/pulls')) return { status: 422, body: { message: 'A pull request already exists' } };
+        if (m === 'GET' && url.pathname.endsWith('/pulls')) return { status: 200, body: [{ html_url: 'https://github.com/acme/web/pull/7' }] };
+        return repoHandler(null)(m, url, b, {});
+      });
+      expect(await gh.openAgentsPr('t', 'acme', 'web', { id: 3, line: 'x' })).toEqual({ status: 'pr-opened', url: 'https://github.com/acme/web/pull/7' });
+      const patch = seen.find((s) => s.method === 'PATCH')!;
+      expect(patch.path).toBe('/repos/acme/web/git/refs/heads/ngcoach/agents-md-3');
+      expect(patch.body).toEqual({ sha: 'head123', force: true });
+      expect(seen.at(-1)!.path).toBe('/repos/acme/web/pulls?state=open&head=acme%3Angcoach%2Fagents-md-3');
     });
   });
 });

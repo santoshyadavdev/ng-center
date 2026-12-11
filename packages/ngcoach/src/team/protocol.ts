@@ -79,8 +79,9 @@ export type SharedPrompt = z.infer<typeof SharedPrompt>;
  * - `prompts` are new or changed since the last successful sync (upserted by (repo, id)).
  * - `deletedPromptIds` were removed locally since the last sync.
  * - `deleteAll: true` removes everything from (repo, developerId) first (after `ngcoach delete --all`).
- * - `candidates` are the developer's pending or approved local AGENTS.md lines. Lines that two or more developers
- *    of a repo have in common become team suggestions (§8.5).
+ * - `candidates` are the developer's pending or approved local AGENTS.md lines, sent in share mode only (private
+ *    mode sends []) with names removed and reasons empty. Lines that two or more developers of a repo have in common
+ *    become team suggestions (§8.5).
  */
 export const SyncRequest = z.object({
   repo: RepoSlug,

@@ -76,6 +76,11 @@ describe('ApiService', () => {
     expect(parseConfig({ mode: 'local', apiBase: '', token: 'x' })).toEqual({ mode: 'local', apiBase: '', token: 'x' });
     expect(() => parseConfig({ mode: 'cloud', apiBase: '' })).toThrow();
     expect(() => parseConfig(null)).toThrow();
+    // The team session token only goes over HTTPS or to this computer.
+    expect(parseConfig({ mode: 'team', apiBase: 'https://ngcoach.example.com' }).apiBase).toBe('https://ngcoach.example.com');
+    expect(parseConfig({ mode: 'team', apiBase: 'http://127.0.0.1:8080' }).apiBase).toBe('http://127.0.0.1:8080');
+    expect(() => parseConfig({ mode: 'team', apiBase: 'http://ngcoach.example.com' })).toThrow(/https/);
+    expect(() => parseConfig({ mode: 'team', apiBase: 'not a url' })).toThrow(/https/);
   });
 
   it('loads config.json from a relative URL', async () => {

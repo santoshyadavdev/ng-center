@@ -80,7 +80,8 @@ test('batches: share sends only new or changed prompts with names removed, delet
   expect(first.request.prompts.map((p) => p.id)).toEqual(['a', 'b']);
   expect(first.request.prompts[0]!.text).toBe('text by [NAME] a');
   expect(first.request.prompts[0]!.findings[0]!.evidence).toBe('[NAME]');
-  expect(first.request.candidates).toEqual([{ line: 'Use signals.', reason: 'r' }]);
+  // Lines without their reasons, which may describe prompts.
+  expect(first.request.candidates).toEqual([{ line: 'Use signals.', reason: '' }]);
   expect(first.request.days[0]!.prompts).toBe(2);
   store.recordSynced(first.sent, first.removed);
 
@@ -93,9 +94,23 @@ test('batches: share sends only new or changed prompts with names removed, delet
   store.recordSynced(second.sent, second.removed);
   expect([...store.syncedHashes().keys()]).toEqual(['b']);
 
+  // A deletion is sent again until a sync completes, even if this database never recorded sending the prompt.
+  store.deleteEvents(['sent-but-unrecorded']);
+  expect(nextBatch(store, opts).request.deletedPromptIds).toEqual(['a', 'sent-but-unrecorded']);
+  store.setMeta('last_sync_at', new Date(Date.now() + 1000).toISOString());
+  expect(nextBatch(store, opts).request.deletedPromptIds).toEqual([]);
+
+  // Texts over the server's limit are shortened, not left to fail the whole request.
+  store.saveEvent(ev('long', '2026-12-10T13:00:00.000Z', { text: 'x'.repeat(25_000) }), []);
+  const long = nextBatch(store, opts);
+  expect(() => SyncRequest.parse(long.request)).not.toThrow();
+  expect(long.request.prompts.find((p) => p.id === 'long')!.text).toHaveLength(20_000);
+
   const priv = nextBatch(store, { ...opts, mode: 'private' });
   expect(priv.request.prompts).toEqual([]);
   expect(priv.request.deletedPromptIds).toEqual(['b']);
+  // Private mode sends summaries only: no AGENTS.md lines either.
+  expect(priv.request.candidates).toEqual([]);
   store.close();
 });
 

@@ -51,11 +51,24 @@ export function takeLinkToken(
   return storage.getItem(TOKEN_STORAGE_KEY);
 }
 
+function safeTeamApiBase(apiBase: string): boolean {
+  try {
+    const u = new URL(apiBase);
+    return u.protocol === 'https:' || (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname));
+  } catch {
+    return false;
+  }
+}
+
 export function parseConfig(raw: unknown): DashboardConfig {
   if (!raw || typeof raw !== 'object') throw new ConfigError('config.json is not a JSON object.');
   const { mode, apiBase, token } = raw as Record<string, unknown>;
   if (mode !== 'local' && mode !== 'team') throw new ConfigError('config.json: mode must be "local" or "team".');
   if (typeof apiBase !== 'string') throw new ConfigError('config.json: apiBase must be a string.');
   if (token !== undefined && typeof token !== 'string') throw new ConfigError('config.json: token must be a string.');
+  // Team mode sends the GitHub sign-in session to apiBase: only over HTTPS, or to a server on this computer.
+  if (mode === 'team' && apiBase !== '' && !safeTeamApiBase(apiBase)) {
+    throw new ConfigError('config.json: apiBase must be an https:// URL (or http://127.0.0.1 / http://localhost for development).');
+  }
   return token ? { mode, apiBase, token } : { mode, apiBase };
 }

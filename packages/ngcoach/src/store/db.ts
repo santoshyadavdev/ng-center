@@ -78,6 +78,16 @@ const SCHEMA = `
     insert into events_fts(events_fts, rowid, text, follow_ups) values ('delete', old.rowid, old.text, old.follow_ups);
     insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
   end;
+  -- 'rev' counts changes to stored prompts. Team sync sends when it differs from the revision last sent.
+  create trigger if not exists events_rev_insert after insert on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
+  end;
+  create trigger if not exists events_rev_update after update on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
+  end;
+  create trigger if not exists events_rev_delete after delete on events begin
+    insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1;
+  end;
 `;
 
 interface EventRow {
@@ -196,7 +206,6 @@ export class Store {
         // Review hints that point at this prompt may quote it.
         dropHints.run(id);
       }
-      if (ids.length) this.setMeta('sync_dirty', '1');
     });
     return removed;
   }
@@ -229,6 +238,22 @@ export class Store {
   setMeta(key: string, value: string | null): void {
     if (value === null) this.db.prepare('delete from meta where key = ?').run(key);
     else this.db.prepare('insert into meta (key, value) values (?, ?) on conflict(key) do update set value = excluded.value').run(key, value);
+  }
+
+  /** How many times stored prompts have changed (insert, update, delete), plus `markChanged` calls. */
+  changeRevision(): number {
+    return Number(this.getMeta('rev') ?? 0);
+  }
+
+  /** Something other than a prompt changed that the team server must hear about (the privacy mode). */
+  markChanged(): void {
+    this.db.prepare("insert into meta (key, value) values ('rev', '1') on conflict(key) do update set value = cast(value as integer) + 1").run();
+  }
+
+  /** Ids of prompts deleted at or after `since` (all deleted ids for null). */
+  deletedSince(since: string | null): string[] {
+    const rows = (since === null ? this.db.prepare('select id from deleted').all() : this.db.prepare('select id from deleted where deleted_at >= ?').all(since)) as unknown as Array<{ id: string }>;
+    return rows.map((r) => r.id);
   }
 
   /** Prompts sent to the team server, by id, with the hash of what was sent (team sync). */

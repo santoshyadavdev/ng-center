@@ -197,15 +197,18 @@ export class FetchGitHub implements GitHubClient {
     const next = appendLineToText(current, suggestion.line);
     if (next === null) return { status: 'already-in-file' };
 
+    // A failed earlier attempt can leave this branch behind; reset it to the default branch and carry on.
     const branch = `ngcoach/agents-md-${suggestion.id}`;
-    await this.ok(token, 'POST', `${base}/git/refs`, { ref: `refs/heads/${branch}`, sha: headSha });
+    const created = await this.call(token, 'POST', `${base}/git/refs`, { ref: `refs/heads/${branch}`, sha: headSha });
+    if (created.status === 422) await this.ok(token, 'PATCH', `${base}/git/refs/heads/${refPath(branch)}`, { sha: headSha, force: true });
+    else if (created.status < 200 || created.status > 299) throw this.error(created, 'POST', `${base}/git/refs`);
     await this.ok(token, 'PUT', `${base}/contents/AGENTS.md`, {
       message: `AGENTS.md: add a line from ngcoach team suggestions`,
       content: Buffer.from(next, 'utf8').toString('base64'),
       branch,
       ...(fileSha ? { sha: fileSha } : {}),
     });
-    const pr = await this.ok(token, 'POST', `${base}/pulls`, {
+    const pr = await this.call(token, 'POST', `${base}/pulls`, {
       title: `AGENTS.md: ${truncate(suggestion.line, 60)}`,
       head: branch,
       base: defaultBranch,
@@ -219,6 +222,12 @@ export class FetchGitHub implements GitHubClient {
         'Review it like any other change.',
       ].join('\n'),
     });
-    return { status: 'pr-opened', url: String(pr.html_url) };
+    if (pr.status === 422) {
+      // The pull request from an earlier attempt is still open: it now has the updated branch.
+      const open = (await this.ok(token, 'GET', `${base}/pulls?state=open&head=${seg(`${owner}:${branch}`)}`)) as Array<{ html_url: string }>;
+      if (open[0]) return { status: 'pr-opened', url: String(open[0].html_url) };
+    }
+    if (pr.status < 200 || pr.status > 299) throw this.error(pr, 'POST', `${base}/pulls`);
+    return { status: 'pr-opened', url: String(pr.data.html_url) };
   }
 }

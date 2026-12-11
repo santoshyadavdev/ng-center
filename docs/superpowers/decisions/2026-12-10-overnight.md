@@ -174,3 +174,6 @@ reviewed and reversed. Newest at the bottom of each milestone.
   `/api/v1/auth/exchange`, as in spec §12.2.
   - The session lives in sessionStorage, cleared on 401 or expiry.
   - Team mode has no delete controls: developers delete locally and the deletion syncs.
+- **Private mode and team suggestions** (from the #6 review): private mode sends summaries only, as §7 promises, so
+  AGENTS.md suggestion lines are synced in sharing mode only, with names removed and without their reasons. Team
+  suggestions therefore come from developers in sharing mode. Revisit if teams want lines without sharing prompts.

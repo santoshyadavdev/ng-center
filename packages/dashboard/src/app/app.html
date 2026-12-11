@@ -21,7 +21,7 @@
       @if (settings.isTeam() && repoItems().length) {
         <div class="repo-picker">
           <label for="repo-select">Repo</label>
-          <select id="repo-select" (change)="team.selectRepo($any($event.target).value)">
+          <select id="repo-select" [value]="team.repo()" (change)="team.selectRepo($any($event.target).value)">
             @for (r of repoItems(); track r.repo) {
               <option [value]="r.repo" [selected]="r.repo === team.repo()">{{ r.repo }}</option>
             }

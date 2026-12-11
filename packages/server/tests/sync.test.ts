@@ -105,14 +105,15 @@ describe('POST /api/v1/sync', () => {
     expect((await promptRows())[0]).toMatchObject({ developer_id: DEV_A, text: 'alice' });
   });
 
-  it('with uploaders stored, another account using the same developer id cannot delete or overwrite', async () => {
-    await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1'), prompt('a2')] });
-    const del = await sync('tok-bob', { developerId: DEV_A, deletedPromptIds: ['a1'] });
-    expect(del.body.deletedPrompts).toBe(0);
-    const priv = await sync('tok-bob', { developerId: DEV_A, mode: 'private' });
-    expect(priv.body.deletedPrompts).toBe(0);
-    const over = await sync('tok-bob', { developerId: DEV_A, prompts: [prompt('a2', { text: 'bob' })] });
-    expect(over.body.storedPrompts).toBe(0);
+  it('with uploaders stored, another account using the same developer id is refused and changes nothing', async () => {
+    await sync('tok-alice', { developerId: DEV_A, days: [day('2026-12-08')], prompts: [prompt('a1'), prompt('a2')], candidates: [{ line: 'Keep', reason: '' }] });
+    for (const body of [{ deletedPromptIds: ['a1'] }, { mode: 'private' }, { prompts: [prompt('a2', { text: 'bob' })] }, { days: [], candidates: [] }]) {
+      const r = await sync('tok-bob', { developerId: DEV_A, ...body });
+      expect(r.status).toBe(403);
+      expect(r.body.error).toMatch(/another GitHub account/);
+    }
+    expect(await dayRows()).toEqual([{ day: '2026-12-08', developer_id: DEV_A, prompts: 1 }]);
+    expect(await db.query('SELECT line FROM candidates')).toEqual([{ line: 'Keep' }]);
     expect((await promptRows()).map((p) => [p.id, p.text])).toEqual([
       ['a1', 'prompt a1'],
       ['a2', 'prompt a2'],

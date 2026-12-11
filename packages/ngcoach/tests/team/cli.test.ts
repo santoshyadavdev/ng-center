@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, expect, test } from 'vitest';
 import { main } from '../../src/cli/main.js';
 import { mainTeam } from '../../src/cli/team.js';
 import { readLocalSettings } from '../../src/config/local.js';
-import { repoDbPath } from '../../src/config/paths.js';
+import { repoDataDir, repoDbPath } from '../../src/config/paths.js';
 import { Store } from '../../src/store/index.js';
 import { readCredential, writeCredential } from '../../src/team/credentials.js';
 import { dueIn, IDLE_MS, INTERVAL_MS, syncWhenDue, VERSION } from '../../src/team/sync.js';
@@ -76,6 +76,44 @@ test('init --team writes team.json and the plugin settings, and explains what to
   expect(text()).toContain('Commit .ngcoach/team.json and .claude/settings.json');
   expect(text()).toContain('ngcoach login');
   expect(main(['init', '--team', 'http://example.com'], (s) => void out.push(s), env, repo)).toBe(2);
+});
+
+test('init --team warns when .gitignore would keep team.json out of git', () => {
+  writeFileSync(join(repo, '.gitignore'), '.ngcoach/\n');
+  initTeam();
+  expect(text()).toContain('Warning: .gitignore ignores .ngcoach/team.json');
+  out = [];
+  writeFileSync(join(repo, '.gitignore'), '.ngcoach/data/\n');
+  initTeam();
+  expect(text()).not.toContain('ignores .ngcoach/team.json');
+});
+
+test('login refuses a server that asks GitHub for more access than ngcoach needs', async () => {
+  initTeam();
+  routes['GET /api/v1/meta'] = () => [200, { version: VERSION, minCliVersion: '0.0.0', githubClientId: 'Iv1.abc', orgs: ['acme'], scopes: ['read:org', 'repo', 'delete_repo'] }];
+  out = [];
+  expect(await team('login')).toBe(1);
+  expect(text()).toContain('asks for GitHub access ngcoach never needs (delete_repo)');
+  expect(calls.some((c) => c.url.includes('/login/device/code'))).toBe(false);
+});
+
+test('sync refuses while another process is sending, and a refresh never brings back a signed-out account', async () => {
+  initTeam();
+  seed();
+  writeCredential(env, SERVER, { login: 'psharma', accessToken: 'gho_token' });
+  mkdirSync(repoDataDir(repo), { recursive: true });
+  writeFileSync(join(repoDataDir(repo), 'send.lock'), String(process.ppid));
+  expect(await team('sync')).toBe(1);
+  expect(text()).toContain('Another ngcoach sync is sending');
+  expect(calls.some((c) => c.url.endsWith('/api/v1/sync'))).toBe(false);
+  writeFileSync(join(repoDataDir(repo), 'send.lock'), '999999999');
+  out = [];
+  // `ngcoach logout` while the refresh is in flight.
+  writeCredential(env, SERVER, { login: 'psharma', accessToken: 'old', refreshToken: 'ghr_1', expiresAt: '2000-01-01T00:00:00.000Z' });
+  routes['POST /api/v1/auth/refresh'] = () => (writeCredential(env, SERVER, null), [200, { accessToken: 'new', refreshToken: 'ghr_2' }]);
+  expect(await team('sync')).toBe(1);
+  expect(text()).toContain('Not signed in');
+  expect(readCredential(env, SERVER)).toBeNull();
 });
 
 test('login runs the device flow and stores the token privately', async () => {
@@ -150,9 +188,14 @@ test('when due: 15 minutes idle or 30 minutes since the last send; nothing to se
   expect(dueIn(store, t0 + IDLE_MS, t0)).toBe(0);
   store.setMeta('last_sync_at', new Date(t0 - INTERVAL_MS + 120_000).toISOString());
   expect(dueIn(store, t0 + 60_000, t0)).toBe(60_000);
-  store.setMeta('last_sync_at', new Date(t0 + 1).toISOString());
+  // Sent: nothing is due until something changes, whatever the prompt timestamps say.
+  store.setMeta('synced_rev', String(store.changeRevision()));
   expect(dueIn(store, t0 + 60_000, t0)).toBeNull();
-  store.setMeta('sync_dirty', '1');
+  // A prompt that finishes later keeps its earlier timestamp, but is a change.
+  store.saveEvent({ id: 'x', agent: 'claude-code', sessionId: 's', timestamp: new Date(t0).toISOString(), repo: '/r', text: 't', followUps: ['more'], outcome: 'accepted' }, []);
+  expect(dueIn(store, t0 + 60_000, t0)).not.toBeNull();
+  store.setMeta('synced_rev', String(store.changeRevision()));
+  store.markChanged();
   expect(dueIn(store, t0 + 60_000, t0)).not.toBeNull();
   store.close();
 });

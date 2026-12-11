@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ApiSuggestion, DecideResult, Suggestions, TeamDecideResult } from '../api.types';
 import { ApiService } from '../core/api.service';
 import { ConfigService } from '../core/config.service';
+import { TeamService } from '../core/team.service';
 import { describeError, formatDate } from '../core/format';
 import { CodeText, ViewState } from '../shared/view-state';
 
@@ -111,6 +112,7 @@ export const TEAM_APPROVE_NOTE =
 })
 export class SuggestionsView {
   private readonly api = inject(ApiService);
+  private readonly teamService = inject(TeamService);
   /** Team mode: approve opens a pull request instead of writing AGENTS.md. */
   protected readonly team = inject(ConfigService).isTeam;
 
@@ -139,15 +141,20 @@ export class SuggestionsView {
     this.message.set(null);
     this.prUrl.set(null);
     const mode = this.team() ? 'team' : 'local';
+    // Team mode: the answer belongs to the repo picked when the request started.
+    const repo = this.teamService.repo();
+    const stale = () => this.team() && this.teamService.repo() !== repo;
     this.api.decideSuggestion(s.id, decision).subscribe({
       next: (res: DecideResult | TeamDecideResult) => {
         this.busyId.set(null);
+        if (stale()) return;
         this.message.set(decideMessage(res, this.team()));
         if (res.status === 'pr-opened' && 'url' in res && isHttpUrl(res.url)) this.prUrl.set(res.url);
         this.list.reload();
       },
       error: (err: unknown) => {
         this.busyId.set(null);
+        if (stale()) return;
         if (err instanceof HttpErrorResponse && err.status === 409) {
           // Decided elsewhere (another tab, the CLI): show the current state.
           this.message.set(`${describeError(err, mode)} The list has been refreshed.`);

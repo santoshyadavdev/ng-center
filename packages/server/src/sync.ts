@@ -36,6 +36,18 @@ export async function applySync(db: Db, s: Parsed, uploader: string | null): Pro
     const deleteOwnPrompts = async (extra = '', params: unknown[] = []) =>
       (await tx.query(`DELETE FROM prompts WHERE repo = $1 AND developer_id = $2 AND ${owns} ${extra} RETURNING 1`, [...dev, uploader, ...params])).length;
 
+    // A developer id's data belongs to the account that sent it. Another account (a second GitHub login in the same
+    // checkout, or someone who learned the id) may not replace or clear it, and must hear so instead of a success.
+    if (uploader !== null) {
+      const [other] = await tx.query(
+        `SELECT 1 FROM (SELECT uploader_login FROM day_summaries WHERE repo = $1 AND developer_id = $2
+                        UNION ALL SELECT uploader_login FROM prompts WHERE repo = $1 AND developer_id = $2) x
+         WHERE uploader_login IS NOT NULL AND uploader_login <> $3 LIMIT 1`,
+        [...dev, uploader],
+      );
+      if (other) throw new HttpError(403, 'This developer id holds data sent by another GitHub account. Sign in with that account to change or delete it.');
+    }
+
     let deletedPrompts = 0;
     if (s.deleteAll) {
       deletedPrompts += await deleteOwnPrompts();
