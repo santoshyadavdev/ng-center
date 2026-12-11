@@ -131,12 +131,13 @@ docker compose exec -T postgres pg_dump -U ngcoach -Fc ngcoach > ngcoach-$(date 
 ```
 
 To restore, stop everything that uses the database, restore into a new database, clean it, and only then swap it
-in. The current database is kept as `ngcoach_before_restore` until you drop it, and every step stops the script if
-the one before it failed:
+in. The swap is one transaction: either both renames happen or neither does. The current database is kept under a
+name with the time of the restore, and every step stops the script if the one before it failed:
 
 ```bash
 set -euo pipefail
 dump=ngcoach-2026-12-10.dump
+kept=ngcoach_before_restore_$(date +%Y%m%d%H%M%S)
 pg() { docker compose exec -T postgres "$@"; }
 docker compose stop server dashboard
 pg dropdb -U ngcoach --maintenance-db=postgres --if-exists ngcoach_restore
@@ -145,9 +146,10 @@ pg pg_restore -U ngcoach -d ngcoach_restore --single-transaction --exit-on-error
 pg psql -U ngcoach -d ngcoach_restore -v ON_ERROR_STOP=1 -c '
   TRUNCATE sessions, candidates;
   DELETE FROM team_suggestions WHERE status = '"'"'pending'"'"';'
-pg psql -U ngcoach -d postgres -v ON_ERROR_STOP=1 \
-  -c 'ALTER DATABASE ngcoach RENAME TO ngcoach_before_restore' \
-  -c 'ALTER DATABASE ngcoach_restore RENAME TO ngcoach'
+pg psql -U ngcoach -d postgres -v ON_ERROR_STOP=1 --single-transaction \
+  -c "ALTER DATABASE ngcoach RENAME TO $kept" \
+  -c "ALTER DATABASE ngcoach_restore RENAME TO ngcoach"
+echo "Restored. The previous database is kept as $kept."
 docker compose up -d
 ```
 
@@ -157,13 +159,42 @@ docker compose up -d
   their next sync, and pending suggestions are built again from them. Approved and rejected suggestions are kept.
 - Run the same or a newer ngcoach server than the one that made the backup. The server migrates the schema
   forward on start, never back, so an older server can't use a newer backup.
-- To go back, stop the server and rename the databases the other way round. When you are happy with the restore,
-  `pg dropdb -U ngcoach --maintenance-db=postgres ngcoach_before_restore`.
+- If the script stops before the swap, nothing has changed: `ngcoach` is still the current database, and you can
+  run the script again. Start the server with `docker compose up -d` if you give up instead.
 - A backup can hold prompt text that developers deleted, or took back by switching to private, after it was made.
   The server can't tell. Each developer's next sync removes what they deleted since their previous sync, and a
   private developer's next sync removes all their text, but a developer who no longer syncs never does. If that
   matters, add `prompts` to the `TRUNCATE` above: summaries come back on the next syncs, while prompt text only
   comes back for prompts that change.
+- When you are happy with the restore, drop the kept database:
+  `docker compose exec -T postgres dropdb -U ngcoach --maintenance-db=postgres <kept name>`.
+
+To go back to the kept database, swap the names the other way round. Everything the restored database received in
+the meantime is lost, and the kept database has the same problems as any backup: sessions that were signed out
+since, and prompt text that developers deleted or took back since. Clean it the same way before you start again:
+
+```bash
+set -euo pipefail
+kept=ngcoach_before_restore_20261210093000   # the name the restore printed
+since='2026-12-10 09:30:00+00'               # when the restored database went live
+pg() { docker compose exec -T postgres "$@"; }
+docker compose stop server dashboard
+# Developers who switched to private while the restored database was live.
+went_private=$(pg psql -U ngcoach -d ngcoach -At -v ON_ERROR_STOP=1 \
+  -c "SELECT string_agg(quote_literal(developer_id), ',') FROM developers WHERE private_at > '$since'")
+pg psql -U ngcoach -d "$kept" -v ON_ERROR_STOP=1 --single-transaction \
+  -c 'TRUNCATE sessions, candidates' \
+  -c "DELETE FROM team_suggestions WHERE status = 'pending'" \
+  -c "DELETE FROM prompts WHERE developer_id IN (${went_private:-NULL})"
+pg psql -U ngcoach -d postgres -v ON_ERROR_STOP=1 --single-transaction \
+  -c "ALTER DATABASE ngcoach RENAME TO ngcoach_rolled_back_$(date +%Y%m%d%H%M%S)" \
+  -c "ALTER DATABASE $kept RENAME TO ngcoach"
+docker compose up -d
+```
+
+Prompts that developers deleted while the restored database was live can't be found this way, and their machines
+don't send those deletions again. If that matters, also add `TRUNCATE prompts` to the cleanup (see the note on
+prompt text above).
 
 Without a backup, only part of the data comes back. Daily summaries return on each developer's next sync, because
 their machines keep their own copies. Prompt text does not: a developer's machine only sends text for prompts that
