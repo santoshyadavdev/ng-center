@@ -52,8 +52,8 @@ beforeEach(async () => {
 
 afterEach(() => new Promise<void>((r) => server.close(() => r())));
 
-test('config.json hands out the token; the API refuses requests without it', async () => {
-  expect(await (await fetch(`${base}/config.json`)).json()).toEqual({ mode: 'local', apiBase: '', token: TOKEN });
+test('config.json never hands out the token; the API refuses requests without it', async () => {
+  expect(await (await fetch(`${base}/config.json`)).json()).toEqual({ mode: 'local', apiBase: '' });
   expect((await fetch(`${base}/api/overview`)).status).toBe(401);
   expect((await fetch(`${base}/api/overview`, { headers: { 'x-ngcoach-token': 'wrong-token' } })).status).toBe(401);
 });
@@ -142,4 +142,10 @@ test('suggestions: list, approve writes AGENTS.md, reject, conflicts; latest rev
   expect((await api('/api/suggestions/1/approve')).status).toBe(404);
   const d = await (await api('/api/digest')).json();
   expect(d.hints).toEqual([{ text: 'Name files.', createdAt: expect.any(String) }]);
+});
+
+test('digest rejects a window whose previous period is out of range', async () => {
+  const r = await api('/api/digest?since=80000000d');
+  expect(r.status).toBe(400);
+  expect((await r.json()).error).toMatch(/too far back/);
 });

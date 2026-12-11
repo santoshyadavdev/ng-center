@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiError, ApiPrompt, Digest } from '../api.types';
 
-export const EXPIRED_MESSAGE = 'This dashboard link has expired. Run `ngcoach dashboard` again.';
+export const EXPIRED_MESSAGE = 'This page needs the link `ngcoach dashboard` prints, which changes on every run. Run `ngcoach dashboard` again and open its link.';
 
 /** Resource errors may wrap the HttpErrorResponse in `cause`. */
 function unwrap(err: unknown): unknown {
@@ -46,7 +46,8 @@ export function formatDate(iso: string | null): string {
 export function formatDay(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  // Score buckets start at UTC midnight: format in UTC so every timezone shows the bucket's own date.
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 export const AGENT_LABELS: Record<ApiPrompt['agent'], string> = {

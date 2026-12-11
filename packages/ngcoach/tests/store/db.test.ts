@@ -177,3 +177,27 @@ test('full-text search over prompts and follow-ups, kept in sync on update and d
   expect(ids('router')).toEqual([]);
   expect(store.countEvents({ q: 'pipes' })).toBe(1);
 });
+
+test('the search index has FTS5 secure-delete on', () => {
+  const store = new Store(':memory:');
+  const db = (store as unknown as { db: DatabaseSync }).db;
+  expect(db.prepare("select v from events_fts_config where k = 'secure-delete'").get()).toEqual({ v: 1 });
+  store.close();
+});
+
+test('opening a database from before search existed indexes the prompts it already holds', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'ngc-store-')), 'ngcoach.db');
+  const store = new Store(file);
+  store.saveEvent(ev('old1', { text: 'migrate the router' }), []);
+  store.close();
+  // Simulate the older schema: no search index or triggers.
+  const raw = new DatabaseSync(file);
+  raw.exec('drop trigger events_fts_insert; drop trigger events_fts_delete; drop trigger events_fts_update; drop table events_fts;');
+  raw.close();
+
+  const reopened = new Store(file);
+  expect(reopened.listEvents({ q: 'router' }).map((e) => e.id)).toEqual(['old1']);
+  reopened.deleteEvents(['old1']);
+  expect(reopened.listEvents({ q: 'router' })).toEqual([]);
+  reopened.close();
+});

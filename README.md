@@ -8,7 +8,9 @@ Everything stays on your machine. ngcoach never sends prompts anywhere. Prompts 
 
 ## Requirements
 
-Node.js 22.13 or newer (uses the built-in `node:sqlite`).
+Running ngcoach needs Node.js 22.13 or newer (it uses the built-in `node:sqlite`).
+
+Building it from source needs more, because the Angular CLI that builds the dashboard supports only Node.js 22.22.3+, 24.15+ or 26+. The workspace's `engines` field says the same.
 
 ## Install
 
@@ -68,7 +70,7 @@ Each teammate still runs `ngcoach init` and installs the CLI; nothing is capture
 ### Dashboard and digest
 
 ```bash
-ngcoach dashboard          # opens http://127.0.0.1:4517/ for this repo
+ngcoach dashboard          # opens http://127.0.0.1:4517/#token=... for this repo (the link holds a per-run key)
 ngcoach dashboard --port 5000 --no-open
 ngcoach digest             # last 24 hours: trend, most frequent issues, hints
 ngcoach digest --since 7d --json

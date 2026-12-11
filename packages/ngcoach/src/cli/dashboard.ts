@@ -30,7 +30,7 @@ export function cmdDashboard(args: string[], write: Write, env: Env, cwd: string
   opened.store.close();
 
   const staticDir = fileURLToPath(new URL('../ui', import.meta.url));
-  const { server } = createDashboardServer({ repo: opened.repo, statePath: statePath(env), staticDir });
+  const { server, token } = createDashboardServer({ repo: opened.repo, statePath: statePath(env), staticDir });
   server.on('error', (err: NodeJS.ErrnoException) => {
     write(err.code === 'EADDRINUSE' ? `Port ${port} is in use. Try ngcoach dashboard --port <another port>.\n` : `ngcoach: ${err.message}\n`);
     process.exitCode = 1;
@@ -38,8 +38,8 @@ export function cmdDashboard(args: string[], write: Write, env: Env, cwd: string
   server.listen(port, '127.0.0.1', () => {
     const address = server.address();
     const actual = typeof address === 'object' && address ? address.port : port;
-    const url = `http://127.0.0.1:${actual}/`;
-    write(`ngcoach dashboard for ${opened.repo}\n${url}\nOnly this computer can open it. Press Ctrl+C to stop.\n`);
+    const url = `http://127.0.0.1:${actual}/#token=${token}`;
+    write(`ngcoach dashboard for ${opened.repo}\n${url}\nThe link holds a key for this run; keep it to yourself. Press Ctrl+C to stop.\n`);
     if (values.open && !values['no-open']) openBrowser(url);
   });
   return 0;
