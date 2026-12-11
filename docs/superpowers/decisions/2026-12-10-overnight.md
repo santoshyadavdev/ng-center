@@ -211,3 +211,70 @@ reviewed and reversed. Newest at the bottom of each milestone.
 - **Not verified on this machine**: there is no Docker or nginx here. I checked the image build steps by
   running them in clean folders with only the files each Dockerfile copies, and both produced a working build.
   The real image builds run in CI.
+
+## Milestone 7: release prep (nothing published)
+
+- **Nothing was published**: no npm publish, no image push, no marketplace change, no tag. Publishing needs your
+  go-ahead and your npm account.
+- **Version stays 0.2.0.** `scripts/set-version.mjs <version>` sets it in every shipped file (root, ngcoach,
+  server, dashboard, plugin.json). A test fails if they differ or if CHANGELOG.md has no section for it. Choosing
+  the first public version number is yours.
+- **Added a LICENSE file (MIT, "Copyright (c) 2026 Santosh Yadav")**. Every package.json and plugin.json already
+  said MIT, but the repo had no license text. Change the holder if it should be someone else.
+- **The npm package** now includes README.md and LICENSE, copied in `prepack`, plus keywords, homepage, bugs,
+  `publishConfig.access: public` and provenance.
+  - The `ngcoach/team` export no longer points types at `src/`, which isn't published. The server still gets the
+    types through the `source` condition.
+  - Checked by packing the tarball, installing it in a fresh project, and running `init` and `dashboard` from
+    it. The dashboard UI was served from the package.
+- **Release workflow** (`.github/workflows/release.yml`) runs only on a `v*.*.*` tag.
+  - It checks the tag against every version and the changelog, then tests and builds.
+  - It then publishes to npm (needs an `NPM_TOKEN` secret) and pushes both images to GHCR.
+  - The publishing jobs use a `release` environment. `docs/releasing.md` says to add yourself as a required
+    reviewer, so even a pushed tag publishes nothing without your approval.
+- **The plugin marketplace is this repo**, so the plugin "release" is the plugin.json version on master.
+
+## Review fixes (CodeRabbit on PR #3)
+
+CodeRabbit found six real problems in milestone 2. I fixed them on `feat/v2-m2-plugin-capture` and merged up through
+every stacked branch (merge commits, no force pushes):
+- **Windows `.cmd` shim paths are quoted** for the shell, so installs under paths with spaces still capture.
+- **A prompt deleted while pending no longer comes back.** When the Stop hook gives it its final id, the store
+  remembers the deleted pending prompt by source and text, and drops the complete version once. That id is then
+  deleted for good, including for `scan --rebuild`.
+- **`local.json` is written atomically** (temp file and rename). Every change re-reads the file first
+  (`updateLocalSettings`), so the hook, `ngcoach privacy` and sync don't overwrite each other's fields.
+- **The first-capture notice now reflects both the privacy mode and whether team mode is on.**
+- **Stop now logs unreadable transcripts** to `hook.log`.
+- **The README explains how to install the CLI before it is on npm.**
+
+The fix commit on M2 also picked up the Angular build cache by mistake, because that older branch didn't ignore
+`.angular`. The next commit removes it and ignores `.angular`. It is still in that branch's history; squash-merging
+PR #3 keeps it out of master.
+
+## Confirmed by you (2026-12-10)
+
+- **Version 0.3.0** for the first public release (set everywhere with `scripts/set-version.mjs`).
+- **Keep team AGENTS.md pull requests, and the `read:org repo` OAuth scopes they need.** `repo` is also what lets
+  the server check access to private repos.
+- **npm package name `ngcoach`, license MIT** (LICENSE: "Copyright (c) 2026 Santosh Yadav"). `npm view ngcoach`
+  returned 404 on 2026-12-10, so the name was free then. Nothing has been published.
+
+## Review fixes (CodeRabbit on PR #4, 2026-12-11)
+
+Fixed on `feat/v2-m3-dashboard` and merged up through M4 to M7. The choices behind them:
+- **The local dashboard token is in the link only.** `/config.json` no longer returns it. `ngcoach dashboard`
+  prints and opens `http://127.0.0.1:<port>/#token=...`. The app keeps the token in `localStorage` and removes it
+  from the address bar. Before, any process on the computer, including other OS users, could fetch the token from
+  127.0.0.1. The token only works while that run of `ngcoach dashboard` is alive. (Team sessions still use
+  `sessionStorage`.)
+- **Dev setup:** `ng serve` proxies `/config.json` to the running `ngcoach dashboard`, and `dev/config.json` with
+  its fixed `dev` token is gone. That token never matched the random one, so the old dev setup could not work.
+- **Search index:** the schema is created in one transaction. A database without the index (from before search)
+  is rebuilt. FTS5 `secure-delete` is on, so deleted prompts don't linger in index segments.
+- **Stale deletes:** if the Stop hook replaces a pending prompt between lookup and delete, the API returns 409, and
+  the dashboard never says "Prompt deleted" for 0 deletions.
+- **Node:** the workspace `engines` field is now the Angular CLI's build range (`^22.22.3 || ^24.15.0 || >=26.0.0`).
+  The `ngcoach` package keeps `>=22.13` for running.
+- **Not changed:** the digest still points to `/ngcoach:review` when there are no hints. That command is added in
+  PR #5 (M4), stacked right on top, and nothing is released before the stack is merged.

@@ -1,10 +1,16 @@
 {
   "name": "ngcoach",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Captures your Claude Code prompts into the repo's ngcoach database (secrets redacted) so you can learn to prompt better.",
-  "author": { "name": "Santosh Yadav" },
+  "author": {
+    "name": "Santosh Yadav"
+  },
   "homepage": "https://github.com/santoshyadavdev/ng-center",
   "repository": "https://github.com/santoshyadavdev/ng-center",
   "license": "MIT",
-  "keywords": ["prompts", "coaching", "angular"]
+  "keywords": [
+    "prompts",
+    "coaching",
+    "angular"
+  ]
 }
