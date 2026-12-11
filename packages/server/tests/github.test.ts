@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FetchGitHub, GitHubError } from '../src/github.js';
+import { FetchGitHub, GitHubError, agentsBranch } from '../src/github.js';
 
 type Handler = (method: string, url: URL, body: any, headers: Record<string, string>) => { status: number; body?: unknown };
 
@@ -20,6 +20,14 @@ const client = (handler: Handler, now = new Date('2026-12-10T00:00:00Z')) => {
   const f = fakeFetch(handler);
   return { gh: new FetchGitHub({ clientId: 'cid', clientSecret: 'csecret', fetch: f.fn, now: () => now }), seen: f.seen };
 };
+
+describe('agentsBranch', () => {
+  it('names the branch after the line, so a reused suggestion id never picks up another line\'s branch', () => {
+    expect(agentsBranch('Run tests')).toMatch(/^ngcoach\/agents-md-[0-9a-f]{16}$/);
+    expect(agentsBranch(' Run tests ')).toBe(agentsBranch('Run tests'));
+    expect(agentsBranch('Run lint')).not.toBe(agentsBranch('Run tests'));
+  });
+});
 
 describe('FetchGitHub', () => {
   it('sends the GitHub headers and reads the user', async () => {
@@ -120,12 +128,12 @@ describe('FetchGitHub', () => {
         'PUT /repos/acme/web/contents/AGENTS.md',
         'POST /repos/acme/web/pulls',
       ]);
-      expect(seen[3]!.body).toEqual({ ref: 'refs/heads/ngcoach/agents-md-12', sha: 'head123' });
+      expect(seen[3]!.body).toEqual({ ref: `refs/heads/${agentsBranch(line)}`, sha: 'head123' });
       const put = seen[4]!.body;
-      expect(put).toMatchObject({ branch: 'ngcoach/agents-md-12', sha: 'file456' });
+      expect(put).toMatchObject({ branch: agentsBranch(line), sha: 'file456' });
       expect(Buffer.from(put.content, 'base64').toString()).toBe(`# AGENTS.md\n\nBe nice.\n\n## Learned from ngcoach\n\n- ${line}\n`);
       const pr = seen[5]!.body;
-      expect(pr.head).toBe('ngcoach/agents-md-12');
+      expect(pr.head).toBe(agentsBranch(line));
       expect(pr.base).toBe('main');
       expect(pr.title.startsWith('AGENTS.md: Use signals')).toBe(true);
       expect(pr.title.length).toBeLessThanOrEqual('AGENTS.md: '.length + 60);
@@ -154,7 +162,7 @@ describe('FetchGitHub', () => {
     it('a retry reuses the branch and the pull request a failed attempt left behind, without rewriting the branch', async () => {
       const { gh, seen } = client((m, url, b) => {
         if (m === 'POST' && url.pathname.endsWith('/git/refs')) return { status: 422, body: { message: 'Reference already exists' } };
-        if (m === 'GET' && url.pathname.endsWith('/contents/AGENTS.md') && url.searchParams.get('ref') === 'ngcoach/agents-md-3')
+        if (m === 'GET' && url.pathname.endsWith('/contents/AGENTS.md') && url.searchParams.get('ref') === agentsBranch('x'))
           return { status: 200, body: { sha: 'branch789', content: Buffer.from('# AGENTS.md\n\n- A maintainer line\n').toString('base64') } };
         if (m === 'POST' && url.pathname.endsWith('/pulls')) return { status: 422, body: { message: 'A pull request already exists' } };
         if (m === 'GET' && url.pathname.endsWith('/pulls')) return { status: 200, body: [{ html_url: 'https://github.com/acme/web/pull/7' }] };
@@ -164,9 +172,9 @@ describe('FetchGitHub', () => {
       expect(seen.some((s) => s.method === 'PATCH')).toBe(false);
       // The line goes on top of what the branch already has.
       const put = seen.find((s) => s.method === 'PUT')!.body;
-      expect(put).toMatchObject({ branch: 'ngcoach/agents-md-3', sha: 'branch789' });
+      expect(put).toMatchObject({ branch: agentsBranch('x'), sha: 'branch789' });
       expect(Buffer.from(put.content, 'base64').toString()).toBe('# AGENTS.md\n\n- A maintainer line\n\n## Learned from ngcoach\n\n- x\n');
-      expect(seen.at(-1)!.path).toBe('/repos/acme/web/pulls?state=open&head=acme%3Angcoach%2Fagents-md-3');
+      expect(seen.at(-1)!.path).toBe(`/repos/acme/web/pulls?state=open&head=acme%3A${encodeURIComponent(agentsBranch('x'))}`);
     });
   });
 });

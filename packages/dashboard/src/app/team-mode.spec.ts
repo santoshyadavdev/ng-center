@@ -10,6 +10,7 @@ import {
   BROWSER_REDIRECT,
   NOT_MEMBER_MESSAGE,
   REPO_KEY,
+  PENDING_SERVER_KEY,
   SERVER_KEY,
   SESSION_KEY,
   STATE_KEY,
@@ -113,7 +114,13 @@ describe('Team mode', () => {
       const state = url.searchParams.get('state')!;
       expect(state).toMatch(/^[0-9a-f]{32}$/);
       expect(sessionStorage.getItem(STATE_KEY)).toBe(state);
-      expect(sessionStorage.getItem(SERVER_KEY)).toBe(BASE);
+      expect(sessionStorage.getItem(PENDING_SERVER_KEY)).toBe(BASE);
+    });
+
+    it('starting a sign-in never re-labels a stored session from another server', () => {
+      setup({ server: 'https://old-ngcoach.example.com' });
+      TestBed.inject(TeamService).startSignIn(META);
+      expect(sessionStorage.getItem(SERVER_KEY)).toBe('https://old-ngcoach.example.com');
     });
 
     it('never uses a stored session that belongs to another team server', () => {
@@ -154,7 +161,7 @@ describe('Team mode', () => {
         providers: [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }],
       });
       if (storedState) sessionStorage.setItem(STATE_KEY, storedState);
-      sessionStorage.setItem(SERVER_KEY, server);
+      sessionStorage.setItem(PENDING_SERVER_KEY, server);
       navigated = [];
       vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockImplementation(async (url) => {
         navigated.push(String(url));

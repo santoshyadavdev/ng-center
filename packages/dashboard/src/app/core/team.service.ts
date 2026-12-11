@@ -12,10 +12,12 @@ export const SESSION_KEY = 'ngcoach.session';
 /** sessionStorage: the OAuth `state` sent to GitHub, checked on the way back. */
 export const STATE_KEY = 'ngcoach.oauthState';
 /**
- * sessionStorage: the team server (`apiBase`) the stored session and sign-in state belong to. When config.json
- * points at another server, both are dropped, so a session or a sign-in code never goes to a different server.
+ * sessionStorage: the team server (`apiBase`) that issued the stored session. A session is only used while
+ * config.json points at that server, so it never goes to a different one.
  */
 export const SERVER_KEY = 'ngcoach.server';
+/** sessionStorage: the team server a sign-in was started against; the code from GitHub only goes there. */
+export const PENDING_SERVER_KEY = 'ngcoach.pendingServer';
 /** localStorage: the repo picked in the sidebar. Not secret. */
 export const REPO_KEY = 'ngcoach.repo';
 
@@ -127,14 +129,16 @@ export class TeamService {
   startSignIn(meta: Pick<ServerMeta, 'githubClientId' | 'scopes'>): void {
     const state = randomState();
     storage('session')?.setItem(STATE_KEY, state);
-    storage('session')?.setItem(SERVER_KEY, this.server());
+    storage('session')?.setItem(PENDING_SERVER_KEY, this.server());
     this.redirect(authorizeUrl(meta, this.redirectUri(), state));
   }
 
   /** Checks `state`, exchanges the code for a session and stores it. Throws SignInError with a message to show. */
   async completeSignIn(q: CallbackParams): Promise<void> {
     const expected = storage('session')?.getItem(STATE_KEY) ?? null;
+    const pendingServer = storage('session')?.getItem(PENDING_SERVER_KEY) ?? null;
     storage('session')?.removeItem(STATE_KEY);
+    storage('session')?.removeItem(PENDING_SERVER_KEY);
     if (q.error) {
       throw new SignInError(
         q.error === 'access_denied'
@@ -143,7 +147,7 @@ export class TeamService {
       );
     }
     if (!expected || !q.state || q.state !== expected) throw new SignInError(STATE_MISMATCH_MESSAGE);
-    if (storage('session')?.getItem(SERVER_KEY) !== this.server()) {
+    if (pendingServer !== this.server()) {
       throw new SignInError('The team server changed while you were signing in. Sign in again.');
     }
     if (!q.code) throw new SignInError('GitHub did not send a sign-in code. Sign in again.');

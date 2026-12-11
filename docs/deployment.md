@@ -130,29 +130,40 @@ All team data is in Postgres. Back it up as you would any database, for example 
 docker compose exec -T postgres pg_dump -U ngcoach -Fc ngcoach > ngcoach-$(date +%F).dump
 ```
 
-To restore, stop everything that reads or writes the database, restore into an empty database in one
-transaction, and clear what must not come back before you start again:
+To restore, stop everything that uses the database, restore into a new database, clean it, and only then swap it
+in. The current database is kept as `ngcoach_before_restore` until you drop it, and every step stops the script if
+the one before it failed:
 
 ```bash
+set -euo pipefail
+dump=ngcoach-2026-12-10.dump
+pg() { docker compose exec -T postgres "$@"; }
 docker compose stop server dashboard
-# Start from an empty database, so no table from a newer schema is left next to the backup's.
-docker compose exec -T postgres dropdb -U ngcoach --maintenance-db=postgres ngcoach
-docker compose exec -T postgres createdb -U ngcoach --maintenance-db=postgres ngcoach
-docker compose exec -T postgres pg_restore -U ngcoach -d ngcoach --single-transaction --exit-on-error < ngcoach-2026-12-10.dump
-# Sign everyone out of the dashboard: sessions ended after the backup would otherwise work again.
-docker compose exec -T postgres psql -U ngcoach -d ngcoach -c 'TRUNCATE sessions'
+pg dropdb -U ngcoach --maintenance-db=postgres --if-exists ngcoach_restore
+pg createdb -U ngcoach --maintenance-db=postgres ngcoach_restore
+pg pg_restore -U ngcoach -d ngcoach_restore --single-transaction --exit-on-error < "$dump"
+pg psql -U ngcoach -d ngcoach_restore -v ON_ERROR_STOP=1 -c '
+  TRUNCATE sessions, candidates;
+  DELETE FROM team_suggestions WHERE status = '"'"'pending'"'"';'
+pg psql -U ngcoach -d postgres -v ON_ERROR_STOP=1 \
+  -c 'ALTER DATABASE ngcoach RENAME TO ngcoach_before_restore' \
+  -c 'ALTER DATABASE ngcoach_restore RENAME TO ngcoach'
 docker compose up -d
 ```
 
-- `--single-transaction --exit-on-error` makes a failed restore leave the database empty instead of half restored.
-  Check that it ended without errors before starting the server.
+- The cleanup step signs everyone out of the dashboard (sessions ended after the backup would otherwise work
+  again). It also drops `AGENTS.md` candidate lines and pending team suggestions, which may include lines a
+  developer took back after the backup was made. Developers in sharing mode send their lines again in full on
+  their next sync, and pending suggestions are built again from them. Approved and rejected suggestions are kept.
 - Run the same or a newer ngcoach server than the one that made the backup. The server migrates the schema
   forward on start, never back, so an older server can't use a newer backup.
+- To go back, stop the server and rename the databases the other way round. When you are happy with the restore,
+  `pg dropdb -U ngcoach --maintenance-db=postgres ngcoach_before_restore`.
 - A backup can hold prompt text that developers deleted, or took back by switching to private, after it was made.
   The server can't tell. Each developer's next sync removes what they deleted since their previous sync, and a
   private developer's next sync removes all their text, but a developer who no longer syncs never does. If that
-  matters, also run `TRUNCATE prompts` before starting: summaries come back on the next syncs, while prompt text
-  only comes back for prompts that change.
+  matters, add `prompts` to the `TRUNCATE` above: summaries come back on the next syncs, while prompt text only
+  comes back for prompts that change.
 
 Without a backup, only part of the data comes back. Daily summaries return on each developer's next sync, because
 their machines keep their own copies. Prompt text does not: a developer's machine only sends text for prompts that

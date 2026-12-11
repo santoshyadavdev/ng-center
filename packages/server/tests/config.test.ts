@@ -57,7 +57,7 @@ describe('loadConfig', () => {
   });
 
   it('accepts ordinary database URLs, with or without a password and query', () => {
-    for (const DATABASE_URL of ['postgres://db/ngcoach?sslmode=require', 'postgresql://u:p%23ss@db:5432/ngcoach', 'postgres://u:abc123@db/ngcoach?sslmode=require', 'postgres://u:p@db/ngcoach?application_name=a@b']) {
+    for (const DATABASE_URL of ['postgres://db/ngcoach?sslmode=require', 'postgresql://u:p%23ss@db:5432/ngcoach', 'postgres://u:abc123@db/ngcoach?sslmode=require', 'postgres://u:p@db/ngcoach?application_name=a@b', 'postgres:///ngcoach?host=/var/run/postgresql']) {
       expect(problems({ DATABASE_URL }).join('\n'), DATABASE_URL).not.toMatch(/DATABASE_URL/);
     }
   });
