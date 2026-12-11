@@ -82,4 +82,21 @@ describe('HistoryView', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('Prompt deleted.');
   });
+
+  it('moves back to the last page with prompts when a later page comes back empty', async () => {
+    const { fixture, el } = await setup();
+    http.expectOne((r) => r.url === 'http://api/api/prompts').flush({ total: 45, items: [prompt('aaaaaaaa1')] } satisfies PromptPage);
+    await fixture.whenStable();
+    fixture.componentInstance.offset.set(40);
+    TestBed.tick();
+    // Meanwhile prompts were deleted elsewhere: only 25 are left, so offset 40 is past the end.
+    http.expectOne((r) => r.params.get('offset') === '40').flush({ total: 25, items: [] } satisfies PromptPage);
+    // Not whenStable(): the effect immediately starts the next request, which stays pending until flushed.
+    await Promise.resolve();
+    TestBed.tick();
+    expect(fixture.componentInstance.offset()).toBe(20);
+    http.expectOne((r) => r.params.get('offset') === '20').flush({ total: 25, items: [prompt('bbbbbbbb2')] } satisfies PromptPage);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Page 2 of 2');
+  });
 });

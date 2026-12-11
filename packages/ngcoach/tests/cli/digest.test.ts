@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { cmdDigest } from '../../src/cli/digest.js';
 import { main } from '../../src/cli/main.js';
+import { UsageError } from '../../src/cli/shared.js';
 import { repoDbPath } from '../../src/config/paths.js';
 import { Store } from '../../src/store/index.js';
 import { tempRepo } from '../helpers/repo.js';
@@ -31,4 +32,10 @@ test('digest text and json for the last 24 hours', () => {
   expect(JSON.parse(out.join(''))).toMatchObject({ prompts: 1, trend: 'no-data' });
 
   expect(() => cmdDigest(['--since', 'soon'], () => {}, repo, undefined, now)).toThrow(/--since/);
+  expect(() => cmdDigest(['--since', '80000000d'], () => {}, repo, undefined, now)).toThrow(UsageError);
+
+  out.length = 0;
+  cmdDigest(['--since', '2026-12-01'], (s) => void out.push(s), repo, undefined, now);
+  expect(out.join('')).toContain('ngcoach digest: since 2026-12-01\n');
+  expect(out.join('')).not.toContain('last since');
 });

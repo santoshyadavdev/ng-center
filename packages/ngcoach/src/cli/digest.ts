@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import type { Digest } from '../dashboard/api.js';
 import { digest, type DigestExtras } from '../dashboard/data.js';
 import type { Store } from '../store/index.js';
-import { parseSince } from '../util/since.js';
+import { parseSince, previousFrom } from '../util/since.js';
 import { openRepoStore, plural, UsageError, type Write } from './shared.js';
 
 const TREND: Record<Digest['trend'], string> = {
@@ -13,9 +13,9 @@ const TREND: Record<Digest['trend'], string> = {
 };
 
 export function renderDigest(d: Digest, label: string): string {
-  const lines = [`ngcoach digest: last ${label}`, ''];
+  const lines = [`ngcoach digest: ${label}`, ''];
   if (d.prompts === 0) {
-    lines.push(`No prompts in the last ${label}.`);
+    lines.push(`No prompts ${label.startsWith('last') ? 'in the ' : ''}${label}.`);
   } else {
     lines.push(`${plural(d.prompts, 'prompt')}, average score ${d.averageScore} (previous period: ${d.previous.averageScore}).`);
     lines.push(`Trend: ${TREND[d.trend]}.`);
@@ -35,8 +35,10 @@ export function renderDigest(d: Digest, label: string): string {
 export function cmdDigest(args: string[], write: Write, cwd: string, extras?: (store: Store) => DigestExtras, now: Date = new Date()): number {
   const { values } = parseArgs({ args, options: { repo: { type: 'string' }, since: { type: 'string', default: '24h' }, json: { type: 'boolean', default: false } } });
   let from: Date;
+  let prevFrom: string;
   try {
     from = new Date(parseSince(values.since!, now));
+    prevFrom = previousFrom(from, now);
   } catch (err) {
     throw new UsageError((err as Error).message.replace('Invalid since', 'Invalid --since'));
   }
@@ -44,9 +46,8 @@ export function cmdDigest(args: string[], write: Write, cwd: string, extras?: (s
   if (!opened) return 1;
   const { store } = opened;
   try {
-    const prevFrom = new Date(from.getTime() - (now.getTime() - from.getTime())).toISOString();
     const d = digest(store.listEvents({ since: prevFrom }), from, now, extras?.(store));
-    write(values.json ? `${JSON.stringify(d, null, 2)}\n` : renderDigest(d, /^\d/.test(values.since!) ? values.since! : `since ${values.since}`));
+    write(values.json ? `${JSON.stringify(d, null, 2)}\n` : renderDigest(d, /^\d+[hd]$/.test(values.since!) ? `last ${values.since}` : `since ${values.since}`));
     return 0;
   } finally {
     store.close();
