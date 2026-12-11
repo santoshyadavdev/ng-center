@@ -62,6 +62,11 @@ describe('loadConfig', () => {
     }
   });
 
+  it('a prerelease server accepts the prerelease CLIs of its own version', () => {
+    expect(loadConfig({ ...good }, '0.4.0-rc.1').minCliVersion).toBe('0.4.0-0');
+    expect(loadConfig({ ...good }, '0.4.2').minCliVersion).toBe('0.4.0');
+  });
+
   it('lists every missing required setting at once', () => {
     const p = problems({});
     expect(p.join('\n')).toMatch(/DATABASE_URL is required/);

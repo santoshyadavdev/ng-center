@@ -92,7 +92,8 @@ export function loadConfig(env: NodeJS.ProcessEnv, serverVersion: string): Confi
   else if (secret.length < 32) problems.push(`NGCOACH_SECRET must be at least 32 characters (it has ${secret.length}).`);
 
   const own = semver.parse(serverVersion);
-  let minCliVersion = own ? `${own.major}.${own.minor}.0` : '0.0.0';
+  // A prerelease server (0.4.0-rc.1) also accepts the prereleases of its major.minor.0, which sort below 0.4.0.
+  let minCliVersion = own ? `${own.major}.${own.minor}.0${own.prerelease.length ? '-0' : ''}` : '0.0.0';
   if (env.NGCOACH_MIN_CLI_VERSION?.trim()) {
     const v = semver.valid(env.NGCOACH_MIN_CLI_VERSION.trim());
     if (!v) problems.push(`NGCOACH_MIN_CLI_VERSION: "${env.NGCOACH_MIN_CLI_VERSION}" is not a version such as 0.2.0.`);
