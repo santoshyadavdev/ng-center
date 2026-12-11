@@ -1,0 +1,56 @@
+# ngcoach team server, team dashboard and Postgres on one machine.
+#   cp .env.example .env   # then fill it in
+#   docker compose up -d --build
+# Put a TLS reverse proxy in front of ports 8080 (server) and 8081 (dashboard); see docs/deployment.md.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ngcoach
+      POSTGRES_USER: ngcoach
+      # Letters and digits only: the server's DATABASE_URL below embeds it as is (see .env.example).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ngcoach -d ngcoach"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: .
+      dockerfile: packages/server/Dockerfile
+    image: ngcoach-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://ngcoach:${POSTGRES_PASSWORD}@postgres:5432/ngcoach
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?set GITHUB_CLIENT_ID in .env}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?set GITHUB_CLIENT_SECRET in .env}
+      NGCOACH_GITHUB_ORGS: ${NGCOACH_GITHUB_ORGS:?set NGCOACH_GITHUB_ORGS in .env}
+      NGCOACH_SECRET: ${NGCOACH_SECRET:?set NGCOACH_SECRET in .env}
+      NGCOACH_PUBLIC_URL: ${NGCOACH_PUBLIC_URL:-}
+      NGCOACH_ALLOWED_ORIGINS: ${NGCOACH_ALLOWED_ORIGINS:-}
+      NGCOACH_STORE_UPLOADER: ${NGCOACH_STORE_UPLOADER:-true}
+      NGCOACH_MIN_CLI_VERSION: ${NGCOACH_MIN_CLI_VERSION:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: packages/dashboard/Dockerfile
+    image: ngcoach-dashboard
+    restart: unless-stopped
+    environment:
+      NGCOACH_API_BASE: ${NGCOACH_PUBLIC_URL:?set NGCOACH_PUBLIC_URL in .env}
+    ports:
+      - "127.0.0.1:8081:8080"
+
+volumes:
+  pgdata:

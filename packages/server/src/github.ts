@@ -1,4 +1,13 @@
+import { createHash } from 'node:crypto';
 import { appendLineToText } from 'ngcoach/team';
+
+/**
+ * The pull request branch for an AGENTS.md line. Named after the line, not the suggestion id: ids can be reused
+ * after a database restore, and an existing branch must only ever be reused for the same line.
+ */
+export function agentsBranch(line: string): string {
+  return `ngcoach/agents-md-${createHash('sha256').update(line.trim()).digest('hex').slice(0, 16)}`;
+}
 
 /** A GitHub call failed. `status` is GitHub's HTTP status, or 0 for a network failure. */
 export class GitHubError extends Error {
@@ -196,7 +205,7 @@ export class FetchGitHub implements GitHubClient {
     const next = appendLineToText(current, suggestion.line);
     if (next === null) return { status: 'already-in-file' };
 
-    const branch = `ngcoach/agents-md-${suggestion.id}`;
+    const branch = agentsBranch(suggestion.line);
     const created = await this.call(token, 'POST', `${base}/git/refs`, { ref: `refs/heads/${branch}`, sha: headSha });
     let change: { text: string; sha?: string } | null = { text: next, ...(fileSha ? { sha: fileSha } : {}) };
     if (created.status === 422) {

@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/.angular
+**/*.db
+.git
+.github
+.env
+.env.*
+!.env.example
+docs

@@ -10,6 +10,8 @@ import {
   BROWSER_REDIRECT,
   NOT_MEMBER_MESSAGE,
   REPO_KEY,
+  PENDING_SERVER_KEY,
+  SERVER_KEY,
   SESSION_KEY,
   STATE_KEY,
   STATE_MISMATCH_MESSAGE,
@@ -47,10 +49,13 @@ describe('Team mode', () => {
   let http: HttpTestingController;
   let redirects: string[];
 
-  function setup(options: { session?: AuthSession | null; providers?: unknown[] } = {}) {
+  function setup(options: { session?: AuthSession | null; server?: string; providers?: unknown[] } = {}) {
     sessionStorage.clear();
     localStorage.clear();
-    if (options.session !== null) sessionStorage.setItem(SESSION_KEY, JSON.stringify(options.session ?? SESSION));
+    if (options.session !== null) {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(options.session ?? SESSION));
+      sessionStorage.setItem(SERVER_KEY, options.server ?? BASE);
+    }
     redirects = [];
     TestBed.configureTestingModule({
       providers: [
@@ -109,6 +114,33 @@ describe('Team mode', () => {
       const state = url.searchParams.get('state')!;
       expect(state).toMatch(/^[0-9a-f]{32}$/);
       expect(sessionStorage.getItem(STATE_KEY)).toBe(state);
+      expect(sessionStorage.getItem(PENDING_SERVER_KEY)).toBe(BASE);
+    });
+
+    it('starting a sign-in never re-labels a stored session from another server', () => {
+      setup({ server: 'https://old-ngcoach.example.com' });
+      TestBed.inject(TeamService).startSignIn(META);
+      expect(sessionStorage.getItem(SERVER_KEY)).toBe('https://old-ngcoach.example.com');
+    });
+
+    it('never uses a stored session that belongs to another team server', () => {
+      setup({ server: 'https://old-ngcoach.example.com' });
+      const team = TestBed.inject(TeamService);
+      expect(team.signedIn()).toBe(false);
+      expect(team.token()).toBeNull();
+    });
+
+    it('keeps the stored session when TeamService is created before config.json is in', () => {
+      setup();
+      const configService = TestBed.inject(ConfigService);
+      const loaded = configService.config();
+      configService.config.set(null);
+      const team = TestBed.inject(TeamService);
+      expect(team.token()).toBeNull();
+      configService.config.set(loaded);
+      expect(team.signedIn()).toBe(true);
+      expect(team.token()).toBe(SESSION.token);
+      expect(sessionStorage.getItem(SESSION_KEY)).not.toBeNull();
     });
 
     it('drops a stored session that has expired', () => {
@@ -123,12 +155,13 @@ describe('Team mode', () => {
   describe('callback', () => {
     let navigated: string[];
 
-    async function callback(query: Record<string, string>, storedState: string | null = 'state123') {
+    async function callback(query: Record<string, string>, storedState: string | null = 'state123', server = BASE) {
       setup({
         session: null,
         providers: [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }],
       });
       if (storedState) sessionStorage.setItem(STATE_KEY, storedState);
+      sessionStorage.setItem(PENDING_SERVER_KEY, server);
       navigated = [];
       vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockImplementation(async (url) => {
         navigated.push(String(url));
@@ -157,6 +190,13 @@ describe('Team mode', () => {
       TestBed.tick();
       http.expectOne(`${BASE}/api/v1/repos`).flush(REPOS);
       expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('refuses a sign-in started against another team server', async () => {
+      const { fixture, el } = await callback({ code: 'gh-code', state: 'state123' }, 'state123', 'https://old-ngcoach.example.com');
+      await fixture.whenStable();
+      http.expectNone(`${BASE}/api/v1/auth/exchange`);
+      expect(text(el.querySelector('[role="alert"]')!)).toContain('The team server changed while you were signing in');
     });
 
     it('refuses a state mismatch without calling the server', async () => {

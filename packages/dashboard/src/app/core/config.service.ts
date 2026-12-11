@@ -16,7 +16,8 @@ export class ConfigService {
 
   async load(): Promise<void> {
     try {
-      const raw = await firstValueFrom(this.http.get<unknown>(CONFIG_URL));
+      // Revalidate every time: the file changes at deploy time (static hosts, the Docker image), not at build time.
+      const raw = await firstValueFrom(this.http.get<unknown>(CONFIG_URL, { headers: { 'cache-control': 'no-cache' } }));
       const config = parseConfig(raw, window.location.origin);
       // `ngcoach dashboard` never serves its token; it is in the link it prints (/#token=...).
       const token = config.mode === 'local' && !config.token ? takeLinkToken(window.location, window.history, window.localStorage) : null;

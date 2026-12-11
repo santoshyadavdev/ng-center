@@ -1,0 +1,73 @@
+# Team dashboard on Cloudflare
+
+The team dashboard is a static Angular build that reads the server address from `config.json` at startup, so it can
+be hosted on Cloudflare (or any static host). The **team server can't**: it needs Node and Postgres, so run it
+as described in [deployment.md](deployment.md).
+
+These steps use Workers with static assets, which Cloudflare recommends for new static sites. No Worker code is
+needed. (Checked against Cloudflare's docs on 2026-12-10.)
+
+## 1. Build
+
+```bash
+pnpm install && pnpm --filter ./packages/dashboard build
+mkdir -p ngcoach-dashboard && cp -R packages/dashboard/dist/dashboard/browser/. ngcoach-dashboard/public/
+```
+
+## 2. Add `config.json`
+
+```bash
+echo '{"mode":"team","apiBase":"https://ngcoach-api.example.com"}' > ngcoach-dashboard/public/config.json
+```
+
+`apiBase` is the team server's public HTTPS URL. The app checks `config.json` again on every load, so changing
+it only needs a redeploy, not a rebuild.
+
+## 3. Configure and deploy
+
+`ngcoach-dashboard/wrangler.jsonc`:
+
+```jsonc
+{
+  "name": "ngcoach-dashboard",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./public/",
+    // Unknown paths (/history, /auth/callback, ...) get index.html; real files such as config.json are served as is.
+    "not_found_handling": "single-page-application"
+  }
+}
+```
+
+```bash
+cd ngcoach-dashboard && npx wrangler deploy
+```
+
+Wrangler asks you to sign in to Cloudflare the first time. The dashboard is then at
+`https://ngcoach-dashboard.<your-subdomain>.workers.dev`.
+
+## 4. Custom domain (optional)
+
+The hostname must be in a zone on your Cloudflare account, with no existing DNS record for it. Add this to
+`wrangler.jsonc` and deploy again; Cloudflare creates the DNS record and the certificate:
+
+```jsonc
+  "routes": [{ "pattern": "ngcoach.example.com", "custom_domain": true }]
+```
+
+Or use the Cloudflare dashboard: **Workers & Pages → ngcoach-dashboard → Settings → Domains & Routes → Add → Custom Domain**.
+
+## 5. Tell the server and GitHub about the dashboard
+
+1. Add the dashboard's origin to the server's `NGCOACH_ALLOWED_ORIGINS`, for example
+   `https://ngcoach.example.com` or the `workers.dev` address. Restart the server.
+2. Add `<dashboard URL>/auth/callback` to the GitHub OAuth app's authorization callback URLs.
+
+Then open the dashboard and sign in with GitHub.
+
+## Notes
+
+- The dashboard holds no data and no secrets. Everything it shows comes from the server after sign-in, so a
+  public static host is fine.
+- On the free plan, static asset requests are free and unlimited. The limits are 20,000 files and 25 MiB per
+  file; the dashboard is far below both.

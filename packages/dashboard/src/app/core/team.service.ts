@@ -11,6 +11,13 @@ import { describeError } from './format';
 export const SESSION_KEY = 'ngcoach.session';
 /** sessionStorage: the OAuth `state` sent to GitHub, checked on the way back. */
 export const STATE_KEY = 'ngcoach.oauthState';
+/**
+ * sessionStorage: the team server (`apiBase`) that issued the stored session. A session is only used while
+ * config.json points at that server, so it never goes to a different one.
+ */
+export const SERVER_KEY = 'ngcoach.server';
+/** sessionStorage: the team server a sign-in was started against; the code from GitHub only goes there. */
+export const PENDING_SERVER_KEY = 'ngcoach.pendingServer';
 /** localStorage: the repo picked in the sidebar. Not secret. */
 export const REPO_KEY = 'ngcoach.repo';
 
@@ -72,10 +79,16 @@ export class TeamService {
     return this.injector.get(ApiService);
   }
 
-  private readonly sessionState = signal<AuthSession | null>(readSession());
-  readonly session = this.sessionState.asReadonly();
-  readonly signedIn = computed(() => this.config.isTeam() && this.sessionState() !== null);
-  readonly login = computed(() => this.sessionState()?.login ?? null);
+  /** The stored session and the team server it belongs to. Read before config.json is in (the interceptor creates
+   * this service during that request), so it is only used once the configured server is known and matches. */
+  private readonly sessionState = signal<StoredSession | null>(readSession());
+  readonly session = computed(() => {
+    const stored = this.sessionState();
+    const config = this.config.config();
+    return stored && config && stored.server === config.apiBase ? stored.session : null;
+  });
+  readonly signedIn = computed(() => this.config.isTeam() && this.session() !== null);
+  readonly login = computed(() => this.session()?.login ?? null);
   /** Why the last session ended, for the sign-in page. */
   readonly ended = signal<'expired' | 'signed-out' | null>(null);
   readonly signingOut = signal(false);
@@ -98,8 +111,13 @@ export class TeamService {
 
   /** The bearer token, or null when there is no session or it has passed `expiresAt`. */
   token(): string | null {
-    const s = this.sessionState();
+    const s = this.session();
     return s && !hasExpired(s) ? s.token : null;
+  }
+
+  /** The team server this tab talks to. */
+  private server(): string {
+    return this.config.config()?.apiBase ?? '';
   }
 
   /** `<base href>auth/callback`: must match the OAuth app's callback URL and an allowed origin on the server. */
@@ -111,13 +129,16 @@ export class TeamService {
   startSignIn(meta: Pick<ServerMeta, 'githubClientId' | 'scopes'>): void {
     const state = randomState();
     storage('session')?.setItem(STATE_KEY, state);
+    storage('session')?.setItem(PENDING_SERVER_KEY, this.server());
     this.redirect(authorizeUrl(meta, this.redirectUri(), state));
   }
 
   /** Checks `state`, exchanges the code for a session and stores it. Throws SignInError with a message to show. */
   async completeSignIn(q: CallbackParams): Promise<void> {
     const expected = storage('session')?.getItem(STATE_KEY) ?? null;
+    const pendingServer = storage('session')?.getItem(PENDING_SERVER_KEY) ?? null;
     storage('session')?.removeItem(STATE_KEY);
+    storage('session')?.removeItem(PENDING_SERVER_KEY);
     if (q.error) {
       throw new SignInError(
         q.error === 'access_denied'
@@ -126,6 +147,9 @@ export class TeamService {
       );
     }
     if (!expected || !q.state || q.state !== expected) throw new SignInError(STATE_MISMATCH_MESSAGE);
+    if (pendingServer !== this.server()) {
+      throw new SignInError('The team server changed while you were signing in. Sign in again.');
+    }
     if (!q.code) throw new SignInError('GitHub did not send a sign-in code. Sign in again.');
 
     let session: AuthSession;
@@ -140,8 +164,9 @@ export class TeamService {
 
   setSession(session: AuthSession): void {
     storage('session')?.setItem(SESSION_KEY, JSON.stringify(session));
+    storage('session')?.setItem(SERVER_KEY, this.server());
     this.ended.set(null);
-    this.sessionState.set(session);
+    this.sessionState.set({ session, server: this.server() });
     this.scheduleExpiry();
   }
 
@@ -173,7 +198,7 @@ export class TeamService {
 
   private scheduleExpiry(): void {
     clearTimeout(this.expiryTimer);
-    const s = this.sessionState();
+    const s = this.sessionState()?.session;
     if (!s) return;
     const ms = Date.parse(s.expiresAt) - Date.now();
     if (ms <= 0) {
@@ -228,11 +253,18 @@ function hasExpired(s: AuthSession): boolean {
   return Date.parse(s.expiresAt) <= Date.now();
 }
 
-function readSession(): AuthSession | null {
+interface StoredSession {
+  session: AuthSession;
+  /** The `apiBase` it was issued by. A session for another team server is never sent to this one. */
+  server: string;
+}
+
+function readSession(): StoredSession | null {
   try {
     const raw = storage('session')?.getItem(SESSION_KEY);
+    const server = storage('session')?.getItem(SERVER_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (isSession(parsed) && !hasExpired(parsed)) return parsed;
+    if (typeof server === 'string' && isSession(parsed) && !hasExpired(parsed)) return { session: parsed, server };
   } catch {
     // Unreadable: treat as signed out.
   }
