@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Digest, Mistakes, Overview, ScoreSeries } from '../api.types';
+import { Digest, LatestReview, Mistakes, Overview, ScoreSeries } from '../api.types';
 import { ApiService } from '../core/api.service';
 import { TREND_TEXT, agentLabel, formatDate, formatScore } from '../core/format';
 import { ScoreChart } from '../shared/score-chart';
@@ -64,6 +64,27 @@ import { ViewState } from '../shared/view-state';
       </section>
     </div>
 
+    <section class="card" aria-labelledby="review-h">
+      <h2 id="review-h">Latest review</h2>
+      <app-view-state [loading]="review.isLoading()" [error]="review.error()">
+        @if ((review.hasValue() ? review.value().latest : null); as r) {
+          <p class="muted small">{{ fmtDate(r.createdAt) }}</p>
+          <p>{{ r.summary }}</p>
+          @if (r.hints.length) {
+            <ul class="plain-list">
+              @for (h of r.hints; track $index) {
+                <li>{{ h.text }}</li>
+              }
+            </ul>
+          }
+        } @else {
+          <p class="notice notice-empty">
+            No review yet. Run <code>/ngcoach:review</code> in Claude Code for a summary and personal hints.
+          </p>
+        }
+      </app-view-state>
+    </section>
+
     <section class="card" aria-labelledby="top-h">
       <h2 id="top-h">Top mistakes</h2>
       <app-view-state
@@ -94,6 +115,8 @@ export class OverviewView {
   protected readonly scores = httpResource<ScoreSeries>(() => this.api.request('scores', { bucket: 'day', since: '30d' }));
   protected readonly mistakes = httpResource<Mistakes>(() => this.api.request('mistakes'));
   protected readonly digest = httpResource<Digest>(() => this.api.request('digest', { since: '24h' }));
+
+  protected readonly review = httpResource<LatestReview>(() => this.api.request('review'));
 
   // value() throws while a resource is in error, so check hasValue() first and let ViewState show the error.
   protected readonly topMistakes = computed(() => (this.mistakes.hasValue() ? this.mistakes.value().items.slice(0, 3) : []));

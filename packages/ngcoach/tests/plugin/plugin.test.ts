@@ -61,6 +61,16 @@ test.skipIf(process.platform === 'win32')('run.mjs passes stdin to ngcoach and p
   expect([bad.status, bad.stdout]).toEqual([0, '']);
 });
 
+test('/ngcoach:review command has frontmatter, only allows ngcoach review commands, and saves through stdin', () => {
+  const md = readFileSync(join(pluginDir, 'commands', 'review.md'), 'utf8');
+  const front = /^---\n([\s\S]*?)\n---\n/.exec(md)?.[1] ?? '';
+  expect(front).toMatch(/^description: .+/m);
+  const allowed = /^allowed-tools: (.+)$/m.exec(front)?.[1] ?? '';
+  for (const tool of allowed.split(/,\s*/)) expect(tool).toMatch(/^Bash\((npx )?ngcoach review (export|save):\*\)$/);
+  expect(md).toContain("ngcoach review save <<'NGCOACH_REVIEW'");
+  expect(md).toContain('Do not edit AGENTS.md yourself');
+});
+
 test('run.mjs quotes Windows .cmd shims for the shell', () => {
   const src = readFileSync(run, 'utf8');
   expect(src).toContain('shell ? `"${found.command}"` : found.command');

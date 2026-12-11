@@ -18,7 +18,7 @@ describe('App shell', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll('nav[aria-label="Main"] a')].map((a) => a.textContent?.trim());
-    expect(links).toEqual(['Overview', 'History', 'Score over time', 'Recurring mistakes', 'Repos', 'Search', 'Digest']);
+    expect(links).toEqual(['Overview', 'History', 'Score over time', 'Recurring mistakes', 'Repos', 'Search', 'Digest', 'Suggestions']);
   });
 
   it('shows the config error instead of the shell', async () => {

@@ -12,6 +12,23 @@ export interface SourceEntry {
   findings: Finding[];
 }
 
+export type SuggestionSource = 'review' | 'rule';
+export type SuggestionStatus = 'pending' | 'approved' | 'rejected';
+
+export interface Suggestion {
+  id: number;
+  line: string;
+  reason: string;
+  source: SuggestionSource;
+  ruleId: string | null;
+  status: SuggestionStatus;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+/** The form a suggestion line is stored and compared in: no list marker, single spaces, trimmed. */
+export const cleanLine = (line: string) => line.replace(/^\s*[-*+]\s+/, '').trim().replace(/\s+/g, ' ');
+
 export interface EventFilter {
   agent?: AgentId;
   /** Full-text search over prompt and follow-up text; the last word matches as a prefix. */
@@ -43,6 +60,12 @@ const SCHEMA = `
   create table if not exists deleted (id text primary key, deleted_at text not null);
   create table if not exists deleted_pending (source text not null, text text not null, primary key (source, text));
   create table if not exists meta (key text primary key, value text not null);
+  create table if not exists reviews (id integer primary key, created_at text not null, summary text not null);
+  create table if not exists hints (id integer primary key, review_id integer not null references reviews(id) on delete cascade,
+    created_at text not null, text text not null, prompt_ids text not null);
+  create table if not exists suggestions (id integer primary key, line text not null, reason text not null,
+    source text not null, rule_id text, status text not null, created_at text not null, decided_at text);
+  create unique index if not exists suggestions_line on suggestions(lower(line));
   create virtual table if not exists events_fts using fts5(text, follow_ups, content='events', content_rowid='rowid');
   create trigger if not exists events_fts_insert after insert on events begin
     insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
@@ -161,6 +184,7 @@ export class Store {
       const mark = this.db.prepare('insert or ignore into deleted (id, deleted_at) values (?, ?)');
       const find = this.db.prepare('select source, text, outcome from events where id = ?');
       const markPending = this.db.prepare('insert or ignore into deleted_pending (source, text) values (?, ?)');
+      const dropHints = this.db.prepare('delete from hints where exists (select 1 from json_each(prompt_ids) where value = ?)');
       for (const id of ids) {
         // A pending prompt (from the hook) gets a new id once its turn is complete. Remember it by source and
         // text, so the Stop hook and scan don't bring it back under that new id.
@@ -168,6 +192,8 @@ export class Store {
         if (row?.outcome === 'pending' && row.source) markPending.run(row.source, row.text);
         removed += Number(del.run(id).changes);
         mark.run(id, now.toISOString());
+        // Review hints that point at this prompt may quote it.
+        dropHints.run(id);
       }
     });
     return removed;
@@ -175,7 +201,11 @@ export class Store {
 
   deleteAll(now: Date = new Date()): number {
     const ids = (this.db.prepare('select id from events').all() as unknown as Array<{ id: string }>).map((r) => r.id);
-    return this.deleteEvents(ids, now);
+    const removed = this.deleteEvents(ids, now);
+    // Reviews and their pending suggestions are written from prompts and may quote them. Approved lines are in
+    // AGENTS.md already; rejected ones are kept so the same wording is not suggested again.
+    this.tx(() => this.db.exec("delete from reviews; delete from suggestions where source = 'review' and status = 'pending';"));
+    return removed;
   }
 
   /** Prompts older than this ISO time are never stored (set by `ngcoach init --no-history`); null imports everything. */
@@ -200,6 +230,94 @@ export class Store {
   /** Remove all prompts so a rebuild can re-import them. Deleted ids are kept, so deleted prompts stay deleted. */
   clear(): void {
     this.db.exec('delete from findings; delete from events;');
+  }
+
+  /** Save one `/ngcoach:review` result: its summary and hints. Returns the review id. */
+  saveReview(summary: string, hints: Array<{ text: string; promptIds: string[] }>, now: Date = new Date()): number {
+    let id = 0;
+    this.tx(() => {
+      const at = now.toISOString();
+      id = Number(this.db.prepare('insert into reviews (created_at, summary) values (?, ?)').run(at, summary).lastInsertRowid);
+      const insert = this.db.prepare('insert into hints (review_id, created_at, text, prompt_ids) values (?, ?, ?, ?)');
+      for (const h of hints) insert.run(id, at, h.text, JSON.stringify(h.promptIds));
+    });
+    return id;
+  }
+
+  /** The hints of one review (by default the most recent one). */
+  latestHints(limit = 10, reviewId?: number): Array<{ text: string; createdAt: string; promptIds: string[] }> {
+    const rows = (
+      reviewId === undefined
+        ? this.db.prepare('select text, created_at, prompt_ids from hints where review_id = (select max(id) from reviews) order by id limit ?').all(limit)
+        : this.db.prepare('select text, created_at, prompt_ids from hints where review_id = ? order by id limit ?').all(reviewId, limit)
+    ) as unknown as Array<{ text: string; created_at: string; prompt_ids: string }>;
+    return rows.map((r) => ({ text: r.text, createdAt: r.created_at, promptIds: JSON.parse(r.prompt_ids) as string[] }));
+  }
+
+  latestReview(): { id: number; createdAt: string; summary: string } | null {
+    const row = this.db.prepare('select id, created_at, summary from reviews order by id desc limit 1').get() as
+      | { id: number; created_at: string; summary: string }
+      | undefined;
+    return row ? { id: row.id, createdAt: row.created_at, summary: row.summary } : null;
+  }
+
+  /**
+   * Add a pending AGENTS.md suggestion unless the same line was suggested before, ignoring case, list markers and
+   * spacing (the line is stored in that cleaned form). Returns its id or null.
+   */
+  addSuggestion(s: { line: string; reason: string; source: SuggestionSource; ruleId?: string }, now: Date = new Date()): number | null {
+    const result = this.db
+      .prepare(
+        `insert into suggestions (line, reason, source, rule_id, status, created_at) values (?, ?, ?, ?, 'pending', ?)
+         on conflict do nothing`,
+      )
+      .run(cleanLine(s.line), s.reason, s.source, s.ruleId ?? null, now.toISOString());
+    return result.changes ? Number(result.lastInsertRowid) : null;
+  }
+
+  listSuggestions(status?: SuggestionStatus): Suggestion[] {
+    const sql = `select * from suggestions ${status ? 'where status = ?' : ''} order by id`;
+    const rows = (status ? this.db.prepare(sql).all(status) : this.db.prepare(sql).all()) as unknown as Array<{
+      id: number;
+      line: string;
+      reason: string;
+      source: SuggestionSource;
+      rule_id: string | null;
+      status: SuggestionStatus;
+      created_at: string;
+      decided_at: string | null;
+    }>;
+    return rows.map((r) => ({
+      id: r.id,
+      line: r.line,
+      reason: r.reason,
+      source: r.source,
+      ruleId: r.rule_id,
+      status: r.status,
+      createdAt: r.created_at,
+      decidedAt: r.decided_at,
+    }));
+  }
+
+  getSuggestion(id: number): Suggestion | null {
+    return this.listSuggestions().find((s) => s.id === id) ?? null;
+  }
+
+  /** Decide a pending suggestion. False if it was not pending (already decided, or gone). */
+  decideSuggestion(id: number, status: 'approved' | 'rejected', now: Date = new Date()): boolean {
+    return this.db.prepare("update suggestions set status = ?, decided_at = ? where id = ? and status = 'pending'").run(status, now.toISOString(), id).changes > 0;
+  }
+
+  /**
+   * Run `fn` holding the database write lock. Other ngcoach processes (CLI, dashboard, hooks) wait for it, so a
+   * check followed by a file write and an update cannot interleave with another decision.
+   */
+  exclusive<T>(fn: () => T): T {
+    let result!: T;
+    this.tx(() => {
+      result = fn();
+    });
+    return result;
   }
 
   close(): void {
