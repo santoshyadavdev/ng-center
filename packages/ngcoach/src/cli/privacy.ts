@@ -4,7 +4,7 @@ import { openRepoStore, UsageError, type Write } from './shared.js';
 
 const EXPLAIN = {
   private: 'private: if this repo uses a team server, only summaries (scores, counts, recurring mistakes) leave your machine.',
-  share: 'share: if this repo uses a team server, summaries and your redacted prompt text, with names removed, are sent.',
+  share: 'share: if this repo uses a team server, summaries, your redacted prompt text and your AGENTS.md suggestion lines, with names removed, are sent.',
 };
 
 /** `ngcoach privacy [private|share]`: show or set what this developer sends to a team server for this repo. */
@@ -17,8 +17,11 @@ export function cmdPrivacy(args: string[], write: Write, cwd: string): number {
   const settings = readLocalSettings(opened.repo);
   try {
     if (mode && mode !== settings.mode) {
+      // Marked before (if that fails, nothing changed and running this again works) and after the switch (a sync
+      // reads the change revision before the mode, so a sync running now can't acknowledge the switch unseen).
+      opened.store.markChanged();
       updateLocalSettings(opened.repo, { mode });
-      opened.store.setMeta('sync_dirty', '1');
+      opened.store.markChanged();
     }
   } finally {
     opened.store.close();

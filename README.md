@@ -120,13 +120,14 @@ ngcoach sync                                      # send now (otherwise automati
 ngcoach suggest --team                            # team AGENTS.md suggestions; y opens a pull request as you
 ```
 
-- **What is sent.** In private mode, the default, only daily summaries are sent: counts, scores, and findings per rule. In sharing mode, prompts are also sent, with secrets already redacted and names replaced by `[NAME]`. Names removed:
+- **What is sent.** In private mode, the default, only daily summaries are sent: counts, scores, and findings per rule. In sharing mode, prompts are also sent, with secrets already redacted and names replaced by `[NAME]`, along with your pending and approved `AGENTS.md` suggestion lines (without their reasons). Name removal is approximate: names are replaced only where they are found, which can miss some. It looks for:
   - your git name and email
-  - your GitHub login
+  - your GitHub login, also as an `@` mention
   - the names of your organization's members
   - names found by a rough pass that looks for patterns such as "ask Priya" or "Dr. …"
 - **When.** The Claude Code plugin sends data after 15 minutes without a new prompt, or 30 minutes after the last send, whichever comes first. If the server can't be reached, data waits and is sent next time.
-- **Deleting.** Prompts you delete locally are deleted on the server at the next sync. Switching to private removes all your prompt text from the server.
+- **Team suggestions.** A line becomes a team suggestion when two or more developers in sharing mode have it. Developers in private mode don't contribute lines.
+- **Deleting.** Prompts you delete locally are deleted on the server at the next successful sync (run `ngcoach sync` to do it now). Switching to private removes all your prompt text and suggestion lines from the server at the next successful sync. A line that already became a team suggestion stays on the team dashboard, without saying who suggested it, until someone approves or rejects it.
 - **Who can see it.** Only members of the server's GitHub organizations can sign in, and they only see repos they can access on GitHub. The team dashboard never shows who wrote a prompt.
 
 ### Set up a repo
@@ -162,7 +163,7 @@ Inside the repo, sessions started in a subfolder such as `src/app` or an Nx `app
 
 ### Privacy mode
 
-`ngcoach privacy` shows what you would send to a team server for this repo, and `ngcoach privacy share` or `ngcoach privacy private` changes it. Private, the default, sends only summaries. Team servers are not available yet.
+`ngcoach privacy` shows what you would send to a team server for this repo, and `ngcoach privacy share` or `ngcoach privacy private` changes it. Private, the default, sends only summaries. See Team mode above.
 
 ### Deleting prompts
 
@@ -239,7 +240,8 @@ For team mode, you host two parts yourself:
 - **The team dashboard** (`ngcoach-dashboard` Docker image, or the static build on any static host such as Cloudflare).
 
 ```bash
-cp .env.example .env && docker compose up -d --build   # server, dashboard and Postgres on one machine
+cp .env.example .env       # then edit .env and fill in the required values (see docs/deployment.md)
+docker compose up -d --build   # server, dashboard and Postgres on one machine
 ```
 
 - [docs/deployment.md](docs/deployment.md): GitHub OAuth app, settings, HTTPS, backups and upgrading.

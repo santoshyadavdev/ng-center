@@ -85,6 +85,21 @@ CREATE TABLE sessions (
 CREATE INDEX sessions_expires ON sessions (expires_at);
 `,
   },
+  {
+    id: 2,
+    name: 'developers',
+    sql: `
+-- One row per developer id and repo. Sync locks it, so one developer's syncs apply one at a time; it records the
+-- account that owns the id (when uploaders are stored) and the snapshot time of the latest private sync.
+CREATE TABLE developers (
+  repo text NOT NULL,
+  developer_id text NOT NULL,
+  uploader_login text,
+  private_at timestamptz,
+  PRIMARY KEY (repo, developer_id)
+);
+`,
+  },
 ];
 
 /** Arbitrary constant for pg_advisory_xact_lock, so replicas starting together take turns. */

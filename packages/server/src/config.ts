@@ -38,6 +38,16 @@ export function loadConfig(env: NodeJS.ProcessEnv, serverVersion: string): Confi
   };
 
   const databaseUrl = required('DATABASE_URL');
+  if (databaseUrl) {
+    // A password with an unencoded `/`, `?` or `#` makes the URL unparseable; say so instead of failing to connect.
+    let ok = false;
+    try {
+      ok = /^postgres(ql)?:$/.test(new URL(databaseUrl).protocol);
+    } catch {
+      ok = false;
+    }
+    if (!ok) problems.push('DATABASE_URL is not a valid postgres:// URL. Percent-encode special characters in the password, or use letters and digits only.');
+  }
   const githubClientId = required('GITHUB_CLIENT_ID');
   const githubClientSecret = required('GITHUB_CLIENT_SECRET');
 
@@ -94,7 +104,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, serverVersion: string): Confi
     port = Number(env.PORT);
     if (!Number.isInteger(port) || port < 0 || port > 65535) problems.push(`PORT must be a number from 0 to 65535, not "${env.PORT}".`);
   }
-  const host = env.HOST?.trim() || '0.0.0.0';
+  const host = env.HOST?.trim() || '127.0.0.1';
 
   if (problems.length) throw new ConfigError(problems);
   return { databaseUrl, githubClientId, githubClientSecret, orgs, publicUrl, allowedOrigins, storeUploader, secret, minCliVersion, port, host };

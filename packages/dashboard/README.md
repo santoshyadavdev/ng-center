@@ -80,7 +80,7 @@ the OAuth app and the allowed origin.
 
 ### Deploying the team dashboard
 
-1. `pnpm build`, then serve `dist/dashboard/browser` from any static host.
+1. `pnpm build`, then serve `dist/dashboard/browser` from any static host, over HTTPS.
 2. Put a `config.json` next to `index.html`:
    ```json
    { "mode": "team", "apiBase": "https://ngcoach.example.com" }
@@ -89,6 +89,10 @@ the OAuth app and the allowed origin.
 4. On the team server, add the dashboard's origin to `NGCOACH_ALLOWED_ORIGINS`, and set the GitHub
    OAuth app's callback URL to `https://<dashboard host>/auth/callback`. If the app is served under a
    path, the callback is `<base href>auth/callback`.
+
+Team deployments need HTTPS: the dashboard sends the GitHub sign-in session with every API call. It refuses to
+start in team mode when `apiBase` (or, with an empty `apiBase`, the page itself) is plain `http://`, except on
+`127.0.0.1` or `localhost` for development.
 
 ## Scripts
 

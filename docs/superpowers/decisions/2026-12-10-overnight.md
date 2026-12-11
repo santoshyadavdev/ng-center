@@ -174,6 +174,14 @@ reviewed and reversed. Newest at the bottom of each milestone.
   `/api/v1/auth/exchange`, as in spec §12.2.
   - The session lives in sessionStorage, cleared on 401 or expiry.
   - Team mode has no delete controls: developers delete locally and the deletion syncs.
+- **Private mode and team suggestions** (from the #6 review): private mode sends summaries only, as §7 promises, so
+  AGENTS.md suggestion lines are synced in sharing mode only, with names removed and without their reasons. Team
+  suggestions therefore come from developers in sharing mode. Revisit if teams want lines without sharing prompts.
+- **Sync ordering** (from the #6 review): each sync request carries `snapshotAt`, and the server refuses a share
+  request older than a private one it already applied for that developer (409). Same-developer syncs are serialized
+  by locking a `developers` row, which also records the account that owns the developer id.
+- **OAuth client id**: every team server has its own GitHub OAuth app, so the CLI can't pin one. It refuses scopes
+  beyond `read:org repo`, and `NGCOACH_GITHUB_CLIENT_ID` lets a team pin its app's id.
 
 ## Milestone 6: self-hosting
 

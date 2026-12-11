@@ -28,7 +28,7 @@ describe('loadConfig', () => {
       storeUploader: true,
       minCliVersion: '0.2.0',
       port: 8080,
-      host: '0.0.0.0',
+      host: '127.0.0.1',
       publicUrl: null,
     });
   });
@@ -56,6 +56,12 @@ describe('loadConfig', () => {
     });
   });
 
+  it('accepts ordinary database URLs, with or without a password and query', () => {
+    for (const DATABASE_URL of ['postgres://db/ngcoach?sslmode=require', 'postgresql://u:p%23ss@db:5432/ngcoach', 'postgres://u:abc123@db/ngcoach?sslmode=require', 'postgres://u:p@db/ngcoach?application_name=a@b', 'postgres:///ngcoach?host=/var/run/postgresql']) {
+      expect(problems({ DATABASE_URL }).join('\n'), DATABASE_URL).not.toMatch(/DATABASE_URL/);
+    }
+  });
+
   it('lists every missing required setting at once', () => {
     const p = problems({});
     expect(p.join('\n')).toMatch(/DATABASE_URL is required/);
@@ -67,6 +73,10 @@ describe('loadConfig', () => {
   });
 
   it.each([
+    [{ DATABASE_URL: 'postgres://u:pa/ss@db/ngcoach' }, /DATABASE_URL is not a valid postgres:\/\/ URL/],
+    [{ DATABASE_URL: 'postgres://u:pa#ss@db/ngcoach' }, /Percent-encode/],
+    [{ DATABASE_URL: 'postgres://u:pa?ss@db/ngcoach' }, /Percent-encode/],
+    [{ DATABASE_URL: 'mysql://u:p@db/ngcoach' }, /DATABASE_URL is not a valid/],
     [{ NGCOACH_SECRET: 'short' }, /at least 32 characters/],
     [{ NGCOACH_GITHUB_ORGS: 'acme,bad org' }, /not a valid GitHub organization/],
     [{ NGCOACH_ALLOWED_ORIGINS: 'https://a.example.com/path' }, /not an exact origin/],

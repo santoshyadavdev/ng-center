@@ -13,7 +13,13 @@ export const ReviewResult = z.object({
     .min(1)
     .max(10),
   agentsMd: z
-    .array(z.object({ line: z.string().trim().min(1).max(300), reason: z.string().trim().min(1).max(500) }))
+    .array(
+      z.object({
+        // One line: AGENTS.md gets it as a single list item, and a line break could add headings or other text.
+        line: z.string().trim().min(1).max(300).regex(/^[^\r\n]*$/, 'must be a single line'),
+        reason: z.string().trim().min(1).max(500),
+      }),
+    )
     .max(10)
     .default([]),
 });

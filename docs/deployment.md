@@ -48,7 +48,7 @@ HTTPS in front of both (section 4).
 
 | Variable | Required | Meaning |
 |---|---|---|
-| `POSTGRES_PASSWORD` | compose only | Password for the bundled Postgres |
+| `POSTGRES_PASSWORD` | compose only | Password for the bundled Postgres. Letters and digits only (`openssl rand -hex 32`): Compose puts it into the server's connection URL unencoded. Set it before the first start; Postgres keeps the first one |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | yes | The OAuth app from step 1 |
 | `NGCOACH_GITHUB_ORGS` | yes | Comma-separated organizations. Only their members can sign in, only for repos they can access on GitHub, and only repos owned by these organizations |
 | `NGCOACH_SECRET` | yes | 32+ random characters (`openssl rand -base64 48`). Encrypts dashboard sessions. Changing it signs everyone out of the dashboard |
@@ -56,8 +56,8 @@ HTTPS in front of both (section 4).
 | `NGCOACH_ALLOWED_ORIGINS` | yes for a dashboard | Comma-separated dashboard origins, exact (`https://ngcoach.example.com`). Browsers from other origins are refused |
 | `NGCOACH_STORE_UPLOADER` | no (default `true`) | Store which GitHub account sent each upload, for dealing with misuse. Never shown or returned. `false` stores only random developer ids |
 | `NGCOACH_MIN_CLI_VERSION` | no | Oldest CLI accepted (default: the server's `major.minor.0`) |
-| `DATABASE_URL` | yes without compose | Postgres connection string. Compose sets it for you |
-| `PORT`, `HOST` | no | Defaults `8080`, `0.0.0.0` |
+| `DATABASE_URL` | yes without compose | Postgres connection string. Compose sets it for you. Percent-encode special characters in the password; the server refuses a URL it can't parse |
+| `PORT`, `HOST` | no | Defaults `8080`, `0.0.0.0` in the image (the server alone defaults to `127.0.0.1`). Compose publishes the port on `127.0.0.1` only; keep it closed to everything but the TLS proxy |
 
 The server checks every setting at start and lists all problems at once.
 
@@ -69,18 +69,21 @@ The images are independent; the dashboard only needs the server's URL.
 docker build -f packages/server/Dockerfile -t ngcoach-server .
 docker build -f packages/dashboard/Dockerfile -t ngcoach-dashboard .
 
-docker run -d --name ngcoach-server -p 8080:8080 \
+docker run -d --name ngcoach-server -p 127.0.0.1:8080:8080 \
   -e DATABASE_URL=postgres://user:pass@db.example.com:5432/ngcoach \
   -e GITHUB_CLIENT_ID=... -e GITHUB_CLIENT_SECRET=... \
   -e NGCOACH_GITHUB_ORGS=acme -e NGCOACH_SECRET=... \
   -e NGCOACH_ALLOWED_ORIGINS=https://ngcoach.example.com \
   ngcoach-server
 
-docker run -d --name ngcoach-dashboard -p 8081:8080 \
+docker run -d --name ngcoach-dashboard -p 127.0.0.1:8081:8080 \
   -e NGCOACH_API_BASE=https://ngcoach-api.example.com \
   ngcoach-dashboard
 ```
 
+- Both commands publish their port on `127.0.0.1` only, for the TLS proxy on the same machine (section 4). If the
+  proxy runs elsewhere, publish the ports on a private network the proxy alone can reach, never on a public address:
+  the images speak plain HTTP.
 - The server runs database migrations on start. It is safe to start several replicas at once: migrations take a
   Postgres advisory lock.
 - `GET /healthz` returns 200 when the database is reachable. Both images run as non-root users.
@@ -125,11 +128,78 @@ All team data is in Postgres. Back it up as you would any database, for example 
 
 ```bash
 docker compose exec -T postgres pg_dump -U ngcoach -Fc ngcoach > ngcoach-$(date +%F).dump
-# restore: docker compose exec -T postgres pg_restore -U ngcoach -d ngcoach --clean < ngcoach-2026-12-10.dump
 ```
 
-The data can be rebuilt: developers' machines keep their own copies and resend summaries on the next sync. Prompt
-text is only resent for prompts that changed, so restore from a backup when you can.
+To restore, stop everything that uses the database, restore into a new database, clean it, and only then swap it
+in. The swap is one transaction: either both renames happen or neither does. The current database is kept under a
+name with the time of the restore, and every step stops the script if the one before it failed:
+
+```bash
+set -euo pipefail
+dump=ngcoach-2026-12-10.dump
+kept=ngcoach_before_restore_$(date +%Y%m%d%H%M%S)
+pg() { docker compose exec -T postgres "$@"; }
+docker compose stop server dashboard
+pg dropdb -U ngcoach --maintenance-db=postgres --if-exists ngcoach_restore
+pg createdb -U ngcoach --maintenance-db=postgres ngcoach_restore
+pg pg_restore -U ngcoach -d ngcoach_restore --single-transaction --exit-on-error < "$dump"
+pg psql -U ngcoach -d ngcoach_restore -v ON_ERROR_STOP=1 -c '
+  TRUNCATE sessions, candidates;
+  DELETE FROM team_suggestions WHERE status = '"'"'pending'"'"';'
+pg psql -U ngcoach -d postgres -v ON_ERROR_STOP=1 --single-transaction \
+  -c "ALTER DATABASE ngcoach RENAME TO $kept" \
+  -c "ALTER DATABASE ngcoach_restore RENAME TO ngcoach"
+echo "Restored. The previous database is kept as $kept."
+docker compose up -d
+```
+
+- The cleanup step signs everyone out of the dashboard (sessions ended after the backup would otherwise work
+  again). It also drops `AGENTS.md` candidate lines and pending team suggestions, which may include lines a
+  developer took back after the backup was made. Developers in sharing mode send their lines again in full on
+  their next sync, and pending suggestions are built again from them. Approved and rejected suggestions are kept.
+- Run the same or a newer ngcoach server than the one that made the backup. The server migrates the schema
+  forward on start, never back, so an older server can't use a newer backup.
+- If the script stops before the swap, nothing has changed: `ngcoach` is still the current database, and you can
+  run the script again. Start the server with `docker compose up -d` if you give up instead.
+- A backup can hold prompt text that developers deleted, or took back by switching to private, after it was made.
+  The server can't tell. Each developer's next sync removes what they deleted since their previous sync, and a
+  private developer's next sync removes all their text, but a developer who no longer syncs never does. If that
+  matters, add `prompts` to the `TRUNCATE` above: summaries come back on the next syncs, while prompt text only
+  comes back for prompts that change.
+- When you are happy with the restore, drop the kept database:
+  `docker compose exec -T postgres dropdb -U ngcoach --maintenance-db=postgres <kept name>`.
+
+To go back to the kept database, swap the names the other way round. Everything the restored database received in
+the meantime is lost, and the kept database has the same problems as any backup: sessions that were signed out
+since, and prompt text that developers deleted or took back since. Clean it the same way before you start again:
+
+```bash
+set -euo pipefail
+kept=ngcoach_before_restore_20261210093000   # the name the restore printed
+since='2026-12-10 09:30:00+00'               # when the restored database went live
+pg() { docker compose exec -T postgres "$@"; }
+docker compose stop server dashboard
+# Developers who switched to private while the restored database was live.
+went_private=$(pg psql -U ngcoach -d ngcoach -At -v ON_ERROR_STOP=1 \
+  -c "SELECT string_agg(quote_literal(developer_id), ',') FROM developers WHERE private_at > '$since'")
+pg psql -U ngcoach -d "$kept" -v ON_ERROR_STOP=1 --single-transaction \
+  -c 'TRUNCATE sessions, candidates' \
+  -c "DELETE FROM team_suggestions WHERE status = 'pending'" \
+  -c "DELETE FROM prompts WHERE developer_id IN (${went_private:-NULL})"
+pg psql -U ngcoach -d postgres -v ON_ERROR_STOP=1 --single-transaction \
+  -c "ALTER DATABASE ngcoach RENAME TO ngcoach_rolled_back_$(date +%Y%m%d%H%M%S)" \
+  -c "ALTER DATABASE $kept RENAME TO ngcoach"
+docker compose up -d
+```
+
+Prompts that developers deleted while the restored database was live can't be found this way, and their machines
+don't send those deletions again. If that matters, also add `TRUNCATE prompts` to the cleanup (see the note on
+prompt text above).
+
+Without a backup, only part of the data comes back. Daily summaries return on each developer's next sync, because
+their machines keep their own copies. Prompt text does not: a developer's machine only sends text for prompts that
+changed since its last successful sync, so unchanged prompts stay missing from the server. Keep backups if you want
+to keep the prompt text.
 
 ## 7. Upgrading
 
@@ -148,5 +218,6 @@ git pull && docker compose up -d --build
 - Prompt text is only sent by developers who run `ngcoach privacy share`. It is redacted, and names are replaced
   with `[NAME]`.
 - The dashboard never shows who wrote a prompt.
-- Deleting a prompt locally deletes it on the server at the next sync. Switching back to private removes that
-  developer's prompt text from the server.
+- Deleting a prompt locally deletes it on the server at the next successful sync. Switching back to private removes
+  that developer's prompt text and suggestion lines from the server at the next successful sync.
+- `AGENTS.md` suggestion lines are only sent by developers in sharing mode, without their reasons.

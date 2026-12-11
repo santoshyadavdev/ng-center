@@ -105,19 +105,37 @@ describe('POST /api/v1/sync', () => {
     expect((await promptRows())[0]).toMatchObject({ developer_id: DEV_A, text: 'alice' });
   });
 
-  it('with uploaders stored, another account using the same developer id cannot delete or overwrite', async () => {
-    await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1'), prompt('a2')] });
-    const del = await sync('tok-bob', { developerId: DEV_A, deletedPromptIds: ['a1'] });
-    expect(del.body.deletedPrompts).toBe(0);
-    const priv = await sync('tok-bob', { developerId: DEV_A, mode: 'private' });
-    expect(priv.body.deletedPrompts).toBe(0);
-    const over = await sync('tok-bob', { developerId: DEV_A, prompts: [prompt('a2', { text: 'bob' })] });
-    expect(over.body.storedPrompts).toBe(0);
+  it('with uploaders stored, another account using the same developer id is refused and changes nothing', async () => {
+    await sync('tok-alice', { developerId: DEV_A, days: [day('2026-12-08')], prompts: [prompt('a1'), prompt('a2')], candidates: [{ line: 'Keep', reason: '' }] });
+    for (const body of [{ deletedPromptIds: ['a1'] }, { mode: 'private' }, { prompts: [prompt('a2', { text: 'bob' })] }, { days: [], candidates: [] }]) {
+      const r = await sync('tok-bob', { developerId: DEV_A, ...body });
+      expect(r.status).toBe(403);
+      expect(r.body.error).toMatch(/another GitHub account/);
+    }
+    expect(await dayRows()).toEqual([{ day: '2026-12-08', developer_id: DEV_A, prompts: 1 }]);
+    expect(await db.query('SELECT line FROM candidates')).toEqual([{ line: 'Keep' }]);
     expect((await promptRows()).map((p) => [p.id, p.text])).toEqual([
       ['a1', 'prompt a1'],
       ['a2', 'prompt a2'],
     ]);
     expect((await sync('tok-alice', { developerId: DEV_A, deletedPromptIds: ['a1'] })).body.deletedPrompts).toBe(1);
+  });
+
+  it('another account is refused even when the developer id holds only AGENTS.md lines', async () => {
+    await sync('tok-alice', { developerId: DEV_A, candidates: [{ line: 'Keep', reason: '' }] });
+    expect((await sync('tok-bob', { developerId: DEV_A, candidates: [] })).status).toBe(403);
+    expect(await db.query('SELECT line FROM candidates')).toEqual([{ line: 'Keep' }]);
+  });
+
+  it('refuses a share request built before a private one it already applied', async () => {
+    await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1')], snapshotAt: '2026-12-10T10:00:00.000Z' });
+    await sync('tok-alice', { developerId: DEV_A, mode: 'private', snapshotAt: '2026-12-10T11:00:00.000Z' });
+    const stale = await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1')], snapshotAt: '2026-12-10T10:30:00.000Z' });
+    expect(stale.status).toBe(409);
+    expect(await promptRows()).toEqual([]);
+    // A share request made after going private (the developer switched back) is fine.
+    expect((await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1')], snapshotAt: '2026-12-10T12:00:00.000Z' })).status).toBe(200);
+    expect(await promptRows()).toHaveLength(1);
   });
 
   it('with uploaders stored, rows uploaded without a login can be deleted by anyone with the developer id', async () => {
@@ -189,6 +207,12 @@ describe('team suggestions from candidates', () => {
     await db.query(`UPDATE team_suggestions SET status = 'rejected'`);
     await sync('tok-carol', { developerId: DEV_C, candidates: [{ line: 'x', reason: '' }] });
     expect((await suggestions()).map((s) => s.status)).toEqual(['rejected']);
+  });
+
+  it('rejects a candidate with a line break, which would add more than one line to AGENTS.md', async () => {
+    const r = await sync('tok-alice', { developerId: DEV_A, candidates: [{ line: 'Use OnPush\n## Injected', reason: '' }] });
+    expect(r.status).toBe(400);
+    expect(await db.query('SELECT 1 FROM candidates')).toEqual([]);
   });
 
   it('replaces the developer’s candidates on every sync', async () => {

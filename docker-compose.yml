@@ -9,6 +9,7 @@ services:
     environment:
       POSTGRES_DB: ngcoach
       POSTGRES_USER: ngcoach
+      # Letters and digits only: the server's DATABASE_URL below embeds it as is (see .env.example).
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -36,6 +37,7 @@ services:
       NGCOACH_PUBLIC_URL: ${NGCOACH_PUBLIC_URL:-}
       NGCOACH_ALLOWED_ORIGINS: ${NGCOACH_ALLOWED_ORIGINS:-}
       NGCOACH_STORE_UPLOADER: ${NGCOACH_STORE_UPLOADER:-true}
+      NGCOACH_MIN_CLI_VERSION: ${NGCOACH_MIN_CLI_VERSION:-}
     ports:
       - "127.0.0.1:8080:8080"
 

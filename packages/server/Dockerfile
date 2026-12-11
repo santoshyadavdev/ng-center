@@ -14,7 +14,9 @@ RUN pnpm --filter ngcoach build && pnpm --filter @ngcoach/server build \
  && pnpm --filter @ngcoach/server deploy --prod /out
 
 FROM node:24-slim
-ENV NODE_ENV=production PORT=8080
+# Inside the container the server must listen on all interfaces for the port mapping to reach it;
+# docker-compose.yml publishes that port on 127.0.0.1 only, behind the TLS proxy.
+ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./
 USER node

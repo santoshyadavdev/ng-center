@@ -10,7 +10,7 @@ describe('migrate', () => {
     const rows = await db.query<{ id: number }>('SELECT id FROM schema_migrations ORDER BY id');
     expect(rows.map((r) => r.id)).toEqual(MIGRATIONS.map((m) => m.id));
     const tables = await db.query<{ t: string }>(`SELECT tablename AS t FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`);
-    expect(tables.map((r) => r.t)).toEqual(['candidates', 'day_summaries', 'prompts', 'schema_migrations', 'sessions', 'team_suggestions']);
+    expect(tables.map((r) => r.t)).toEqual(['candidates', 'day_summaries', 'developers', 'prompts', 'schema_migrations', 'sessions', 'team_suggestions']);
     await db.close();
   });
 

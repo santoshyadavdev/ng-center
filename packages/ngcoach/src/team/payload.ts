@@ -6,6 +6,12 @@ import { removeNames } from './names.js';
 
 /** Most prompts in one request; the rest go in the next request of the same sync. */
 export const MAX_PROMPTS_PER_REQUEST = 2000;
+/** SharedPrompt.text and followUps limit in protocol.ts. */
+const MAX_TEXT = 20_000;
+/** SyncRequest.deletedPromptIds limit in protocol.ts. */
+const MAX_DELETED = 100_000;
+/** Prompt JSON per request, below the server's 5 MB body limit with room for summaries and ids. */
+const MAX_PROMPT_BYTES = 3_500_000;
 
 export function daySummaries(events: StoredEvent[]): DaySummary[] {
   const days = new Map<string, DaySummary>();
@@ -28,8 +34,9 @@ export function sharedPrompt(e: StoredEvent, names: string[]): SharedPrompt {
     id: e.id,
     timestamp: e.timestamp,
     agent: e.agent,
-    text: removeNames(e.text, names),
-    followUps: e.followUps.slice(0, 50).map((t) => removeNames(t, names)),
+    // The server takes at most 20,000 characters per text; longer ones are shortened rather than failing the sync.
+    text: removeNames(e.text, names).slice(0, MAX_TEXT),
+    followUps: e.followUps.slice(0, 50).map((t) => removeNames(t, names).slice(0, MAX_TEXT)),
     outcome: e.outcome,
     score: weaknessScore(e),
     findings: e.findings.slice(0, 50).map((f) => ({ ruleId: f.ruleId, severity: f.severity, message: removeNames(f.message, names), evidence: removeNames(f.evidence, names) })),
@@ -53,7 +60,10 @@ export interface SyncBatch {
  * mode no prompt text is sent and the server drops everything it holds from this developer.
  * Pending prompts (still being answered) are left out until they are final.
  */
-export function nextBatch(store: Store, opts: { repo: string; developerId: string; mode: 'private' | 'share'; names: string[] }): SyncBatch {
+export function nextBatch(
+  store: Store,
+  opts: { repo: string; developerId: string; mode: 'private' | 'share'; names: string[]; snapshotAt?: string },
+): SyncBatch {
   // Oldest first, so a sync split over several requests sends history in order.
   const events = store
     .listEvents()
@@ -61,26 +71,39 @@ export function nextBatch(store: Store, opts: { repo: string; developerId: strin
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id));
   const synced = store.syncedHashes();
   const present = new Set(events.map((e) => e.id));
-  const removed = [...synced.keys()].filter((id) => opts.mode === 'private' || !present.has(id));
+  const syncedGone = [...synced.keys()].filter((id) => opts.mode === 'private' || !present.has(id));
+  // Prompts deleted since the last sync started are sent as deletions too, even if this database never recorded
+  // sending them: a sync can reach the server and then fail before its answer is recorded. They go after the
+  // recorded ones and are not acknowledged, so the next request moves on through `syncedGone`.
+  const extra = opts.mode === 'share' ? store.deletedSince(store.getMeta('last_sync_at')).filter((id) => !synced.has(id)) : [];
+  const deleted = [...syncedGone, ...extra].slice(0, MAX_DELETED);
+  // Only deletions this request carries are acknowledged; the rest go in the next request.
+  const removed = syncedGone.slice(0, MAX_DELETED);
+  let more = syncedGone.length > MAX_DELETED;
   const prompts: SharedPrompt[] = [];
   const sent: SyncBatch['sent'] = [];
-  let more = false;
+  let bytes = 0;
   if (opts.mode === 'share') {
     for (const e of events) {
       const p = sharedPrompt(e, opts.names);
       const h = hash(p);
       if (synced.get(e.id) === h) continue;
-      if (prompts.length === MAX_PROMPTS_PER_REQUEST) {
+      const size = Buffer.byteLength(JSON.stringify(p));
+      if (prompts.length === MAX_PROMPTS_PER_REQUEST || (prompts.length && bytes + size > MAX_PROMPT_BYTES)) {
         more = true;
         break;
       }
+      bytes += size;
       prompts.push(p);
       sent.push({ id: e.id, hash: h });
     }
   }
-  const candidates = [...store.listSuggestions('pending'), ...store.listSuggestions('approved')]
-    .slice(0, 100)
-    .map((s) => ({ line: s.line.slice(0, 300), reason: s.reason.slice(0, 500) }));
+  // AGENTS.md lines are only sent in share mode: private mode sends summaries and nothing else. Reasons are left out
+  // (the server never shows them, and a review's reason can describe prompts); names are removed from the line.
+  const candidates =
+    opts.mode === 'share'
+      ? [...store.listSuggestions('pending'), ...store.listSuggestions('approved')].slice(0, 100).map((s) => ({ line: removeNames(s.line, opts.names).slice(0, 300), reason: '' }))
+      : [];
   return {
     request: {
       repo: opts.repo,
@@ -89,8 +112,9 @@ export function nextBatch(store: Store, opts: { repo: string; developerId: strin
       deleteAll: false,
       days: daySummaries(events),
       prompts,
-      deletedPromptIds: removed,
+      deletedPromptIds: deleted,
       candidates,
+      ...(opts.snapshotAt ? { snapshotAt: opts.snapshotAt } : {}),
     },
     sent,
     removed,

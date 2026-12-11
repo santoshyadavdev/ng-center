@@ -201,3 +201,36 @@ test('opening a database from before search existed indexes the prompts it alrea
   expect(reopened.listEvents({ q: 'router' })).toEqual([]);
   reopened.close();
 });
+
+test('suggestions: same wording ignoring markers, spacing and case is one suggestion; decisions report if they applied', () => {
+  const store = new Store(':memory:');
+  const id = store.addSuggestion({ line: '- Use  inject() ', reason: 'r', source: 'review' })!;
+  expect(store.getSuggestion(id)!.line).toBe('Use inject()');
+  expect(store.decideSuggestion(id, 'rejected')).toBe(true);
+  expect(store.addSuggestion({ line: '* use INJECT()', reason: 'r', source: 'review' })).toBeNull();
+  expect(store.decideSuggestion(id, 'approved')).toBe(false);
+  expect(store.decideSuggestion(999, 'rejected')).toBe(false);
+});
+
+test('deleting prompts removes review content that may quote them', () => {
+  const store = new Store(':memory:');
+  store.saveEvent(ev('a'), []);
+  store.saveEvent(ev('b'), []);
+  const first = store.saveReview('old', [{ text: 'old hint', promptIds: [] }]);
+  store.saveReview('s', [
+    { text: 'about a', promptIds: ['a'] },
+    { text: 'general', promptIds: [] },
+  ]);
+  store.addSuggestion({ line: 'Pending', reason: 'r', source: 'review' });
+  const rejected = store.addSuggestion({ line: 'Rejected', reason: 'r', source: 'review' })!;
+  store.decideSuggestion(rejected, 'rejected');
+  expect(store.latestHints(10, first).map((h) => h.text)).toEqual(['old hint']);
+
+  store.deleteEvents(['a']);
+  expect(store.latestHints().map((h) => h.text)).toEqual(['general']);
+
+  store.deleteAll();
+  expect(store.latestReview()).toBeNull();
+  expect(store.latestHints()).toEqual([]);
+  expect(store.listSuggestions().map((s) => s.line)).toEqual(['Rejected']);
+});

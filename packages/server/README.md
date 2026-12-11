@@ -18,7 +18,7 @@ The wire contract lives in `ngcoach/team` (`packages/ngcoach/src/team/protocol.t
 | `NGCOACH_STORE_UPLOADER` | no | `true` | `false` stores no GitHub login with uploads; only the developer's random id |
 | `NGCOACH_MIN_CLI_VERSION` | no | `<major>.<minor>.0` of the server | Older CLIs get `426` on sync |
 | `PORT` | no | `8080` | |
-| `HOST` | no | `0.0.0.0` | |
+| `HOST` | no | `127.0.0.1` | Address to listen on. The server speaks plain HTTP and receives GitHub tokens, so put a TLS-terminating proxy in front of it. Set `0.0.0.0` only when that proxy can't reach `127.0.0.1` (for example from another container), and keep the port closed to everything else. |
 
 The server checks all of them at start and lists every problem at once.
 

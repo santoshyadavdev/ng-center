@@ -84,8 +84,14 @@ test('two developers sync; the team sees summaries, shared text without names, a
   expect(mistakes.body.items[0]).toMatchObject({ ruleId: 'ng/control-flow', count: 2, severity: 'warn' });
   expect(mistakes.body.items[0].guidance).toMatch(/@if/);
 
+  // Private mode keeps AGENTS.md lines local: one developer sharing a line is not a team suggestion yet.
+  expect((await api('/api/suggestions?repo=acme/web', 'tok-priya')).body.items).toEqual([]);
+  main(['privacy', 'share'], () => {}, jan.env, jan.repo);
+  await syncRepo(jan.repo, jan.env);
   const suggestions = await api('/api/suggestions?repo=acme/web', 'tok-priya');
   expect(suggestions.body.items).toHaveLength(1);
+  main(['privacy', 'private'], () => {}, jan.env, jan.repo);
+  await syncRepo(jan.repo, jan.env);
   const approved = await api(`/api/suggestions/${suggestions.body.items[0].id}/approve?repo=acme/web`, 'tok-priya', 'POST');
   expect(approved.body.status).toBe('pr-opened');
   expect(github.prs.at(-1)).toMatchObject({ repo: 'acme/web', token: 'tok-priya' });

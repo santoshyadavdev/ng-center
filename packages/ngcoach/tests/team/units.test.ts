@@ -46,6 +46,7 @@ test('names: known people, emails, honorifics and addressed names; not Angular s
   expect(removeNames('Priya Sharma said to ask psharma or PSharma', names)).toBe('[NAME] said to ask [NAME] or [NAME]');
   expect(removeNames('as Priya wrote, see priya-utils', names)).toBe('as [NAME] wrote, see priya-utils');
   expect(removeNames('mail jan.devries@acme.dev or bob@x.io', names)).toBe('mail [NAME] or [NAME]');
+  expect(removeNames('ping @psharma and @Priya', names)).toBe('ping @[NAME] and @[NAME]');
   expect(removeNames('Dr. Alice Moore wants it; thanks Jan de Vries; ask Claude to fix it', [])).toBe('[NAME] wants it; thanks [NAME]; ask Claude to fix it');
   const ng = 'use @if and @for in @Component, import from @angular/core, inject(Store)';
   expect(removeNames(ng, ['Store'])).toBe(ng.replace('inject(Store)', 'inject([NAME])'));
@@ -80,7 +81,8 @@ test('batches: share sends only new or changed prompts with names removed, delet
   expect(first.request.prompts.map((p) => p.id)).toEqual(['a', 'b']);
   expect(first.request.prompts[0]!.text).toBe('text by [NAME] a');
   expect(first.request.prompts[0]!.findings[0]!.evidence).toBe('[NAME]');
-  expect(first.request.candidates).toEqual([{ line: 'Use signals.', reason: 'r' }]);
+  // Lines without their reasons, which may describe prompts.
+  expect(first.request.candidates).toEqual([{ line: 'Use signals.', reason: '' }]);
   expect(first.request.days[0]!.prompts).toBe(2);
   store.recordSynced(first.sent, first.removed);
 
@@ -93,9 +95,23 @@ test('batches: share sends only new or changed prompts with names removed, delet
   store.recordSynced(second.sent, second.removed);
   expect([...store.syncedHashes().keys()]).toEqual(['b']);
 
+  // A deletion is sent again until a sync completes, even if this database never recorded sending the prompt.
+  store.deleteEvents(['sent-but-unrecorded']);
+  expect(nextBatch(store, opts).request.deletedPromptIds).toEqual(['a', 'sent-but-unrecorded']);
+  store.setMeta('last_sync_at', new Date(Date.now() + 1000).toISOString());
+  expect(nextBatch(store, opts).request.deletedPromptIds).toEqual([]);
+
+  // Texts over the server's limit are shortened, not left to fail the whole request.
+  store.saveEvent(ev('long', '2026-12-10T13:00:00.000Z', { text: 'x'.repeat(25_000) }), []);
+  const long = nextBatch(store, opts);
+  expect(() => SyncRequest.parse(long.request)).not.toThrow();
+  expect(long.request.prompts.find((p) => p.id === 'long')!.text).toHaveLength(20_000);
+
   const priv = nextBatch(store, { ...opts, mode: 'private' });
   expect(priv.request.prompts).toEqual([]);
   expect(priv.request.deletedPromptIds).toEqual(['b']);
+  // Private mode sends summaries only: no AGENTS.md lines either.
+  expect(priv.request.candidates).toEqual([]);
   store.close();
 });
 
@@ -110,4 +126,30 @@ test('device flow: pending, slow_down, then a token with expiry; denial and expi
   const once = (body: object) => (async () => new Response(JSON.stringify(body))) as typeof fetch;
   await expect(pollDeviceToken(once({ error: 'access_denied' }), 'c', code, async () => {}, () => 0)).rejects.toThrow(/cancelled/);
   await expect(pollDeviceToken(once({ error: 'expired_token' }), 'c', code, async () => {}, () => 0)).rejects.toThrow(/expired/);
+});
+
+test('batches: deletions and prompt text are split over requests; only what a request carries is acknowledged', () => {
+  const store = new Store(':memory:');
+  const opts = { repo: 'acme/web', developerId: 'dev-12345678', mode: 'share' as const, names: [] };
+  store.recordSynced(Array.from({ length: 100_001 }, (_, i) => ({ id: `gone${i}`, hash: 'h' })), []);
+  const first = nextBatch(store, opts);
+  expect(first.request.deletedPromptIds).toHaveLength(100_000);
+  expect(first.removed).toEqual(first.request.deletedPromptIds);
+  expect(first.more).toBe(true);
+  store.recordSynced([], first.removed);
+  const second = nextBatch(store, opts);
+  expect(second.request.deletedPromptIds).toEqual(['gone100000']);
+  expect(second.more).toBe(false);
+  store.recordSynced([], second.removed);
+
+  // About 4 MB of prompt text: more than one request may carry under the server's 5 MB limit.
+  for (let i = 0; i < 200; i++) store.saveEvent(ev(`big${String(i).padStart(3, '0')}`, '2026-12-10T10:00:00.000Z', { text: 'x'.repeat(20_000) }), []);
+  const big = nextBatch(store, opts);
+  expect(big.more).toBe(true);
+  expect(big.request.prompts.length).toBeGreaterThan(100);
+  expect(big.request.prompts.length).toBeLessThan(200);
+  expect(Buffer.byteLength(JSON.stringify(big.request))).toBeLessThan(5 * 1024 * 1024);
+  store.recordSynced(big.sent, big.removed);
+  expect(nextBatch(store, opts).request.prompts).toHaveLength(200 - big.request.prompts.length);
+  store.close();
 });

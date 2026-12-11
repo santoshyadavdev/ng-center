@@ -8,18 +8,19 @@ import { agentsHasLine } from './agents-md.js';
  * in AGENTS.md, instead of in every prompt. Generic prompt-quality rules have no AGENTS.md line.
  */
 export function ruleLine(ruleId: string, profile: ProjectProfile): string | null {
+  // Findings can come from before the project changed, so each line is checked against the project as it is now.
   const major = profile.angularVersion && semver.valid(semver.coerce(profile.angularVersion)) ? semver.major(semver.coerce(profile.angularVersion)!) : null;
   switch (ruleId) {
     case 'ng/control-flow':
-      return 'Use built-in control flow in templates (`@if`, `@for` with `track`, `@switch`), not `*ngIf`, `*ngFor` or `*ngSwitch`.';
+      return !profile.controlFlow ? null : 'Use built-in control flow in templates (`@if`, `@for` with `track`, `@switch`), not `*ngIf`, `*ngFor` or `*ngSwitch`.';
     case 'ng/standalone':
-      return 'This project uses standalone components. Do not create NgModules; list dependencies in the component `imports`.';
+      return !profile.standalone ? null : 'This project uses standalone components. Do not create NgModules; list dependencies in the component `imports`.';
     case 'ng/signal-io':
-      return 'Use `input()`, `output()` and `model()` for component inputs and outputs, not `@Input`, `@Output` or `EventEmitter`.';
+      return !profile.signals ? null : 'Use `input()`, `output()` and `model()` for component inputs and outputs, not `@Input`, `@Output` or `EventEmitter`.';
     case 'ng/inject-fn':
       return 'Use `inject()` for dependency injection instead of constructor parameters.';
     case 'ng/zoneless':
-      return 'This app is zoneless. Do not use `NgZone` or rely on zone.js; use signals to trigger change detection.';
+      return !profile.zoneless ? null : 'This app is zoneless. Do not use `NgZone` or rely on zone.js; use signals to trigger change detection.';
     case 'ng/test-runner':
       return profile.testRunner === 'none' ? null : `Unit tests run with ${profile.testRunner === 'karma' ? 'Karma and Jasmine' : profile.testRunner[0]!.toUpperCase() + profile.testRunner.slice(1)}.`;
     case 'ng/version-unstated':

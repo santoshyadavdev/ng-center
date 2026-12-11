@@ -33,7 +33,8 @@ export function removeNames(text: string, names: string[]): string {
     // Logins and full names are matched case-insensitively; single name parts only when capitalized.
     for (const term of terms) {
       const caseless = !/^\p{Lu}[\p{Ll}'-]+$/u.test(term);
-      const re = new RegExp(`(?<![\\p{L}\\p{N}_/@.-])${escape(term)}(?![\\p{L}\\p{N}_-])`, caseless ? 'giu' : 'gu');
+      // `@` is allowed before a name, so `@psharma` mentions are replaced too; emails were handled above.
+      const re = new RegExp(`(?<![\\p{L}\\p{N}_/.-])${escape(term)}(?![\\p{L}\\p{N}_-])`, caseless ? 'giu' : 'gu');
       out = out.replace(re, NAME);
     }
   }

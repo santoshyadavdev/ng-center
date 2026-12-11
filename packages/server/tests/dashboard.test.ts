@@ -296,10 +296,11 @@ describe('team mode limits', () => {
 describe('privacy', () => {
   it('no response contains a developer id or an uploader login', async () => {
     // Exercise every read route once more in this test, then check all replies of the file so far.
-    for (const p of ['overview', 'prompts', 'scores', 'mistakes', 'digest', 'suggestions', 'repos']) await get(`/api/${p}?repo=acme/web`);
-    await get('/api/v1/repos');
+    const routes = [...['overview', 'prompts', 'scores', 'mistakes', 'digest', 'suggestions', 'repos'].map((p) => `/api/${p}?repo=acme/web`), '/api/v1/repos'];
+    for (const path of routes) await get(path);
     const replies = [...allReplies, ...app.replies];
-    expect(replies.length).toBeGreaterThan(50);
+    // Each route requested here answered successfully, so its reply is among those checked below.
+    for (const path of routes) expect(app.replies.some((r) => r.path === path && !r.text.includes('"error"')), path).toBe(true);
     for (const r of replies) {
       // Error messages may name the caller themselves; successful answers name nobody.
       if (r.text.includes('"error"')) continue;
