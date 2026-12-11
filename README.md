@@ -8,17 +8,22 @@ Everything stays on your machine. ngcoach never sends prompts anywhere. Prompts 
 
 ## Requirements
 
-Node.js 22.13 or newer (uses the built-in `node:sqlite`).
+Running ngcoach needs Node.js 22.13 or newer (it uses the built-in `node:sqlite`).
+
+Building it from source needs more, because the Angular CLI that builds the dashboard supports only Node.js 22.22.3+, 24.15+ or 26+. The workspace's `engines` field says the same.
 
 ## Install
 
 ngcoach is not published to npm yet. Build it from a clone:
 
 ```bash
-pnpm install && pnpm build && pnpm link --global   # puts `ngcoach` on your PATH
+pnpm install && pnpm build                 # builds the dashboard, then the CLI
+cd packages/ngcoach && pnpm link --global   # puts `ngcoach` on your PATH
 ```
 
-Or skip the link and run `node dist/bin.js <command>` from the clone.
+Or skip the link and run `node packages/ngcoach/dist/bin.js <command>` from the clone.
+
+The repo is a pnpm workspace: `packages/ngcoach` is the CLI, `packages/dashboard` is the Angular dashboard, and `plugin/` is the Claude Code plugin.
 
 ## Usage
 
@@ -61,6 +66,26 @@ To turn the plugin on for everyone who opens a repo, commit this to `.claude/set
 ```
 
 Each teammate still runs `ngcoach init` and installs the CLI; nothing is captured for them until they do.
+
+### Dashboard and digest
+
+```bash
+ngcoach dashboard          # opens http://127.0.0.1:4517/#token=... for this repo (the link holds a per-run key)
+ngcoach dashboard --port 5000 --no-open
+ngcoach digest             # last 24 hours: trend, most frequent issues, hints
+ngcoach digest --since 7d --json
+```
+
+The dashboard has these views:
+- **Overview**: totals, recent trend and top issues
+- **History**: every prompt with its findings, and delete buttons
+- **Score over time**: lower is better
+- **Recurring mistakes**
+- **Repos**
+- **Search**: full text
+- **Digest**
+
+It listens on 127.0.0.1 only, and each run uses a new access token, so other websites and other computers can't read your prompts. Stop it with Ctrl+C.
 
 ### Set up a repo
 

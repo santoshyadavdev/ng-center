@@ -1,0 +1,12 @@
+{
+  "/api": {
+    "target": "http://127.0.0.1:4517",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/config.json": {
+    "target": "http://127.0.0.1:4517",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

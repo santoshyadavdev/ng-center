@@ -1,0 +1,36 @@
+{
+  "name": "ngcoach",
+  "version": "0.2.0",
+  "description": "Angular-aware prompt coach for AI coding agents",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "ngcoach": "dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-dashboard.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "semver": "^7",
+    "zod": "^3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/semver": "^7.8.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/santoshyadavdev/ng-center.git",
+    "directory": "packages/ngcoach"
+  }
+}

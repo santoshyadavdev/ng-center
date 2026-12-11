@@ -1,0 +1,57 @@
+import { httpResource } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Repos } from '../api.types';
+import { ApiService } from '../core/api.service';
+import { formatScore } from '../core/format';
+import { ViewState } from '../shared/view-state';
+
+@Component({
+  selector: 'app-repos',
+  imports: [ViewState],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h1>Repos</h1>
+    <p class="muted">Repos this machine has captured prompts for.</p>
+
+    <app-view-state
+      [loading]="repos.isLoading()"
+      [error]="repos.error()"
+      [empty]="!items().length"
+      emptyText="No repos yet. Run \`ngcoach init\` in a repo to start."
+    >
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Repo</th>
+              <th scope="col">Initialized</th>
+              <th scope="col" class="num">Prompts</th>
+              <th scope="col" class="num">Average score <small>(lower is better)</small></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of items(); track r.repo) {
+              <tr [class.current]="r.current" [attr.aria-current]="r.current ? 'true' : null">
+                <th scope="row">
+                  <code>{{ r.repo }}</code>
+                  @if (r.current) {
+                    <span class="tag tag-accent">current</span>
+                  }
+                </th>
+                <td>{{ r.initialized ? 'Yes' : 'No' }}</td>
+                <td class="num">{{ r.initialized ? r.prompts : '—' }}</td>
+                <td class="num">{{ r.initialized ? fmt(r.averageScore) : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-view-state>
+  `,
+})
+export class ReposView {
+  private readonly api = inject(ApiService);
+  protected readonly repos = httpResource<Repos>(() => this.api.request('repos'));
+  protected readonly items = computed(() => (this.repos.hasValue() ? this.repos.value().items : []));
+  protected readonly fmt = formatScore;
+}

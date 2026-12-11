@@ -1,0 +1,245 @@
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import type { AgentId, Finding, Outcome, PromptEvent, Severity } from '../core/index.js';
+
+export interface StoredEvent extends PromptEvent {
+  findings: Finding[];
+}
+
+export interface SourceEntry {
+  event: PromptEvent;
+  findings: Finding[];
+}
+
+export interface EventFilter {
+  agent?: AgentId;
+  /** Full-text search over prompt and follow-up text; the last word matches as a prefix. */
+  q?: string;
+  since?: string;
+}
+
+const SCHEMA = `
+  create table if not exists events (
+    id text primary key,
+    agent text not null,
+    session_id text not null,
+    timestamp text not null,
+    repo text,
+    text text not null,
+    follow_ups text not null,
+    outcome text not null,
+    source text
+  );
+  create table if not exists findings (
+    event_id text not null references events(id) on delete cascade,
+    rule_id text not null,
+    severity text not null,
+    message text not null,
+    evidence text not null
+  );
+  create index if not exists findings_event on findings(event_id);
+  create index if not exists events_source on events(source);
+  create table if not exists deleted (id text primary key, deleted_at text not null);
+  create table if not exists deleted_pending (source text not null, text text not null, primary key (source, text));
+  create table if not exists meta (key text primary key, value text not null);
+  create virtual table if not exists events_fts using fts5(text, follow_ups, content='events', content_rowid='rowid');
+  create trigger if not exists events_fts_insert after insert on events begin
+    insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
+  end;
+  create trigger if not exists events_fts_delete after delete on events begin
+    insert into events_fts(events_fts, rowid, text, follow_ups) values ('delete', old.rowid, old.text, old.follow_ups);
+  end;
+  create trigger if not exists events_fts_update after update on events begin
+    insert into events_fts(events_fts, rowid, text, follow_ups) values ('delete', old.rowid, old.text, old.follow_ups);
+    insert into events_fts(rowid, text, follow_ups) values (new.rowid, new.text, new.follow_ups);
+  end;
+`;
+
+interface EventRow {
+  id: string;
+  agent: AgentId;
+  session_id: string;
+  timestamp: string;
+  repo: string | null;
+  text: string;
+  follow_ups: string;
+  outcome: Outcome;
+}
+
+/** Turn free text into a safe FTS5 query: each word quoted, the last one as a prefix. Null for no words. */
+export function ftsQuery(q: string): string | null {
+  const words = q.match(/[\p{L}\p{N}_]+/gu);
+  if (!words) return null;
+  return words.map((w, i) => `"${w}"${i === words.length - 1 ? '*' : ''}`).join(' ');
+}
+
+function whereClause(filter: EventFilter): { where: string; args: string[] } {
+  const where: string[] = [];
+  const args: string[] = [];
+  if (filter.agent) (where.push('agent = ?'), args.push(filter.agent));
+  if (filter.since) (where.push('timestamp >= ?'), args.push(filter.since));
+  const match = filter.q === undefined ? null : ftsQuery(filter.q);
+  if (match !== null) (where.push('rowid in (select rowid from events_fts where events_fts match ?)'), args.push(match));
+  return { where: where.length ? `where ${where.join(' and ')}` : '', args };
+}
+
+export class Store {
+  private readonly db: DatabaseSync;
+
+  constructor(path: string) {
+    if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+    this.db = new DatabaseSync(path);
+    // WAL lets hooks, scans and the dashboard use the database at the same time. secure_delete overwrites
+    // deleted rows so deleted prompts do not stay readable in free pages.
+    this.db.exec('pragma journal_mode = wal; pragma secure_delete = on; pragma foreign_keys = on; pragma busy_timeout = 5000;');
+    // One transaction: tables, the search index and its triggers appear together, or not at all.
+    this.tx(() => {
+      const hadIndex = this.db.prepare("select 1 from sqlite_master where name = 'events_fts'").get() !== undefined;
+      this.db.exec(SCHEMA);
+      // A database from before search existed: index the prompts it already holds.
+      if (!hadIndex) this.db.exec("insert into events_fts(events_fts) values ('rebuild')");
+      // FTS5 keeps deleted terms in its index until a merge unless secure-delete is on (SQLite 3.44+).
+      const secure = this.db.prepare("select v from events_fts_config where k = 'secure-delete'").get() as { v: number } | undefined;
+      if (secure?.v !== 1) this.db.exec("insert into events_fts(events_fts, rank) values ('secure-delete', 1)");
+    });
+  }
+
+  saveEvent(e: PromptEvent, findings: Finding[], source: string | null = null): void {
+    this.tx(() => this.insertEvent(e, findings, source));
+  }
+
+  /** Replace everything previously stored for `source` (events and their findings) with `entries`. */
+  replaceSource(source: string, entries: SourceEntry[]): void {
+    this.tx(() => {
+      this.db.prepare('delete from events where source = ?').run(source);
+      for (const { event, findings } of entries) this.insertEvent(event, findings, source);
+    });
+  }
+
+  listEvents(filter: EventFilter = {}): StoredEvent[] {
+    const { where, args } = whereClause(filter);
+    const sql = `select * from events ${where} order by timestamp desc, id`;
+    const rows = this.db.prepare(sql).all(...args) as unknown as EventRow[];
+    const findingsStmt = this.db.prepare(
+      'select rule_id, severity, message, evidence from findings where event_id = ? order by rowid',
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      agent: r.agent,
+      sessionId: r.session_id,
+      timestamp: r.timestamp,
+      repo: r.repo,
+      text: r.text,
+      followUps: JSON.parse(r.follow_ups) as string[],
+      outcome: r.outcome,
+      findings: (
+        findingsStmt.all(r.id) as unknown as Array<{ rule_id: string; severity: Severity; message: string; evidence: string }>
+      ).map((f) => ({ ruleId: f.rule_id, severity: f.severity, message: f.message, evidence: f.evidence })),
+    }));
+  }
+
+  countEvents(filter: EventFilter = {}): number {
+    const { where, args } = whereClause(filter);
+    const row = this.db.prepare(`select count(*) as n from events ${where}`).get(...args) as { n: number };
+    return row.n;
+  }
+
+  /** Ids of stored prompts that start with `prefix`. */
+  resolveId(prefix: string): string[] {
+    const rows = this.db
+      .prepare("select id from events where substr(id, 1, length(?)) = ? order by id")
+      .all(prefix, prefix) as unknown as Array<{ id: string }>;
+    return rows.map((r) => r.id);
+  }
+
+  /** Delete prompts and remember their ids so no later scan imports them again. Returns how many were stored. */
+  deleteEvents(ids: string[], now: Date = new Date()): number {
+    let removed = 0;
+    this.tx(() => {
+      const del = this.db.prepare('delete from events where id = ?');
+      const mark = this.db.prepare('insert or ignore into deleted (id, deleted_at) values (?, ?)');
+      const find = this.db.prepare('select source, text, outcome from events where id = ?');
+      const markPending = this.db.prepare('insert or ignore into deleted_pending (source, text) values (?, ?)');
+      for (const id of ids) {
+        // A pending prompt (from the hook) gets a new id once its turn is complete. Remember it by source and
+        // text, so the Stop hook and scan don't bring it back under that new id.
+        const row = find.get(id) as { source: string | null; text: string; outcome: string } | undefined;
+        if (row?.outcome === 'pending' && row.source) markPending.run(row.source, row.text);
+        removed += Number(del.run(id).changes);
+        mark.run(id, now.toISOString());
+      }
+    });
+    return removed;
+  }
+
+  deleteAll(now: Date = new Date()): number {
+    const ids = (this.db.prepare('select id from events').all() as unknown as Array<{ id: string }>).map((r) => r.id);
+    return this.deleteEvents(ids, now);
+  }
+
+  /** Prompts older than this ISO time are never stored (set by `ngcoach init --no-history`); null imports everything. */
+  importSince(): string | null {
+    const row = this.db.prepare("select value from meta where key = 'import_since'").get() as { value: string } | undefined;
+    return row ? row.value : null;
+  }
+
+  setImportSince(iso: string | null): void {
+    if (iso === null) this.db.prepare("delete from meta where key = 'import_since'").run();
+    else this.db.prepare("insert into meta (key, value) values ('import_since', ?) on conflict(key) do update set value = excluded.value").run(iso);
+  }
+
+  countDeleted(): number {
+    return (this.db.prepare('select count(*) as n from deleted').get() as { n: number }).n;
+  }
+
+  isDeleted(id: string): boolean {
+    return this.db.prepare('select 1 from deleted where id = ?').get(id) !== undefined;
+  }
+
+  /** Remove all prompts so a rebuild can re-import them. Deleted ids are kept, so deleted prompts stay deleted. */
+  clear(): void {
+    this.db.exec('delete from findings; delete from events;');
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  private insertEvent(e: PromptEvent, findings: Finding[], source: string | null): void {
+    if (this.isDeleted(e.id)) return;
+    if (source && e.outcome !== 'pending') {
+      const gone = this.db.prepare('delete from deleted_pending where source = ? and text = ?').run(source, e.text);
+      if (gone.changes) {
+        // The complete form of a prompt deleted while pending: delete it for good under its final id too.
+        this.db.prepare('insert or ignore into deleted (id, deleted_at) values (?, ?)').run(e.id, new Date().toISOString());
+        return;
+      }
+    }
+    this.db
+      .prepare(
+        `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         on conflict(id) do update set agent = excluded.agent, session_id = excluded.session_id,
+           timestamp = excluded.timestamp, repo = excluded.repo, text = excluded.text,
+           follow_ups = excluded.follow_ups, outcome = excluded.outcome, source = excluded.source`,
+      )
+      .run(e.id, e.agent, e.sessionId, e.timestamp, e.repo, e.text, JSON.stringify(e.followUps), e.outcome, source);
+    this.db.prepare('delete from findings where event_id = ?').run(e.id);
+    const insert = this.db.prepare(
+      'insert into findings (event_id, rule_id, severity, message, evidence) values (?, ?, ?, ?, ?)',
+    );
+    for (const f of findings) insert.run(e.id, f.ruleId, f.severity, f.message, f.evidence);
+  }
+
+  private tx(fn: () => void): void {
+    this.db.exec('begin immediate');
+    try {
+      fn();
+      this.db.exec('commit');
+    } catch (err) {
+      this.db.exec('rollback');
+      throw err;
+    }
+  }
+}

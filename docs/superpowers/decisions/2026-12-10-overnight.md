@@ -35,3 +35,31 @@ reviewed and reversed. Newest at the bottom of each milestone.
 - `ngcoach privacy [private|share]` stores the choice in `.ngcoach/data/local.json` (git-ignored). Private is
   the default, as decided. It has no effect until the team server exists (M5).
 - Plugin and package versions are both 0.2.0, kept equal by a test (the shared version rule from spec §12.3).
+
+## Milestone 3: workspace, dashboard and digest
+
+- **pnpm workspace**: the CLI moved to `packages/ngcoach` (published as `ngcoach`), and the Angular app lives in
+  `packages/dashboard` (private). The root `package.json` is a private workspace root. `plugin/` and
+  `.claude-plugin/` stay at the root, because the marketplace must be at the repo root.
+- **Angular 22.3** (latest), generated with the Angular CLI. `@angular/cli` and `@angular/build` are pinned to
+  **22.3.0**, not 22.3.1: this machine's pnpm refuses packages published less than a day ago, and 22.3.1 came
+  out today. Unpin after a day if you like. I did not loosen the release-age policy. The lockfile was
+  re-resolved from scratch under that policy.
+- **No chart library**: charts are hand-written SVG, to keep the bundle small and avoid a dependency.
+- **The built dashboard ships inside the npm package** (`dist/ui`), copied by
+  `packages/ngcoach/scripts/copy-dashboard.mjs`. A root `pnpm build` builds the dashboard first, then the CLI.
+- **`ngcoach dashboard` security**: it binds to 127.0.0.1 only, on default port **4517**.
+  - Requests whose Host header isn't `127.0.0.1:<port>` or `localhost:<port>` are refused, which blocks DNS
+    rebinding.
+  - Every `/api` call needs a random per-run token, served from `/config.json` and sent as
+    `X-Ngcoach-Token`. Other websites can't read that file cross-origin, so they can't call the API.
+- **`/config.json` doubles as the team-mode config** from spec §12.2 (`mode`, `apiBase`, `token`), so local
+  and team dashboards load configuration the same way.
+- **Search** uses SQLite FTS5 over prompt and follow-up text, kept in sync by triggers. User input is turned
+  into quoted words with a prefix match on the last one, so FTS syntax can't break the query.
+- **Score over time** uses UTC days, and weeks starting on Monday (UTC). Empty buckets are returned as zero.
+- **Digest** compares the window with the previous window of the same length. "Better" means a lower average
+  weakness score. When either window has no prompts the trend is "no-data", not a guess. The default window is
+  24h, as decided.
+- **Repos view (local)** lists every repo this machine has seen prompts for (from `~/.ngcoach/state.db`),
+  marking which are set up. Prompt counts are shown only for repos that are set up.
