@@ -18,5 +18,5 @@ docker compose up -d --build   # server, dashboard and Postgres on one machine
 ```
 
 - [Docker and Postgres](/self-hosting/docker/): GitHub OAuth app, settings, HTTPS, backups and upgrading.
-- [Team dashboard on Cloudflare](/self-hosting/cloudflare/): the static dashboard on Cloudflare with Wrangler.
+- [Team dashboard on Cloudflare](/self-hosting/cloudflare/): the static dashboard on Cloudflare with the Cloudflare CLI (`cf`).
 - [Team server reference](/self-hosting/server-reference/): every environment variable and API route.

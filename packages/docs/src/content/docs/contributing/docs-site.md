@@ -1,6 +1,6 @@
 ---
 title: Docs site
-description: Edit, preview and deploy this documentation site with Astro and Wrangler.
+description: Edit, preview and deploy this documentation site with Astro and the Cloudflare CLI (cf).
 sidebar:
   order: 2
 ---
@@ -16,11 +16,16 @@ Link to other pages with site paths such as `/guides/team-mode/`, not file names
 
 ## Deploy to Cloudflare
 
-The site deploys as a Cloudflare Worker with static assets, with the Cloudflare CLI, [Wrangler](https://developers.cloudflare.com/workers/wrangler/). The configuration is `packages/docs/wrangler.jsonc`; no Worker code is needed.
+The site deploys as an assets-only Cloudflare Worker with the Cloudflare CLI, [`cf`](https://developers.cloudflare.com/cf/).
+The configuration is `packages/docs/cloudflare.config.ts`; no Worker code is needed.
 
 ```bash
-pnpm --filter @ngcoach/docs exec wrangler login   # once
-pnpm docs:deploy                                  # builds, then runs wrangler deploy
+pnpm --filter @ngcoach/docs exec cf auth login   # once; in CI set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID instead
+pnpm docs:deploy                                 # builds, then runs cf deploy ./dist
 ```
 
-The site is then at `https://ngcoach-docs.<your-subdomain>.workers.dev`. For a custom domain, uncomment `routes` in `wrangler.jsonc` and set `site` in `astro.config.mjs` to the same URL.
+To check a deploy without uploading or signing in, run `pnpm --filter @ngcoach/docs exec cf deploy ./dist --dry-run`
+after `pnpm docs:build`.
+
+The site is then at `https://ngcoach-docs.<your-subdomain>.workers.dev`. For a custom domain, uncomment `domains` in
+`cloudflare.config.ts` and set `site` in `astro.config.mjs` to the same URL.
