@@ -151,18 +151,21 @@ describe('FetchGitHub', () => {
       await expect(gh.openAgentsPr('t', 'acme', 'web', { id: 1, line: 'x' })).rejects.toMatchObject({ status: 409, message: expect.stringContaining('expected def') });
     });
 
-    it('a retry reuses the branch and the pull request a failed attempt left behind', async () => {
+    it('a retry reuses the branch and the pull request a failed attempt left behind, without rewriting the branch', async () => {
       const { gh, seen } = client((m, url, b) => {
         if (m === 'POST' && url.pathname.endsWith('/git/refs')) return { status: 422, body: { message: 'Reference already exists' } };
-        if (m === 'PATCH') return { status: 200, body: {} };
+        if (m === 'GET' && url.pathname.endsWith('/contents/AGENTS.md') && url.searchParams.get('ref') === 'ngcoach/agents-md-3')
+          return { status: 200, body: { sha: 'branch789', content: Buffer.from('# AGENTS.md\n\n- A maintainer line\n').toString('base64') } };
         if (m === 'POST' && url.pathname.endsWith('/pulls')) return { status: 422, body: { message: 'A pull request already exists' } };
         if (m === 'GET' && url.pathname.endsWith('/pulls')) return { status: 200, body: [{ html_url: 'https://github.com/acme/web/pull/7' }] };
         return repoHandler(null)(m, url, b, {});
       });
       expect(await gh.openAgentsPr('t', 'acme', 'web', { id: 3, line: 'x' })).toEqual({ status: 'pr-opened', url: 'https://github.com/acme/web/pull/7' });
-      const patch = seen.find((s) => s.method === 'PATCH')!;
-      expect(patch.path).toBe('/repos/acme/web/git/refs/heads/ngcoach/agents-md-3');
-      expect(patch.body).toEqual({ sha: 'head123', force: true });
+      expect(seen.some((s) => s.method === 'PATCH')).toBe(false);
+      // The line goes on top of what the branch already has.
+      const put = seen.find((s) => s.method === 'PUT')!.body;
+      expect(put).toMatchObject({ branch: 'ngcoach/agents-md-3', sha: 'branch789' });
+      expect(Buffer.from(put.content, 'base64').toString()).toBe('# AGENTS.md\n\n- A maintainer line\n\n## Learned from ngcoach\n\n- x\n');
       expect(seen.at(-1)!.path).toBe('/repos/acme/web/pulls?state=open&head=acme%3Angcoach%2Fagents-md-3');
     });
   });

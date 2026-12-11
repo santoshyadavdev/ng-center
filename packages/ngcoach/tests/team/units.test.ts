@@ -46,6 +46,7 @@ test('names: known people, emails, honorifics and addressed names; not Angular s
   expect(removeNames('Priya Sharma said to ask psharma or PSharma', names)).toBe('[NAME] said to ask [NAME] or [NAME]');
   expect(removeNames('as Priya wrote, see priya-utils', names)).toBe('as [NAME] wrote, see priya-utils');
   expect(removeNames('mail jan.devries@acme.dev or bob@x.io', names)).toBe('mail [NAME] or [NAME]');
+  expect(removeNames('ping @psharma and @Priya', names)).toBe('ping @[NAME] and @[NAME]');
   expect(removeNames('Dr. Alice Moore wants it; thanks Jan de Vries; ask Claude to fix it', [])).toBe('[NAME] wants it; thanks [NAME]; ask Claude to fix it');
   const ng = 'use @if and @for in @Component, import from @angular/core, inject(Store)';
   expect(removeNames(ng, ['Store'])).toBe(ng.replace('inject(Store)', 'inject([NAME])'));
@@ -125,4 +126,30 @@ test('device flow: pending, slow_down, then a token with expiry; denial and expi
   const once = (body: object) => (async () => new Response(JSON.stringify(body))) as typeof fetch;
   await expect(pollDeviceToken(once({ error: 'access_denied' }), 'c', code, async () => {}, () => 0)).rejects.toThrow(/cancelled/);
   await expect(pollDeviceToken(once({ error: 'expired_token' }), 'c', code, async () => {}, () => 0)).rejects.toThrow(/expired/);
+});
+
+test('batches: deletions and prompt text are split over requests; only what a request carries is acknowledged', () => {
+  const store = new Store(':memory:');
+  const opts = { repo: 'acme/web', developerId: 'dev-12345678', mode: 'share' as const, names: [] };
+  store.recordSynced(Array.from({ length: 100_001 }, (_, i) => ({ id: `gone${i}`, hash: 'h' })), []);
+  const first = nextBatch(store, opts);
+  expect(first.request.deletedPromptIds).toHaveLength(100_000);
+  expect(first.removed).toEqual(first.request.deletedPromptIds);
+  expect(first.more).toBe(true);
+  store.recordSynced([], first.removed);
+  const second = nextBatch(store, opts);
+  expect(second.request.deletedPromptIds).toEqual(['gone100000']);
+  expect(second.more).toBe(false);
+  store.recordSynced([], second.removed);
+
+  // About 4 MB of prompt text: more than one request may carry under the server's 5 MB limit.
+  for (let i = 0; i < 200; i++) store.saveEvent(ev(`big${String(i).padStart(3, '0')}`, '2026-12-10T10:00:00.000Z', { text: 'x'.repeat(20_000) }), []);
+  const big = nextBatch(store, opts);
+  expect(big.more).toBe(true);
+  expect(big.request.prompts.length).toBeGreaterThan(100);
+  expect(big.request.prompts.length).toBeLessThan(200);
+  expect(Buffer.byteLength(JSON.stringify(big.request))).toBeLessThan(5 * 1024 * 1024);
+  store.recordSynced(big.sent, big.removed);
+  expect(nextBatch(store, opts).request.prompts).toHaveLength(200 - big.request.prompts.length);
+  store.close();
 });

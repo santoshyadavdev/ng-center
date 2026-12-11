@@ -97,6 +97,17 @@ test('login refuses a server that asks GitHub for more access than ngcoach needs
   expect(calls.some((c) => c.url.includes('/login/device/code'))).toBe(false);
 });
 
+test('login can pin the team server’s GitHub OAuth app', async () => {
+  initTeam();
+  out = [];
+  env.NGCOACH_GITHUB_CLIENT_ID = 'Iv1.other';
+  expect(await team('login')).toBe(1);
+  expect(text()).toContain('uses GitHub OAuth app Iv1.abc, not Iv1.other');
+  expect(calls.some((c) => c.url.includes('/login/device/code'))).toBe(false);
+  env.NGCOACH_GITHUB_CLIENT_ID = 'Iv1.abc';
+  expect(await team('login')).toBe(0);
+});
+
 test('sync refuses while another process is sending, and a refresh never brings back a signed-out account', async () => {
   initTeam();
   seed();

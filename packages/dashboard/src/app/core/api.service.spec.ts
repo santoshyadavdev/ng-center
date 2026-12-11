@@ -81,6 +81,11 @@ describe('ApiService', () => {
     expect(parseConfig({ mode: 'team', apiBase: 'http://127.0.0.1:8080' }).apiBase).toBe('http://127.0.0.1:8080');
     expect(() => parseConfig({ mode: 'team', apiBase: 'http://ngcoach.example.com' })).toThrow(/https/);
     expect(() => parseConfig({ mode: 'team', apiBase: 'not a url' })).toThrow(/https/);
+    // Same-origin API: the page itself must be https or local.
+    expect(parseConfig({ mode: 'team', apiBase: '' }, 'https://ngcoach.example.com').apiBase).toBe('');
+    expect(parseConfig({ mode: 'team', apiBase: '' }, 'http://localhost:4200').apiBase).toBe('');
+    expect(() => parseConfig({ mode: 'team', apiBase: '' }, 'http://ngcoach.example.com')).toThrow(/https/);
+    expect(parseConfig({ mode: 'local', apiBase: '' }, 'http://127.0.0.1:4517').mode).toBe('local');
   });
 
   it('loads config.json from a relative URL', async () => {

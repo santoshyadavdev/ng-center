@@ -121,6 +121,23 @@ describe('POST /api/v1/sync', () => {
     expect((await sync('tok-alice', { developerId: DEV_A, deletedPromptIds: ['a1'] })).body.deletedPrompts).toBe(1);
   });
 
+  it('another account is refused even when the developer id holds only AGENTS.md lines', async () => {
+    await sync('tok-alice', { developerId: DEV_A, candidates: [{ line: 'Keep', reason: '' }] });
+    expect((await sync('tok-bob', { developerId: DEV_A, candidates: [] })).status).toBe(403);
+    expect(await db.query('SELECT line FROM candidates')).toEqual([{ line: 'Keep' }]);
+  });
+
+  it('refuses a share request built before a private one it already applied', async () => {
+    await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1')], snapshotAt: '2026-12-10T10:00:00.000Z' });
+    await sync('tok-alice', { developerId: DEV_A, mode: 'private', snapshotAt: '2026-12-10T11:00:00.000Z' });
+    const stale = await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1')], snapshotAt: '2026-12-10T10:30:00.000Z' });
+    expect(stale.status).toBe(409);
+    expect(await promptRows()).toEqual([]);
+    // A share request made after going private (the developer switched back) is fine.
+    expect((await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1')], snapshotAt: '2026-12-10T12:00:00.000Z' })).status).toBe(200);
+    expect(await promptRows()).toHaveLength(1);
+  });
+
   it('with uploaders stored, rows uploaded without a login can be deleted by anyone with the developer id', async () => {
     await start(false);
     await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1')] });

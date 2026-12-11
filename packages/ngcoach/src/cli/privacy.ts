@@ -17,9 +17,11 @@ export function cmdPrivacy(args: string[], write: Write, cwd: string): number {
   const settings = readLocalSettings(opened.repo);
   try {
     if (mode && mode !== settings.mode) {
-      // Mark the change for sync first: if that fails, the mode stays as it was and running this again works.
+      // Marked before (if that fails, nothing changed and running this again works) and after the switch (a sync
+      // reads the change revision before the mode, so a sync running now can't acknowledge the switch unseen).
       opened.store.markChanged();
       updateLocalSettings(opened.repo, { mode });
+      opened.store.markChanged();
     }
   } finally {
     opened.store.close();

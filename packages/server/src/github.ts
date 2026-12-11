@@ -177,6 +177,14 @@ export class FetchGitHub implements GitHubClient {
     return this.tokenRequest({ grant_type: 'refresh_token', refresh_token: refreshToken });
   }
 
+  /** AGENTS.md on `ref`: its text and blob sha, or null text when the file doesn't exist. */
+  private async readAgents(token: string, base: string, ref: string): Promise<{ text: string | null; sha?: string }> {
+    const file = await this.call(token, 'GET', `${base}/contents/AGENTS.md?ref=${seg(ref)}`);
+    if (file.status === 200) return { text: Buffer.from(String(file.data.content ?? ''), 'base64').toString('utf8'), sha: String(file.data.sha) };
+    if (file.status === 404) return { text: null };
+    throw this.error(file, 'GET', `${base}/contents/AGENTS.md`);
+  }
+
   async openAgentsPr(token: string, owner: string, repo: string, suggestion: { id: number; line: string }): Promise<AgentsPrResult> {
     const base = `/repos/${seg(owner)}/${seg(repo)}`;
     const info = await this.ok(token, 'GET', base);
@@ -184,30 +192,30 @@ export class FetchGitHub implements GitHubClient {
     const head = await this.ok(token, 'GET', `${base}/git/ref/heads/${refPath(defaultBranch)}`);
     const headSha = String(head.object.sha);
 
-    const file = await this.call(token, 'GET', `${base}/contents/AGENTS.md?ref=${seg(defaultBranch)}`);
-    let current: string | null = null;
-    let fileSha: string | undefined;
-    if (file.status === 200) {
-      current = Buffer.from(String(file.data.content ?? ''), 'base64').toString('utf8');
-      fileSha = String(file.data.sha);
-    } else if (file.status !== 404) {
-      throw this.error(file, 'GET', `${base}/contents/AGENTS.md`);
-    }
-
+    const { text: current, sha: fileSha } = await this.readAgents(token, base, defaultBranch);
     const next = appendLineToText(current, suggestion.line);
     if (next === null) return { status: 'already-in-file' };
 
-    // A failed earlier attempt can leave this branch behind; reset it to the default branch and carry on.
     const branch = `ngcoach/agents-md-${suggestion.id}`;
     const created = await this.call(token, 'POST', `${base}/git/refs`, { ref: `refs/heads/${branch}`, sha: headSha });
-    if (created.status === 422) await this.ok(token, 'PATCH', `${base}/git/refs/heads/${refPath(branch)}`, { sha: headSha, force: true });
-    else if (created.status < 200 || created.status > 299) throw this.error(created, 'POST', `${base}/git/refs`);
-    await this.ok(token, 'PUT', `${base}/contents/AGENTS.md`, {
-      message: `AGENTS.md: add a line from ngcoach team suggestions`,
-      content: Buffer.from(next, 'utf8').toString('base64'),
-      branch,
-      ...(fileSha ? { sha: fileSha } : {}),
-    });
+    let change: { text: string; sha?: string } | null = { text: next, ...(fileSha ? { sha: fileSha } : {}) };
+    if (created.status === 422) {
+      // The branch exists, left by a failed earlier attempt (or pushed to since). Never rewrite it: add the line on
+      // top of what it has, or nothing if it has the line already.
+      const onBranch = await this.readAgents(token, base, branch);
+      const text = appendLineToText(onBranch.text, suggestion.line);
+      change = text === null ? null : { text, ...(onBranch.sha ? { sha: onBranch.sha } : {}) };
+    } else if (created.status < 200 || created.status > 299) {
+      throw this.error(created, 'POST', `${base}/git/refs`);
+    }
+    if (change) {
+      await this.ok(token, 'PUT', `${base}/contents/AGENTS.md`, {
+        message: `AGENTS.md: add a line from ngcoach team suggestions`,
+        content: Buffer.from(change.text, 'utf8').toString('base64'),
+        branch,
+        ...(change.sha ? { sha: change.sha } : {}),
+      });
+    }
     const pr = await this.call(token, 'POST', `${base}/pulls`, {
       title: `AGENTS.md: ${truncate(suggestion.line, 60)}`,
       head: branch,

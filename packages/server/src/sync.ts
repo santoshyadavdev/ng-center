@@ -36,8 +36,29 @@ export async function applySync(db: Db, s: Parsed, uploader: string | null): Pro
     const deleteOwnPrompts = async (extra = '', params: unknown[] = []) =>
       (await tx.query(`DELETE FROM prompts WHERE repo = $1 AND developer_id = $2 AND ${owns} ${extra} RETURNING 1`, [...dev, uploader, ...params])).length;
 
+    // Lock this developer's row for the transaction: another sync for the same developer waits until this one is done.
+    const [owner] = await tx.query<{ uploader_login: string | null; private_at: string | null }>(
+      `INSERT INTO developers (repo, developer_id, uploader_login) VALUES ($1, $2, $3)
+       ON CONFLICT (repo, developer_id) DO UPDATE SET uploader_login = coalesce(developers.uploader_login, excluded.uploader_login)
+       RETURNING uploader_login, ngcoach_iso(private_at) AS private_at`,
+      [...dev, uploader],
+    );
     // A developer id's data belongs to the account that sent it. Another account (a second GitHub login in the same
     // checkout, or someone who learned the id) may not replace or clear it, and must hear so instead of a success.
+    if (uploader !== null && owner?.uploader_login && owner.uploader_login !== uploader) {
+      throw new HttpError(403, 'This developer id holds data sent by another GitHub account. Sign in with that account to change or delete it.');
+    }
+    // A share request built before a private one that was already applied must not bring prompt text back.
+    if (s.snapshotAt && owner?.private_at && s.mode === 'share' && Date.parse(s.snapshotAt) < Date.parse(owner.private_at)) {
+      throw new HttpError(409, 'This sync is older than a private-mode sync already received. Run `ngcoach sync` again.');
+    }
+    if (s.mode === 'private') {
+      await tx.query(
+        `UPDATE developers SET private_at = greatest(private_at, $3::timestamptz) WHERE repo = $1 AND developer_id = $2`,
+        [...dev, s.snapshotAt ?? new Date().toISOString()],
+      );
+    }
+    // Data from before the developers table: check its rows too.
     if (uploader !== null) {
       const [other] = await tx.query(
         `SELECT 1 FROM (SELECT uploader_login FROM day_summaries WHERE repo = $1 AND developer_id = $2

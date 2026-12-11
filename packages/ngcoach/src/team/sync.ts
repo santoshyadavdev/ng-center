@@ -75,9 +75,6 @@ export async function syncRepo(repo: string, env: Env, deps: SyncDeps = {}): Pro
   const client = new TeamClient(team.server, VERSION, deps.fetch);
   const cred = await tokenFor(env, client, now());
   if (!cred) throw new SyncError(`Not signed in to ${team.server}. Run \`ngcoach login\`.`);
-  const { mode } = readLocalSettings(repo);
-  const devId = developerId(repo);
-
   let names: string[] = [...gitIdentity(repo), cred.login];
   try {
     names = [...names, ...(await client.names(cred.accessToken, slug)).names];
@@ -90,20 +87,31 @@ export async function syncRepo(repo: string, env: Env, deps: SyncDeps = {}): Pro
   mkdirSync(repoDataDir(repo), { recursive: true });
   if (!acquireLock(sendLockPath(repo))) throw new SyncBusyError('Another ngcoach sync is sending this repo’s data right now. Try again in a minute.');
   try {
-    const summary: SyncSummary = { server: team.server, repo: slug, mode, storedPrompts: 0, deletedPrompts: 0, days: 0 };
+    // The developer id is created under the lock, so two first syncs can't each pick one.
+    const devId = developerId(repo);
     const startedAt = new Date(now()).toISOString();
-    let rev: number | null = null;
+    // Snapshot: the change revision first, then the mode. `ngcoach privacy` writes the mode before marking the change,
+    // so a switch either shows up in this mode or leaves a newer revision for the next sync.
+    let rev: number;
+    const first = new Store(repoDbPath(repo));
+    try {
+      // What was sent to another server or repo says nothing about this one.
+      const target = `${team.server} ${slug}`;
+      if (first.getMeta('synced_target') !== target) {
+        first.clearSynced();
+        first.setMeta('synced_target', target);
+      }
+      rev = first.changeRevision();
+    } finally {
+      first.close();
+    }
+    const { mode } = readLocalSettings(repo);
+    const summary: SyncSummary = { server: team.server, repo: slug, mode, storedPrompts: 0, deletedPrompts: 0, days: 0 };
     for (;;) {
       const store = new Store(repoDbPath(repo));
       try {
-        // What was sent to another server says nothing about this one.
-        if (store.getMeta('synced_server') !== team.server) {
-          store.clearSynced();
-          store.setMeta('synced_server', team.server);
-        }
-        // Changes made after this point (a prompt finishing, a deletion, a privacy switch) leave the repo due again.
-        rev ??= store.changeRevision();
-        const batch = nextBatch(store, { repo: slug, developerId: devId, mode, names });
+        // snapshotAt lets the server refuse a share request older than a private one it already applied.
+        const batch = nextBatch(store, { repo: slug, developerId: devId, mode, names, snapshotAt: startedAt });
         const res = await client.sync(cred.accessToken, batch.request);
         store.recordSynced(batch.sent, batch.removed);
         if (mode === 'private') store.clearSynced();
@@ -156,10 +164,22 @@ function acquireLock(file: string): boolean {
     writeFileSync(file, String(process.pid), { flag: 'wx' });
     return true;
   } catch {
-    // A stale lock from a dead process: take it over.
-    if (lockHeld(file)) return false;
-    writeFileSync(file, String(process.pid));
-    return true;
+    // A stale lock from a dead process. Only the process that creates the claim file may replace it.
+    const claim = `${file}.claim`;
+    try {
+      writeFileSync(claim, String(process.pid), { flag: 'wx' });
+    } catch {
+      // Another process is taking over. A claim left by a crashed one is cleared for the next attempt.
+      if (!lockHeld(claim)) rmSync(claim, { force: true });
+      return false;
+    }
+    try {
+      if (lockHeld(file)) return false;
+      writeFileSync(file, String(process.pid));
+      return true;
+    } finally {
+      rmSync(claim, { force: true });
+    }
   }
 }
 

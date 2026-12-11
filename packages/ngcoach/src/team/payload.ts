@@ -10,6 +10,8 @@ export const MAX_PROMPTS_PER_REQUEST = 2000;
 const MAX_TEXT = 20_000;
 /** SyncRequest.deletedPromptIds limit in protocol.ts. */
 const MAX_DELETED = 100_000;
+/** Prompt JSON per request, below the server's 5 MB body limit with room for summaries and ids. */
+const MAX_PROMPT_BYTES = 3_500_000;
 
 export function daySummaries(events: StoredEvent[]): DaySummary[] {
   const days = new Map<string, DaySummary>();
@@ -58,7 +60,10 @@ export interface SyncBatch {
  * mode no prompt text is sent and the server drops everything it holds from this developer.
  * Pending prompts (still being answered) are left out until they are final.
  */
-export function nextBatch(store: Store, opts: { repo: string; developerId: string; mode: 'private' | 'share'; names: string[] }): SyncBatch {
+export function nextBatch(
+  store: Store,
+  opts: { repo: string; developerId: string; mode: 'private' | 'share'; names: string[]; snapshotAt?: string },
+): SyncBatch {
   // Oldest first, so a sync split over several requests sends history in order.
   const events = store
     .listEvents()
@@ -66,22 +71,29 @@ export function nextBatch(store: Store, opts: { repo: string; developerId: strin
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id));
   const synced = store.syncedHashes();
   const present = new Set(events.map((e) => e.id));
-  const removed = new Set([...synced.keys()].filter((id) => opts.mode === 'private' || !present.has(id)));
+  const syncedGone = [...synced.keys()].filter((id) => opts.mode === 'private' || !present.has(id));
   // Prompts deleted since the last sync started are sent as deletions too, even if this database never recorded
-  // sending them: a sync can reach the server and then fail before its answer is recorded.
-  if (opts.mode === 'share') for (const id of store.deletedSince(store.getMeta('last_sync_at'))) removed.add(id);
+  // sending them: a sync can reach the server and then fail before its answer is recorded. They go after the
+  // recorded ones and are not acknowledged, so the next request moves on through `syncedGone`.
+  const extra = opts.mode === 'share' ? store.deletedSince(store.getMeta('last_sync_at')).filter((id) => !synced.has(id)) : [];
+  const deleted = [...syncedGone, ...extra].slice(0, MAX_DELETED);
+  // Only deletions this request carries are acknowledged; the rest go in the next request.
+  const removed = syncedGone.slice(0, MAX_DELETED);
+  let more = syncedGone.length > MAX_DELETED;
   const prompts: SharedPrompt[] = [];
   const sent: SyncBatch['sent'] = [];
-  let more = false;
+  let bytes = 0;
   if (opts.mode === 'share') {
     for (const e of events) {
       const p = sharedPrompt(e, opts.names);
       const h = hash(p);
       if (synced.get(e.id) === h) continue;
-      if (prompts.length === MAX_PROMPTS_PER_REQUEST) {
+      const size = Buffer.byteLength(JSON.stringify(p));
+      if (prompts.length === MAX_PROMPTS_PER_REQUEST || (prompts.length && bytes + size > MAX_PROMPT_BYTES)) {
         more = true;
         break;
       }
+      bytes += size;
       prompts.push(p);
       sent.push({ id: e.id, hash: h });
     }
@@ -100,11 +112,12 @@ export function nextBatch(store: Store, opts: { repo: string; developerId: strin
       deleteAll: false,
       days: daySummaries(events),
       prompts,
-      deletedPromptIds: [...removed].slice(0, MAX_DELETED),
+      deletedPromptIds: deleted,
       candidates,
+      ...(opts.snapshotAt ? { snapshotAt: opts.snapshotAt } : {}),
     },
     sent,
-    removed: [...removed],
+    removed,
     more,
   };
 }

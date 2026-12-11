@@ -92,6 +92,12 @@ export const SyncRequest = z.object({
   prompts: z.array(SharedPrompt).max(2000),
   deletedPromptIds: z.array(z.string().max(64)).max(100_000),
   candidates: z.array(z.object({ line: z.string().min(1).max(300).regex(/^[^\r\n]*$/, 'must be a single line'), reason: z.string().max(500) })).max(100),
+  /**
+   * When the client read the state this request is built from. The server refuses a share request whose snapshot is
+   * older than a private request it already applied for the same developer (409), so a delayed upload can't bring
+   * prompt text back after the developer went private. Older CLIs leave it out.
+   */
+  snapshotAt: z.string().datetime({ offset: true }).optional(),
 });
 export type SyncRequest = z.input<typeof SyncRequest>;
 export interface SyncResponse {

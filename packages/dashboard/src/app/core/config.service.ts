@@ -17,7 +17,7 @@ export class ConfigService {
   async load(): Promise<void> {
     try {
       const raw = await firstValueFrom(this.http.get<unknown>(CONFIG_URL));
-      const config = parseConfig(raw);
+      const config = parseConfig(raw, window.location.origin);
       // `ngcoach dashboard` never serves its token; it is in the link it prints (/#token=...).
       const token = config.mode === 'local' && !config.token ? takeLinkToken(window.location, window.history, window.localStorage) : null;
       this.config.set(token ? { ...config, token } : config);
@@ -60,7 +60,8 @@ function safeTeamApiBase(apiBase: string): boolean {
   }
 }
 
-export function parseConfig(raw: unknown): DashboardConfig {
+/** `pageOrigin`: where the dashboard is served; an empty apiBase sends API calls (and the team session) there. */
+export function parseConfig(raw: unknown, pageOrigin = ''): DashboardConfig {
   if (!raw || typeof raw !== 'object') throw new ConfigError('config.json is not a JSON object.');
   const { mode, apiBase, token } = raw as Record<string, unknown>;
   if (mode !== 'local' && mode !== 'team') throw new ConfigError('config.json: mode must be "local" or "team".');
@@ -69,6 +70,9 @@ export function parseConfig(raw: unknown): DashboardConfig {
   // Team mode sends the GitHub sign-in session to apiBase: only over HTTPS, or to a server on this computer.
   if (mode === 'team' && apiBase !== '' && !safeTeamApiBase(apiBase)) {
     throw new ConfigError('config.json: apiBase must be an https:// URL (or http://127.0.0.1 / http://localhost for development).');
+  }
+  if (mode === 'team' && apiBase === '' && pageOrigin && !safeTeamApiBase(pageOrigin)) {
+    throw new ConfigError('The team dashboard must be served over https:// (or from http://127.0.0.1 / http://localhost for development).');
   }
   return token ? { mode, apiBase, token } : { mode, apiBase };
 }
