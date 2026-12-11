@@ -40,8 +40,8 @@ import { ViewState } from '../shared/view-state';
                   }
                 </th>
                 <td>{{ r.initialized ? 'Yes' : 'No' }}</td>
-                <td class="num">{{ r.prompts }}</td>
-                <td class="num">{{ fmt(r.averageScore) }}</td>
+                <td class="num">{{ r.initialized ? r.prompts : '—' }}</td>
+                <td class="num">{{ r.initialized ? fmt(r.averageScore) : '—' }}</td>
               </tr>
             }
           </tbody>

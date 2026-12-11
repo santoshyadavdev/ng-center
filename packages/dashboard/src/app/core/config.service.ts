@@ -17,7 +17,10 @@ export class ConfigService {
   async load(): Promise<void> {
     try {
       const raw = await firstValueFrom(this.http.get<unknown>(CONFIG_URL));
-      this.config.set(parseConfig(raw));
+      const config = parseConfig(raw);
+      // `ngcoach dashboard` never serves its token; it is in the link it prints (/#token=...).
+      const token = config.mode === 'local' && !config.token ? takeLinkToken(window.location, window.history, window.localStorage) : null;
+      this.config.set(token ? { ...config, token } : config);
       this.error.set(null);
     } catch (err) {
       this.error.set(err instanceof ConfigError ? err.message : 'Could not load config.json.');
@@ -26,6 +29,27 @@ export class ConfigService {
 }
 
 class ConfigError extends Error {}
+
+export const TOKEN_STORAGE_KEY = 'ngcoach-dashboard-token';
+
+/**
+ * The local token from `#token=...` in the address, remembered for other tabs and reloads, and removed from
+ * the address bar. Falls back to the remembered one. A token from an earlier run fails with 401, and the
+ * views then say to run `ngcoach dashboard` again.
+ */
+export function takeLinkToken(
+  location: Pick<Location, 'hash' | 'pathname' | 'search'>,
+  history: Pick<History, 'replaceState' | 'state'>,
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+): string | null {
+  const fromLink = /^#token=([A-Za-z0-9_-]+)$/.exec(location.hash)?.[1];
+  if (fromLink) {
+    storage.setItem(TOKEN_STORAGE_KEY, fromLink);
+    history.replaceState(history.state, '', location.pathname + location.search);
+    return fromLink;
+  }
+  return storage.getItem(TOKEN_STORAGE_KEY);
+}
 
 export function parseConfig(raw: unknown): DashboardConfig {
   if (!raw || typeof raw !== 'object') throw new ConfigError('config.json is not a JSON object.');

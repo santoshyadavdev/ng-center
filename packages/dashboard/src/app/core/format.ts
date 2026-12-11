@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiError, ApiPrompt, Digest, Mode } from '../api.types';
 
-export const EXPIRED_MESSAGE = 'This dashboard link has expired. Run `ngcoach dashboard` again.';
+export const EXPIRED_MESSAGE = 'This page needs the link `ngcoach dashboard` prints, which changes on every run. Run `ngcoach dashboard` again and open its link.';
 /** Team mode 401 (the shell also drops the session and shows sign-in). */
 export const TEAM_SESSION_MESSAGE = 'Your session has ended. Sign in again.';
 /** Team mode 403 without a server message. */
@@ -58,7 +58,8 @@ export function formatDate(iso: string | null): string {
 export function formatDay(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  // Score buckets start at UTC midnight: format in UTC so every timezone shows the bucket's own date.
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 export const AGENT_LABELS: Record<ApiPrompt['agent'], string> = {

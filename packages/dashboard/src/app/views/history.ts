@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { PromptPage } from '../api.types';
 import { ApiService } from '../core/api.service';
 import { ConfigService } from '../core/config.service';
@@ -128,6 +128,16 @@ export class HistoryView {
   protected readonly page = computed(() => Math.floor(this.offset() / PAGE_SIZE) + 1);
   protected readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
   protected readonly rangeText = computed(() => `${this.offset() + 1}–${this.offset() + this.items().length}`);
+
+  constructor() {
+    // A later page can come back empty when prompts were deleted elsewhere (another tab, `ngcoach delete`).
+    // Move to the last page that still has prompts instead of showing an empty list with no pager.
+    effect(() => {
+      if (!this.prompts.hasValue() || this.prompts.isLoading()) return;
+      const { items, total } = this.prompts.value();
+      if (items.length === 0 && this.offset() > 0) this.offset.set(Math.max(0, Math.ceil(total / PAGE_SIZE) - 1) * PAGE_SIZE);
+    });
+  }
 
   protected readonly deleter = promptDeleter((all) => {
     // After "delete all", or when a delete empties a later page, go back a page (or to the start);
