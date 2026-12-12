@@ -6,7 +6,7 @@ askright reads your local history from **Claude Code**, **GitHub Copilot CLI** a
 
 Everything stays on your machine. askright never sends prompts anywhere. Prompts are stored inside the repo they belong to, with secrets replaced by `[REDACTED]`.
 
-The full documentation is an Astro site in [`packages/docs`](packages/docs/src/content/docs/). Run `pnpm docs:dev` to read it locally.
+The full documentation is at [askright.dev](https://askright.dev), built from the Astro site in [`packages/docs`](packages/docs/src/content/docs/). Run `pnpm docs:dev` to read it locally.
 
 ## Requirements
 

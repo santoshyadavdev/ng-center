@@ -27,5 +27,7 @@ pnpm docs:deploy                                 # builds, then runs cf deploy .
 To check a deploy without uploading or signing in, run `pnpm --filter @askright/docs exec cf deploy ./dist --dry-run`
 after `pnpm docs:build`.
 
-The site is then at `https://askright-docs.<your-subdomain>.workers.dev`. For a custom domain, uncomment `domains` in
-`cloudflare.config.ts` and set `site` in `astro.config.mjs` to the same URL.
+The site is then at `https://askright.dev` (and `https://askright-docs.<your-subdomain>.workers.dev`). The domain is
+set in `domains` in `cloudflare.config.ts`, and `site` in `astro.config.mjs` holds the same URL; change both together.
+A fork that deploys to its own Cloudflare account must remove or change `domains`, because the hostname has to be in a
+zone on that account.

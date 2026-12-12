@@ -3,8 +3,8 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
-  // Set to the docs site's public URL once it has one (used for the sitemap and canonical links).
-  // site: 'https://askright-docs.example.com',
+  // The docs site's public URL (used for the sitemap and canonical links).
+  site: 'https://askright.dev',
   integrations: [
     starlight({
       title: 'askright',
