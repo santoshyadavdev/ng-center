@@ -1,0 +1,23 @@
+---
+import DemoLayout from '../../demo/DemoLayout.astro';
+import CodeText from '../../demo/CodeText.astro';
+import { MISTAKES } from '../../demo/data';
+---
+<DemoLayout title="Recurring mistakes" active="mistakes">
+  <h1>Recurring mistakes</h1>
+  <p class="muted">The rules your prompts trip most often, most frequent first.</p>
+  <ol class="ranked">
+    {MISTAKES.map((m) => (
+      <li class="card">
+        <div class="ranked-head">
+          <h2><code>{m.ruleId}</code></h2>
+          <span class="tag">{m.severity}</span>
+          <span class="count">{m.count} times</span>
+        </div>
+        <div class="bar" aria-hidden="true"><span style={`width: ${m.pct}%`}></span></div>
+        <p class="guidance"><CodeText text={m.guidance} /></p>
+        <p class="example"><span class="muted">Example:</span> <q>{m.example}</q></p>
+      </li>
+    ))}
+  </ol>
+</DemoLayout>

@@ -1,0 +1,33 @@
+---
+import DemoLayout from '../../demo/DemoLayout.astro';
+import ScoreChart from '../../demo/ScoreChart.astro';
+import { SCORES } from '../../demo/data';
+const rows = SCORES.filter((p) => p.score !== null).reverse();
+---
+<DemoLayout title="Score over time" active="scores">
+  <h1>Score over time</h1>
+  <p class="muted">Average weakness score of your prompts. <strong>Lower is better</strong>: 0 means nothing to improve.</p>
+  <div class="filters">
+    <fieldset class="segmented">
+      <legend>Group by</legend>
+      <button type="button" aria-pressed="true">Day</button>
+      <button type="button" aria-pressed="false">Week</button>
+    </fieldset>
+    <fieldset class="segmented">
+      <legend>Window</legend>
+      <button type="button" aria-pressed="true">30 days</button>
+      <button type="button" aria-pressed="false">90 days</button>
+    </fieldset>
+  </div>
+  <section class="card">
+    <ScoreChart />
+    <details>
+      <summary>Show the data as a table</summary>
+      <table>
+        <caption class="visually-hidden">Average score per day</caption>
+        <thead><tr><th scope="col">Day</th><th scope="col">Prompts</th><th scope="col">Average score</th></tr></thead>
+        <tbody>{rows.map((r) => <tr><td>{r.day}</td><td>{r.prompts}</td><td>{r.score}</td></tr>)}</tbody>
+      </table>
+    </details>
+  </section>
+</DemoLayout>

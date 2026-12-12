@@ -1,6 +1,6 @@
 ---
 // Replaces Starlight's hero on the home page: the headline and actions on the
-// left, and a prompt marked up the way askright reviews it on the right.
+// left, and a terminal with a real-looking `askright report` on the right.
 import { LinkButton } from '@astrojs/starlight/components';
 
 // Starlight's PAGE_TITLE_ID (not exported); the "Skip to content" link targets it.
@@ -10,13 +10,14 @@ const { data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero || {};
 ---
 
-<div class="coach-hero">
-  <div class="coach-hero__copy">
+<div class="ar-hero">
+  <div class="ar-hero__copy">
+    <p class="ar-hero__badge"><span aria-hidden="true"></span>Works with Claude Code, Copilot CLI and Cursor</p>
     <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
-    {tagline && <p class="coach-hero__tagline" set:html={tagline} />}
+    {tagline && <p class="ar-hero__tagline" set:html={tagline} />}
     {
       actions.length > 0 && (
-        <div class="coach-hero__actions">
+        <div class="ar-hero__actions">
           {actions.map(({ attrs: { class: className, ...attrs } = {}, icon, link: href, text, variant }) => (
             <LinkButton {href} {variant} icon={icon?.name} class:list={[className]} {...attrs}>
               {text}
@@ -26,174 +27,151 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
         </div>
       )
     }
+    <p class="ar-hero__install"><code>npm install -g askright</code></p>
   </div>
 
-  <figure class="sheet" aria-labelledby="sheet-caption">
-    <figcaption id="sheet-caption" class="sheet__caption">A prompt from your history, as askright reads it</figcaption>
-    <p class="sheet__prompt">
-      add a <mark data-note="1">form</mark> to the profile page that takes the user as an{' '}
-      <mark data-note="2">@Input</mark> and lists their addresses with{' '}
-      <mark data-note="3">*ngFor</mark><mark data-note="4" class="sheet__end">&nbsp;</mark>
-    </p>
-    <ol class="sheet__notes">
-      <li data-note="1"><span class="pen">Which forms API? Reactive or template?</span> <code>ng/forms-kind</code></li>
-      <li data-note="2"><span class="pen">This repo uses signal inputs: ask for input()</span> <code>ng/signal-io</code></li>
-      <li data-note="3"><span class="pen">You're on Angular 19, so use @for</span> <code>ng/control-flow</code></li>
-      <li data-note="4"><span class="pen">How will you know it's done?</span> <code>gen/no-acceptance</code></li>
-    </ol>
+  <figure class="terminal" aria-labelledby="terminal-caption">
+    <div class="terminal__bar" aria-hidden="true"><span></span><span></span><span></span></div>
+    <pre class="terminal__body"><span class="dim">$</span> askright report --since 7d
+<span class="hi">Top 3 prompts to improve</span>
+
+1. [claude-code] 2026-12-12 acme/storefront  score <span class="bad">6</span>  id 3fa9c2e1
+   <span class="dim">&gt;</span> fix the cart, it's broken again
+   2 follow-up corrections, outcome: retried
+   <span class="warn">warn</span>  gen/no-target: "fix" request without a file or
+         symbol to target.
+         <span class="dim">→ Name the file, component or symbol to change.</span>
+
+2. [cursor] 2026-12-11 acme/storefront  score <span class="warn">3</span>  id 81bd04a7
+   <span class="dim">&gt;</span> add a product filter with *ngIf for the empty state
+   <span class="warn">warn</span>  ng/control-flow: Asked for *ngIf, but Angular 20 has
+         built-in control flow (@if/@for/@switch).</pre>
+    <figcaption id="terminal-caption" class="terminal__caption">The prompts most worth improving, with the rule each one broke.</figcaption>
   </figure>
 </div>
 
 <style>
-  .coach-hero {
+  .ar-hero {
     display: grid;
-    gap: clamp(2.5rem, 6vw, 4.5rem);
+    gap: clamp(2.5rem, 6vw, 4rem);
     align-items: center;
-    padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(2rem, 5vw, 3.5rem);
+    padding-block: clamp(2.5rem, 7vw, 5rem) clamp(1.5rem, 4vw, 2.5rem);
   }
   @media (min-width: 60rem) {
-    .coach-hero {
+    .ar-hero {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     }
   }
 
-  .coach-hero__copy {
+  .ar-hero__copy {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  .ar-hero__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8125rem;
+    color: var(--sl-color-gray-2);
+    background: var(--ar-card);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+  }
+  .ar-hero__badge span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ar-good);
+  }
+  :global([data-theme='light']) .ar-hero__badge span {
+    background: #1f9d6b;
   }
   h1 {
     margin: 0;
-    font-size: clamp(2.75rem, 7vw, 4.75rem);
-    line-height: 0.98;
-    font-weight: 800;
+    font-size: clamp(2.75rem, 6.5vw, 4.25rem);
+    line-height: 1.02;
+    font-weight: 700;
     letter-spacing: -0.035em;
     color: var(--sl-color-white);
-    max-width: 11ch;
+    max-width: 12ch;
   }
-  .coach-hero__tagline {
+  .ar-hero__tagline {
     margin: 0;
-    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
-    line-height: 1.55;
+    font-size: clamp(1.0625rem, 1.5vw, 1.1875rem);
+    line-height: 1.6;
     color: var(--sl-color-gray-2);
     max-width: 34rem;
   }
-  .coach-hero__actions {
+  .ar-hero__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem 1.25rem;
     margin-top: 0.5rem;
   }
-
-  /* The marked-up prompt: a sheet of graph paper with red-pen corrections. */
-  .sheet {
-    position: relative;
+  .ar-hero__install {
     margin: 0;
-    padding: 1.75rem 1.75rem 1.5rem 3.25rem;
-    background-color: var(--coach-paper);
-    background-image:
-      linear-gradient(var(--coach-grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--coach-grid) 1px, transparent 1px);
-    background-size: 1.25rem 1.25rem;
-    background-position: -1px -1px;
-    border: 1px solid var(--coach-rule);
-    border-radius: 3px;
-    box-shadow: 0 1px 0 var(--coach-rule), 0 18px 40px -24px var(--coach-shadow);
-    transform: rotate(-0.6deg);
-    color: var(--coach-ink);
   }
-  /* The margin line every exercise book has. */
-  .sheet::before {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 2.25rem;
-    border-inline-start: 2px solid var(--coach-margin);
+  .ar-hero__install code {
+    font-size: 0.875rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--ar-card);
+    color: var(--sl-color-gray-1);
   }
-  .sheet__caption {
-    font-size: 0.8125rem;
-    color: var(--coach-ink-soft);
-    margin-bottom: 1rem;
+
+  /* The terminal is dark in both themes. */
+  .terminal {
+    margin: 0;
+    background: var(--ar-terminal);
+    border-radius: 0.875rem;
+    box-shadow: var(--ar-shadow);
+    overflow: hidden;
+    border: 1px solid #1e2026;
   }
-  .sheet__prompt {
-    margin: 0 0 1.5rem;
+  .terminal__bar {
+    display: flex;
+    gap: 7px;
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid #1e2026;
+  }
+  .terminal__bar span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2c2f36;
+  }
+  .terminal__body {
+    margin: 0;
+    padding: 1.1rem 1.25rem 1.25rem;
     font-family: var(--__sl-font-mono);
-    font-size: clamp(0.9375rem, 1.4vw, 1.0625rem);
-    line-height: 2;
+    font-size: clamp(0.72rem, 1.05vw, 0.8125rem);
+    line-height: 1.7;
+    color: #c9cbd2;
+    white-space: pre;
+    overflow-x: auto;
   }
-  mark {
-    background: linear-gradient(transparent 12%, var(--coach-highlight) 12%, var(--coach-highlight) 88%, transparent 88%);
-    color: inherit;
-    padding-inline: 0.15em;
+  .terminal__caption {
+    padding: 0.7rem 1.25rem;
+    border-top: 1px solid #1e2026;
+    font-size: 0.8125rem;
+    color: #9a9ca5;
   }
-  mark::after {
-    content: attr(data-note);
-    font-family: var(--coach-font-hand);
-    font-size: 0.8em;
-    font-weight: 700;
-    line-height: 0;
-    vertical-align: super;
-    margin-inline-start: 0.2em;
-    color: var(--coach-pen);
+  .dim {
+    color: #8c8f98;
   }
-  .sheet__end {
-    background: none;
-    border-bottom: 2px dashed var(--coach-pen);
-    padding-inline: 0.6em;
+  .hi {
+    color: #ecedef;
+    font-weight: 600;
   }
-
-  .sheet__notes {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.7rem;
+  .warn {
+    color: #f5b454;
   }
-  .sheet__notes li {
-    position: relative;
-    margin: 0;
-  }
-  .sheet__notes li::before {
-    content: attr(data-note);
-    position: absolute;
-    inset-inline-start: -2.35rem;
-    width: 1.6rem;
-    text-align: center;
-    font-family: var(--coach-font-hand);
-    font-size: 1.1875rem;
-    line-height: 1.3;
-    font-weight: 700;
-    color: var(--coach-pen);
-  }
-  .pen {
-    display: inline-block;
-    font-family: var(--coach-font-hand);
-    font-size: 1.1875rem;
-    line-height: 1.3;
-    color: var(--coach-pen);
-  }
-  .sheet__notes code {
-    margin-inline-start: 0.5rem;
-    white-space: nowrap;
-    font-size: 0.75rem;
-    color: var(--coach-ink-soft);
-    background: none;
-    border: 0;
-    padding: 0;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .pen,
-    mark::after {
-      animation: ink 600ms ease-out both;
-    }
-    .sheet__notes li:nth-child(1) .pen { animation-delay: 300ms; }
-    .sheet__notes li:nth-child(2) .pen { animation-delay: 550ms; }
-    .sheet__notes li:nth-child(3) .pen { animation-delay: 800ms; }
-    .sheet__notes li:nth-child(4) .pen { animation-delay: 1050ms; }
-  }
-  @keyframes ink {
-    from { clip-path: inset(0 100% 0 0); }
-    to { clip-path: inset(0 0 0 0); }
+  .bad {
+    color: #ff8a7a;
   }
 </style>

@@ -1,0 +1,31 @@
+---
+import DemoLayout from '../../demo/DemoLayout.astro';
+import { SUGGESTIONS } from '../../demo/data';
+---
+<DemoLayout title="Suggestions" active="suggestions">
+  <h1>Suggestions</h1>
+  <p class="muted">Lines askright suggests adding to this repo's <code>AGENTS.md</code>. Nothing is written until you approve.</p>
+  <section aria-labelledby="pending-h">
+    <h2 id="pending-h">Pending ({SUGGESTIONS.pending.length})</h2>
+    <ul class="prompt-list">
+      {SUGGESTIONS.pending.map((s, i) => (
+        <li class="card suggestion">
+          <pre class="suggestion-line"><code>{s.line}</code></pre>
+          <p>{s.reason}</p>
+          <p class="muted small">From {s.source}</p>
+          <div class="prompt-actions">
+            <span class="muted small" id={`note-${i}`}>Approving writes this line to <code>AGENTS.md</code>.</span>
+            <button type="button" class="btn" title="Not available in the demo">Reject</button>
+            <button type="button" class="btn btn-primary" title="Not available in the demo" aria-describedby={`note-${i}`}>Approve</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <details class="card">
+    <summary>Decided ({SUGGESTIONS.decided.length})</summary>
+    <ul class="plain-list decided">
+      {SUGGESTIONS.decided.map((s) => <li><span class:list={['tag', { 'tag-accent': s.status === 'approved' }]}>{s.status}</span> <code>{s.line}</code></li>)}
+    </ul>
+  </details>
+</DemoLayout>

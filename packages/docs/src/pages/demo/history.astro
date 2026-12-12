@@ -1,0 +1,33 @@
+---
+import DemoLayout from '../../demo/DemoLayout.astro';
+import PromptCard from '../../demo/PromptCard.astro';
+import { OVERVIEW, PROMPTS } from '../../demo/data';
+---
+<DemoLayout title="History" active="history">
+  <div class="page-head">
+    <h1>History</h1>
+    <button type="button" class="btn btn-danger-outline" title="Not available in the demo">Delete all prompts</button>
+  </div>
+  <form class="filters" aria-label="Filter prompts">
+    <label>
+      Agent
+      <select><option>All agents</option><option>Claude Code</option><option>Copilot CLI</option><option>Cursor</option></select>
+    </label>
+    <label>
+      Since
+      <select><option>All time</option><option>Last 7 days</option><option>Last 30 days</option></select>
+    </label>
+    <fieldset class="segmented">
+      <legend>Sort by</legend>
+      <button type="button" aria-pressed="true">Most recent</button>
+      <button type="button" aria-pressed="false">Highest score</button>
+    </fieldset>
+  </form>
+  <p class="muted">Showing 1–{PROMPTS.length} of {OVERVIEW.prompts}</p>
+  <ul class="prompt-list">{PROMPTS.map((p) => <li><PromptCard prompt={p} /></li>)}</ul>
+  <nav class="pager" aria-label="Pages">
+    <button type="button" class="btn" disabled>Previous</button>
+    <span>Page 1 of 21</span>
+    <button type="button" class="btn" title="Not available in the demo">Next</button>
+  </nav>
+</DemoLayout>

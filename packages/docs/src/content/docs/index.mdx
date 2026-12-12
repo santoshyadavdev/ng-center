@@ -8,6 +8,9 @@ hero:
   actions:
     - text: Install askright
       link: /getting-started/install/
+    - text: Try the dashboard demo
+      link: /demo/
+      variant: secondary
     - text: View on GitHub
       link: https://github.com/santoshyadavdev/askright
       icon: external
@@ -39,14 +42,22 @@ import { Steps } from '@astrojs/starlight/components';
 ## What it checks, and what it keeps
 
 <dl>
-  <dt>Your agents</dt>
-  <dd>Imports from Claude Code, GitHub Copilot CLI and Cursor, or captures prompts live with the [Claude Code plugin](/guides/claude-code-plugin/).</dd>
-  <dt>Your Angular project</dt>
-  <dd>Knows your Angular version and whether you use standalone, signals, zoneless or the new control flow, so it flags prompts that ask for the old way. [See the rules](/reference/rules/).</dd>
-  <dt>Your privacy</dt>
-  <dd>Prompts are stored inside the repo they came from, with secrets replaced by `[REDACTED]`. Nothing is sent anywhere. [How redaction works](/reference/redaction/).</dd>
-  <dt>Your team</dt>
-  <dd>Self-host a server and dashboard to see trends across developers and repos, with names removed. [Team mode](/guides/team-mode/).</dd>
+  <div>
+    <dt>Your agents</dt>
+    <dd>Imports from Claude Code, GitHub Copilot CLI and Cursor, or captures prompts live with the [Claude Code plugin](/guides/claude-code-plugin/).</dd>
+  </div>
+  <div>
+    <dt>Your Angular project</dt>
+    <dd>Knows your Angular version and whether you use standalone, signals, zoneless or the new control flow, so it flags prompts that ask for the old way. [See the rules](/reference/rules/).</dd>
+  </div>
+  <div>
+    <dt>Your privacy</dt>
+    <dd>Prompts are stored inside the repo they came from, with secrets replaced by `[REDACTED]`. Nothing is sent anywhere. [How redaction works](/reference/redaction/).</dd>
+  </div>
+  <div>
+    <dt>Your team</dt>
+    <dd>Self-host a server and dashboard to see trends across developers and repos, with names removed. [Team mode](/guides/team-mode/).</dd>
+  </div>
 </dl>
 
 </div>

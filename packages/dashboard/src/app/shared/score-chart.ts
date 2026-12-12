@@ -34,6 +34,9 @@ const PAD = { top: 16, right: 16, bottom: 32, left: 44 };
           <text class="axis-label" [attr.x]="12" [attr.y]="height() / 2" text-anchor="middle"
             [attr.transform]="'rotate(-90 12 ' + height() / 2 + ')'">Score (lower is better)</text>
         }
+        @for (area of areas(); track $index) {
+          <path class="area" [attr.d]="area" />
+        }
         @for (seg of segments(); track $index) {
           <path class="line" [attr.d]="seg" />
         }
@@ -55,9 +58,9 @@ export class ScoreChart {
   readonly points = input<Point[]>([]);
   readonly compact = input(false);
 
-  protected readonly width = computed(() => (this.compact() ? 400 : 640));
+  protected readonly width = computed(() => 640);
   protected readonly pad = PAD;
-  protected readonly height = computed(() => (this.compact() ? 160 : 280));
+  protected readonly height = computed(() => (this.compact() ? 220 : 280));
 
   protected readonly hasData = computed(() => this.points().some((p) => p.prompts > 0));
 
@@ -99,6 +102,15 @@ export class ScoreChart {
     });
     if (current.length) segs.push(current.join(' '));
     return segs.filter((s) => s.includes('L'));
+  });
+
+  /** The same runs closed down to the zero line, for a soft fill under the line. */
+  protected readonly areas = computed(() => {
+    const base = this.y(0).toFixed(1);
+    return this.segments().map((seg) => {
+      const xs = [...seg.matchAll(/[ML]([\d.]+),/g)].map((m) => m[1]);
+      return `${seg} L${xs[xs.length - 1]},${base} L${xs[0]},${base} Z`;
+    });
   });
 
   protected readonly yTicks = computed(() => {

@@ -17,7 +17,7 @@
 } @else {
   <div class="shell">
     <header class="sidebar">
-      <p class="brand"><span class="brand-mark">ask</span>right</p>
+      <p class="brand"><span class="brand-logo" aria-hidden="true">a</span><span><span class="brand-mark">ask</span>right</span></p>
       @if (settings.isTeam() && repoItems().length) {
         <div class="repo-picker">
           <label for="repo-select">Repo</label>
@@ -37,7 +37,7 @@
                 routerLinkActive="active"
                 [routerLinkActiveOptions]="{ exact: item.exact }"
                 ariaCurrentWhenActive="page"
-              >{{ item.label }}</a>
+              ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon" /></svg>{{ item.label }}</a>
             </li>
           }
         </ul>
@@ -48,7 +48,7 @@
             <p class="small account">Signed in as <strong>{{ team.login() }}</strong></p>
             <button type="button" class="btn" [disabled]="team.signingOut()" (click)="team.signOut()">Sign out</button>
           }
-          <p class="mode muted small">{{ c.mode === 'team' ? 'Team' : 'Local' }} mode</p>
+          <p class="mode">{{ c.mode === 'team' ? 'Team mode · shared server' : 'Local mode · on this machine only' }}</p>
         </div>
       }
     </header>

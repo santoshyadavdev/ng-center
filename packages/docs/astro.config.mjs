@@ -12,14 +12,8 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/santoshyadavdev/askright' }],
       editLink: { baseUrl: 'https://github.com/santoshyadavdev/askright/edit/main/packages/docs/' },
       lastUpdated: true,
-      customCss: [
-        '@fontsource-variable/schibsted-grotesk',
-        '@fontsource/ibm-plex-mono/400.css',
-        '@fontsource/ibm-plex-mono/500.css',
-        '@fontsource/kalam/400.css',
-        '@fontsource/kalam/700.css',
-        './src/styles/theme.css',
-      ],
+      logo: { src: './src/assets/logo.svg' },
+      customCss: ['@fontsource-variable/geist', '@fontsource-variable/geist-mono', './src/styles/theme.css'],
       components: {
         Hero: './src/components/Hero.astro',
         ThemeSelect: './src/components/ThemeToggle.astro',

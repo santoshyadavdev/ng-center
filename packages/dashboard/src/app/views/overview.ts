@@ -13,105 +13,124 @@ import { ViewState } from '../shared/view-state';
   imports: [ViewState, ScoreChart, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Overview</h1>
+    <div class="page-head">
+      <div>
+        @if (overview.hasValue()) {
+          <p class="eyebrow">Repo <code>{{ overview.value().repo }}</code> · last prompt {{ fmtDate(overview.value().lastPromptAt) }}</p>
+        }
+        <h1>Overview</h1>
+      </div>
+    </div>
 
     <section aria-labelledby="totals-h">
       <h2 id="totals-h" class="visually-hidden">Totals</h2>
       <app-view-state [loading]="overview.isLoading()" [error]="overview.error()">
         @if (overview.hasValue()) {
           @let o = overview.value();
-          <p class="muted">Repo <code>{{ o.repo }}</code> · last prompt {{ fmtDate(o.lastPromptAt) }}</p>
           <dl class="stats">
             <div class="stat"><dt>Prompts</dt><dd>{{ o.prompts }}</dd></div>
-            <div class="stat"><dt>To improve</dt><dd>{{ o.toImprove }}</dd></div>
+            <div class="stat stat-warn"><dt>To improve</dt><dd>{{ o.toImprove }}</dd></div>
             <div class="stat"><dt>Average score <small>(lower is better)</small></dt><dd>{{ fmt(o.averageScore) }}</dd></div>
             @if (!team()) {
               <div class="stat"><dt>Deleted</dt><dd>{{ o.deleted }}</dd></div>
             }
+            @if (agents().length) {
+              <div class="stat">
+                <dt>By agent</dt>
+                <dd class="agent-bar" aria-hidden="true">
+                  @for (a of agents(); track a.name) {
+                    <span [class]="a.cls" [style.flex-grow]="a.count"></span>
+                  }
+                </dd>
+                <dd class="agent-legend">
+                  @for (a of agents(); track a.name; let last = $last) {
+                    {{ a.label }} {{ a.count }}@if (!last) { · }
+                  }
+                </dd>
+              </div>
+            }
           </dl>
-          @if (agents().length) {
-            <p class="muted">
-              By agent:
-              @for (a of agents(); track a.name; let last = $last) {
-                {{ a.label }} {{ a.count }}@if (!last) {,}
-              }
-            </p>
-          }
         }
       </app-view-state>
     </section>
 
-    <div class="grid-2">
-      <section class="card" aria-labelledby="chart-h">
-        <h2 id="chart-h">Score, last 30 days</h2>
-        <p class="muted small">Average weakness score per day. Lower is better.</p>
-        <app-view-state [loading]="scores.isLoading()" [error]="scores.error()">
-          <app-score-chart [points]="scores.hasValue() ? scores.value().points : []" [compact]="true" />
-        </app-view-state>
-        <a routerLink="/scores">More on score over time</a>
-      </section>
+    <div class="overview-grid">
+      <div class="overview-main">
+        <section class="card" aria-labelledby="chart-h">
+          <div class="card-head">
+            <h2 id="chart-h">Score, last 30 days</h2>
+            <a routerLink="/scores">Score over time →</a>
+          </div>
+          <p class="muted small card-sub">Average weakness score per day. Lower is better.</p>
+          <app-view-state [loading]="scores.isLoading()" [error]="scores.error()">
+            <app-score-chart [points]="scores.hasValue() ? scores.value().points : []" [compact]="true" />
+          </app-view-state>
+        </section>
 
-      <section class="card" aria-labelledby="digest-h">
-        <h2 id="digest-h">Last 24 hours</h2>
-        <app-view-state [loading]="digest.isLoading()" [error]="digest.error()">
-          @if (digest.hasValue()) {
-            @let d = digest.value();
-            <p class="trend trend-{{ d.trend }}"><strong>{{ trendText(d) }}</strong></p>
-            <p>
-              {{ d.prompts }} prompt{{ d.prompts === 1 ? '' : 's' }}, average {{ fmt(d.averageScore) }}
-              (previous 24 hours: {{ d.previous.prompts }}, average {{ fmt(d.previous.averageScore) }}).
-            </p>
-          }
-        </app-view-state>
-        <a routerLink="/digest">Open the digest</a>
-      </section>
-    </div>
-
-    <!-- /api/review is local only: the team server has no reviews. -->
-    @if (!team()) {
-      <section class="card" aria-labelledby="review-h">
-        <h2 id="review-h">Latest review</h2>
-        <app-view-state [loading]="review.isLoading()" [error]="review.error()">
-          @if ((review.hasValue() ? review.value().latest : null); as r) {
-            <p class="muted small">{{ fmtDate(r.createdAt) }}</p>
-            <p>{{ r.summary }}</p>
-            @if (r.hints.length) {
-              <ul class="plain-list">
-                @for (h of r.hints; track $index) {
-                  <li>{{ h.text }}</li>
+        <!-- /api/review is local only: the team server has no reviews. -->
+        @if (!team()) {
+          <section class="card" aria-labelledby="review-h">
+            <h2 id="review-h">Latest review</h2>
+            <app-view-state [loading]="review.isLoading()" [error]="review.error()">
+              @if ((review.hasValue() ? review.value().latest : null); as r) {
+                <p class="muted small">{{ fmtDate(r.createdAt) }}</p>
+                <p>{{ r.summary }}</p>
+                @if (r.hints.length) {
+                  <ul class="plain-list">
+                    @for (h of r.hints; track $index) {
+                      <li>{{ h.text }}</li>
+                    }
+                  </ul>
                 }
-              </ul>
-            }
-          } @else {
-            <p class="notice notice-empty">
-              No review yet. Run <code>/askright:review</code> in Claude Code for a summary and personal hints.
-            </p>
-          }
-        </app-view-state>
-      </section>
-    }
-
-    <section class="card" aria-labelledby="top-h">
-      <h2 id="top-h">Top mistakes</h2>
-      <app-view-state
-        [loading]="mistakes.isLoading()"
-        [error]="mistakes.error()"
-        [empty]="!topMistakes().length"
-        emptyText="No recurring mistakes. Nice."
-      >
-        <ol class="plain-list">
-          @for (m of topMistakes(); track m.ruleId) {
-            <li>
-              <code>{{ m.ruleId }}</code> <span class="muted">× {{ m.count }}</span>
-              @if (m.guidance) {
-                <p class="guidance">{{ m.guidance }}</p>
+              } @else {
+                <p class="notice notice-empty">
+                  No review yet. Run <code>/askright:review</code> in Claude Code for a summary and personal hints.
+                </p>
               }
-            </li>
-          }
-        </ol>
-      </app-view-state>
-      <a routerLink="/mistakes">All recurring mistakes</a>
-    </section>
+            </app-view-state>
+          </section>
+        }
+      </div>
+
+      <div class="overview-aside">
+        <section class="card" aria-labelledby="digest-h">
+          <h2 id="digest-h">Last 24 hours</h2>
+          <app-view-state [loading]="digest.isLoading()" [error]="digest.error()">
+            @if (digest.hasValue()) {
+              @let d = digest.value();
+              <p class="trend trend-{{ d.trend }}"><strong>{{ trendText(d) }}</strong></p>
+              <p>
+                {{ d.prompts }} prompt{{ d.prompts === 1 ? '' : 's' }}, average {{ fmt(d.averageScore) }}
+                (previous 24 hours: {{ d.previous.prompts }}, average {{ fmt(d.previous.averageScore) }}).
+              </p>
+            }
+          </app-view-state>
+          <a routerLink="/digest">Open the digest →</a>
+        </section>
+
+        <section class="card" aria-labelledby="top-h">
+          <h2 id="top-h">Top mistakes</h2>
+          <app-view-state
+            [loading]="mistakes.isLoading()"
+            [error]="mistakes.error()"
+            [empty]="!topMistakes().length"
+            emptyText="No recurring mistakes. Nice."
+          >
+            <ol class="plain-list">
+              @for (m of topMistakes(); track m.ruleId) {
+                <li>
+                  <code>{{ m.ruleId }}</code> <span class="muted">× {{ m.count }}</span>
+                  @if (m.guidance) {
+                    <p class="guidance">{{ m.guidance }}</p>
+                  }
+                </li>
+              }
+            </ol>
+          </app-view-state>
+          <a routerLink="/mistakes">All recurring mistakes →</a>
+        </section>
+      </div>
+    </div>
   `,
 })
 export class OverviewView {
@@ -128,7 +147,7 @@ export class OverviewView {
   // value() throws while a resource is in error, so check hasValue() first and let ViewState show the error.
   protected readonly topMistakes = computed(() => (this.mistakes.hasValue() ? this.mistakes.value().items.slice(0, 3) : []));
   protected readonly agents = computed(() =>
-    Object.entries(this.overview.hasValue() ? this.overview.value().byAgent : {}).map(([name, count]) => ({ name, count, label: agentLabel(name) })),
+    Object.entries(this.overview.hasValue() ? this.overview.value().byAgent : {}).map(([name, count], i) => ({ name, count, label: agentLabel(name), cls: 'a' + (i % 3) })),
   );
 
   protected readonly fmt = formatScore;

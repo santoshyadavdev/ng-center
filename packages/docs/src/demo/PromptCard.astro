@@ -1,0 +1,42 @@
+---
+// Same markup and classes as the dashboard's <app-prompt-card>.
+import CodeText from './CodeText.astro';
+import type { DemoPrompt } from './data';
+const { prompt: p } = Astro.props as { prompt: DemoPrompt };
+const id = `p-${p.shortId}`;
+---
+<article class="card prompt-card" aria-labelledby={id}>
+  <header class="prompt-meta">
+    <h3 class="prompt-id" id={id}><code>{p.shortId}</code></h3>
+    <span class="tag">{p.agent}</span>
+    <time>{p.date}</time>
+    <span class={`tag outcome-${p.outcome}`}>{p.outcome}</span>
+    <span class:list={['score', { 'score-zero': p.score === 0, 'score-bad': p.score >= 4 }]}>Score <strong>{p.score}</strong></span>
+  </header>
+  <p class="prompt-text">{p.text}</p>
+  {
+    p.findings.length ? (
+      <ul class="findings" aria-label="Findings">
+        {p.findings.map((f) => (
+          <li class={`finding severity-${f.severity}`}>
+            <p><span class="tag">{f.severity}</span> <code>{f.ruleId}</code> {f.message}</p>
+            <p class="guidance"><CodeText text={f.guidance} /></p>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="muted">No findings. Nothing to improve here.</p>
+    )
+  }
+  {
+    p.followUps.length > 0 && (
+      <details class="follow-ups">
+        <summary>{p.followUps.length} follow-up{p.followUps.length === 1 ? '' : 's'}</summary>
+        <ol>{p.followUps.map((t) => <li>{t}</li>)}</ol>
+      </details>
+    )
+  }
+  <footer class="prompt-actions">
+    <button type="button" class="btn btn-quiet" title="Not available in the demo">Delete<span class="visually-hidden"> prompt {p.shortId}</span></button>
+  </footer>
+</article>
