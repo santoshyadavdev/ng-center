@@ -30,7 +30,7 @@ export interface ApiPrompt {
   id: string;
   /** First 8 characters, as shown by `askright report`. */
   shortId: string;
-  agent: 'claude-code' | 'copilot' | 'cursor';
+  agent: 'claude-code' | 'copilot' | 'cursor' | 'codex';
   sessionId: string;
   timestamp: string;
   repo: string | null;

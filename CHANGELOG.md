@@ -12,6 +12,8 @@ Renamed from ngcoach to askright. askright v2: capture in every repo, a dashboar
 Run `askright init` in each repo.
 
 ### Added
+- **Codex support**: `askright scan` imports prompts from the Codex CLI and the Codex desktop app
+  (`~/.codex/sessions/` and `~/.codex/archived_sessions/`). Use `--agent codex` to filter by it.
 - **New look** for the dashboard and the docs site: dark and light themes, the Geist typeface, nav icons and
   colour-coded scores. The docs site has a dashboard demo with sample data at `/demo/`.
 - **New logo**, a terminal caret followed by a tick, in the dashboard, the docs site and the README. The docs

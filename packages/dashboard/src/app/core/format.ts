@@ -66,6 +66,7 @@ export const AGENT_LABELS: Record<ApiPrompt['agent'], string> = {
   'claude-code': 'Claude Code',
   copilot: 'Copilot',
   cursor: 'Cursor',
+  codex: 'Codex',
 };
 
 export function agentLabel(agent: string): string {

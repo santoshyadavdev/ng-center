@@ -26,11 +26,11 @@ Commands:
     --no-history          Don't import prompts from before setup
     --team <url>          Use a team server (writes .askright/team.json and
                           .claude/settings.json for you to commit)
-  scan [--rebuild]        Import prompts from Claude Code, Copilot CLI and Cursor
+  scan [--rebuild]        Import prompts from Claude Code, Copilot CLI, Cursor and Codex
                           into the repos where askright is set up
   report [options]        Show this repo's prompts most worth improving
     --repo <path>         Report on another repo
-    --agent <id>          claude-code | copilot | cursor
+    --agent <id>          claude-code | copilot | cursor | codex
     --since <when>        ISO date or relative days, e.g. 7d
     --limit <n>           Number of prompts (default 10)
     --json                Machine-readable output
@@ -57,7 +57,7 @@ Commands:
   help                    Show this help
 `;
 
-const AGENTS: AgentId[] = ['claude-code', 'copilot', 'cursor'];
+const AGENTS: AgentId[] = ['claude-code', 'copilot', 'cursor', 'codex'];
 function since(value: string | undefined, now: Date): string | undefined {
   if (value === undefined) return undefined;
   try {

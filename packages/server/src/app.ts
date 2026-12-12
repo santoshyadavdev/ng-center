@@ -32,7 +32,7 @@ export interface AppOptions {
   log?: (line: string) => void;
 }
 
-const AGENTS = new Set(['claude-code', 'copilot', 'cursor']);
+const AGENTS = new Set(['claude-code', 'copilot', 'cursor', 'codex']);
 const SESSION_HOURS = 8;
 const MAX_ORG_MEMBERS = 500;
 const HOUR = 3_600_000;
