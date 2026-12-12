@@ -6,7 +6,7 @@
 
 A coach for the prompts you give AI coding agents, with extra checks for Angular projects.
 
-askright reads your local history from **Claude Code**, **GitHub Copilot CLI**, **Grok Build** (formerly Cursor) and **Codex** (the CLI and the desktop app). It finds prompts that led to corrections, retries or vague results, and tells you how to ask better. It works in any git repo. In Angular projects it also checks each prompt against your project (Angular version, standalone, signals, zoneless, test runner).
+askright reads your local history from **Claude Code**, **GitHub Copilot CLI**, the **Grok Build** desktop app (formerly Cursor) and **Codex** (the CLI and the desktop app). It finds prompts that led to corrections, retries or vague results, and tells you how to ask better. It works in any git repo. In Angular projects it also checks each prompt against your project (Angular version, standalone, signals, zoneless, test runner).
 
 Everything stays on your machine. askright never sends prompts anywhere. Prompts are stored inside the repo they belong to, with secrets replaced by `[REDACTED]`.
 

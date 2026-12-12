@@ -35,7 +35,9 @@ test('takes cwd from session_meta, then from each turn_context', () => {
 });
 
 test('a correction after a reply becomes a follow-up of the earlier prompt', () => {
-  const events = buildEvents(codex.read(codex.discover(home)[0]!).turns);
+  // The fixture's second turn runs in a subfolder of the same repo.
+  const sameRepo = (a: string | null, b: string | null) => a?.startsWith('/work/shop') === true && b?.startsWith('/work/shop') === true;
+  const events = buildEvents(codex.read(codex.discover(home)[0]!).turns, sameRepo);
   expect(events.map((e) => [e.text, e.followUps, e.outcome])).toEqual([
     ['Add a cart badge to `HeaderComponent`', ['no, use a signal for the count instead'], 'retried'],
     ['Write tests for cart.ts that cover an empty cart', [], 'accepted'],
@@ -86,4 +88,26 @@ test('codexPromptText keeps only the request from IDE and attachment wrappers', 
   expect(codexPromptText('# Files pasted by the user:\n\n## log.txt\n\nboom')).toBeNull();
   expect(codexPromptText('Use <app-root> as the host&#32;element')).toBe('Use <app-root> as the host element');
   expect(codexPromptText('&#0; stays')).toBe('&#0; stays');
+});
+
+test('keeps prompts the user wrote as markup, and only drops known injected envelopes', () => {
+  expect(codexPromptText('<app-root></app-root>')).toBe('<app-root></app-root>');
+  expect(codexPromptText('<environment_context>\n  <cwd>/w</cwd>\n</environment_context>')).toBeNull();
+  expect(codexPromptText('<send_user_message_question_reply>yes</send_user_message_question_reply>')).toBeNull();
+});
+
+test('an ordinary prompt that mentions a "My request" heading is kept whole', () => {
+  const text = 'Fix the PR template in .github/PULL_REQUEST_TEMPLATE.md\n## My request:\nshould stay as one section';
+  expect(codexPromptText(text)).toBe(text);
+});
+
+test('lines with a missing or unparseable timestamp are skipped; the rest are stored as ISO', () => {
+  const root = codexHome('sessions', 'rollout-ts.jsonl', [
+    user('Add a guard to the admin route', 'not a date'),
+    { type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Add a resolver' }] } },
+    user('Add a cart badge', '2026-10-04T09:00:01+02:00'),
+  ]);
+  const { turns, skipped } = codex.read(codex.discover(root)[0]!);
+  expect(skipped).toBe(2);
+  expect(turns.map((t) => [t.text, t.timestamp])).toEqual([['Add a cart badge', '2026-10-04T07:00:01.000Z']]);
 });

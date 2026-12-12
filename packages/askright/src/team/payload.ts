@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import { weaknessScore } from '../report/score.js';
 import type { StoredEvent, Store } from '../store/index.js';
 import type { DaySummary, SharedPrompt, SyncRequest } from './protocol.js';
@@ -12,6 +13,17 @@ const MAX_TEXT = 20_000;
 const MAX_DELETED = 100_000;
 /** Prompt JSON per request, below the server's 5 MB body limit with room for summaries and ids. */
 const MAX_PROMPT_BYTES = 3_500_000;
+
+/** The timestamp check the server applies to SharedPrompt (protocol.ts). */
+const IsoTimestamp = z.string().datetime({ offset: true });
+
+/**
+ * Events with a timestamp the server would reject (or `daySummaries` cannot turn into a day) are left out, so one bad
+ * record can't block every sync, including the one that withdraws this developer's prompts after `privacy private`.
+ */
+export function hasValidTimestamp(e: { timestamp: string }): boolean {
+  return IsoTimestamp.safeParse(e.timestamp).success && !Number.isNaN(Date.parse(e.timestamp));
+}
 
 export function daySummaries(events: StoredEvent[]): DaySummary[] {
   const days = new Map<string, DaySummary>();
@@ -67,7 +79,7 @@ export function nextBatch(
   // Oldest first, so a sync split over several requests sends history in order.
   const events = store
     .listEvents()
-    .filter((e) => e.outcome !== 'pending')
+    .filter((e) => e.outcome !== 'pending' && hasValidTimestamp(e))
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.id.localeCompare(b.id));
   const synced = store.syncedHashes();
   const present = new Set(events.map((e) => e.id));

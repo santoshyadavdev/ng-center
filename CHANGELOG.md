@@ -13,7 +13,8 @@ Run `askright init` in each repo.
 
 ### Added
 - **Cursor is shown as Grok Build**, its new name since 2026-11-30, in the CLI help, the dashboard and the
-  docs. The agent id stays `cursor`, so `--agent cursor` and stored prompts keep working.
+  docs. The agent id stays `cursor`, so `--agent cursor` and stored prompts keep working. askright reads the
+  desktop app only; sessions from the Grok Build terminal tool are not imported yet.
 - **Codex support**: `askright scan` imports prompts from the Codex CLI and the Codex desktop app
   (`~/.codex/sessions/` and `~/.codex/archived_sessions/`). Use `--agent codex` to filter by it.
 - **New look** for the dashboard and the docs site: dark and light themes, the Geist typeface, nav icons and

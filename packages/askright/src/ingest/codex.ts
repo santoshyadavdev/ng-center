@@ -27,9 +27,15 @@ const Message = z.object({
     .optional(),
 });
 
-/** A whole message that is one injected block, e.g. `<environment_context>…</environment_context>` or `<user_instructions>`. */
-const INJECTED_BLOCK = /^<([\w-]+)\b[^>]*>[\s\S]*<\/\1>$/;
-/** Prompts sent with attached or pasted files put the user's own words under this heading. */
+/**
+ * A whole message that is one block Codex injects. Only these known envelope names count, so a prompt the
+ * user wrote as markup (`<app-root></app-root>`) is still imported.
+ * `send_user_message_question_reply` wraps an answer to Codex's own question, like a tool result in Claude Code.
+ */
+const INJECTED_BLOCK = /^<(environment_context|user_instructions|send_user_message_question_reply)\b[^>]*>[\s\S]*<\/\1>$/;
+/** Wrappers Codex puts around a prompt sent with attached or pasted files, or with IDE context. */
+const WRAPPER = /^# (Files (mentioned|pasted) by the user|Context from my IDE setup):/;
+/** Inside a wrapper, the user's own words follow this heading. */
 const MY_REQUEST = /^## My request(?: for Codex)?:[ \t]*\n/m;
 /** Codex's rich editor stores some characters as numeric HTML references (`&#x20;`). */
 const CHAR_REF = /&#(x[0-9a-f]+|\d+);/gi;
@@ -45,12 +51,12 @@ function decodeCharRefs(text: string): string {
 
 /** The user's own words in a Codex user message, or null for injected context. */
 export function codexPromptText(text: string): string | null {
-  let t = decodeCharRefs(text).trim();
-  const request = MY_REQUEST.exec(t);
-  if (request) t = t.slice(request.index + request[0].length).trim();
-  else if (/^# (Files (mentioned|pasted) by the user|Context from my IDE setup):/.test(t)) return null;
+  const t = decodeCharRefs(text).trim();
   if (INJECTED_BLOCK.test(t) || /^# AGENTS\.md instructions\b/.test(t)) return null;
-  return t;
+  if (!WRAPPER.test(t)) return t;
+  // Only a wrapped message is cut down to its request; a wrapper with no request is all injected context.
+  const request = MY_REQUEST.exec(t);
+  return request ? t.slice(request.index + request[0].length).trim() : null;
 }
 
 /** Sessions Codex starts for its own sub-agents (review, compaction helpers) are not the developer's prompts. */
@@ -111,14 +117,17 @@ export function readCodex(source: string): ReadResult {
       }
       const { role, content } = msg.data;
       if (role !== 'user' && role !== 'assistant') return;
-      if (!timestamp) {
+      // Stored timestamps are compared as strings and turned into days for team summaries, so they must be real ISO dates.
+      const ms = timestamp ? Date.parse(timestamp) : NaN;
+      if (Number.isNaN(ms)) {
         skipped++;
         return;
       }
+      const iso = new Date(ms).toISOString();
 
       if (role === 'assistant') {
         const text = cleanText(content.filter((p) => p.type === 'output_text' && p.text).map((p) => p.text).join('\n'));
-        turns.push({ agent: 'codex', sessionId, index, timestamp, role, text, cwd });
+        turns.push({ agent: 'codex', sessionId, index, timestamp: iso, role, text, cwd });
         return;
       }
 
@@ -129,7 +138,7 @@ export function readCodex(source: string): ReadResult {
       if (words.length === 0) return;
       const text = cleanText(words.join('\n'));
       if (isNoise(text)) return;
-      turns.push({ agent: 'codex', sessionId, index, timestamp, role, text, cwd });
+      turns.push({ agent: 'codex', sessionId, index, timestamp: iso, role, text, cwd });
     });
 
   if (subagent) return { turns: [], skipped };

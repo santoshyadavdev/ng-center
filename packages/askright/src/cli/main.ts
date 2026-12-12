@@ -26,7 +26,7 @@ Commands:
     --no-history          Don't import prompts from before setup
     --team <url>          Use a team server (writes .askright/team.json and
                           .claude/settings.json for you to commit)
-  scan [--rebuild]        Import prompts from Claude Code, Copilot CLI, Grok Build and Codex
+  scan [--rebuild]        Import prompts from Claude Code, Copilot CLI, Grok Build desktop and Codex
                           into the repos where askright is set up
   report [options]        Show this repo's prompts most worth improving
     --repo <path>         Report on another repo

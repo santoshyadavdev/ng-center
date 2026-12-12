@@ -67,3 +67,27 @@ describe('buildEvents', () => {
     expect(new Set(a.map((e) => e.id)).size).toBe(2);
   });
 });
+
+describe('follow-ups across repos', () => {
+  const inRepo = (t: RawTurn, cwd: string): RawTurn => ({ ...t, cwd });
+  const turns = [
+    turn(0, 'user', 'Add a login form'),
+    turn(1, 'assistant', 'Added it.'),
+    inRepo(turn(2, 'user', 'no, use signals'), '/work/billing'),
+  ];
+
+  test('a correction made in another repo starts its own prompt', () => {
+    const events = buildEvents(turns);
+    expect(events.map((e) => [e.text, e.repo, e.followUps])).toEqual([
+      ['Add a login form', '/work/shop', []],
+      ['no, use signals', '/work/billing', []],
+    ]);
+  });
+
+  test('a correction from a subfolder of the same repo still joins the prompt', () => {
+    const sub = [...turns.slice(0, 2), inRepo(turn(2, 'user', 'no, use signals'), '/work/shop/src/app')];
+    const events = buildEvents(sub, (a, b) => a?.split('/')[2] === b?.split('/')[2]);
+    expect(events).toHaveLength(1);
+    expect(events[0]!.followUps).toEqual(['no, use signals']);
+  });
+});
