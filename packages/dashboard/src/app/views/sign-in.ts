@@ -12,7 +12,7 @@ import { ViewState } from '../shared/view-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main id="main" class="auth-page" tabindex="-1">
-      <p class="brand"><span class="brand-logo" aria-hidden="true">a</span><span><span class="brand-mark">ask</span>right</span></p>
+      <p class="brand"><svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#17181b"/><path d="M8.5 10.5l5 5.5-5 5.5" fill="none" stroke="#ecedef" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 18.5l2.6 2.6 5.6-7.2" fill="none" stroke="#a3b1ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="brand-mark">ask</span>right</span></p>
       <h1>Team dashboard</h1>
       @if (team.ended() === 'expired') {
         <p class="notice" role="status">{{ endedMessage }}</p>

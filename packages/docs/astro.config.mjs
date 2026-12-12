@@ -13,6 +13,17 @@ export default defineConfig({
       editLink: { baseUrl: 'https://github.com/santoshyadavdev/askright/edit/main/packages/docs/' },
       lastUpdated: true,
       logo: { src: './src/assets/logo.svg' },
+      // Starlight already sets og:title, og:description and twitter:card; these add the share image.
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://askright.dev/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        {
+          tag: 'meta',
+          attrs: { property: 'og:image:alt', content: 'askright: ask your coding agent better. A coach for the prompts you give AI coding agents.' },
+        },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://askright.dev/og.png' } },
+      ],
       customCss: ['@fontsource-variable/geist', '@fontsource-variable/geist-mono', './src/styles/theme.css'],
       components: {
         Hero: './src/components/Hero.astro',

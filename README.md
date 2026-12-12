@@ -1,4 +1,8 @@
-# askright
+<p align="center">
+  <img src="packages/docs/src/assets/logo.svg" width="72" height="72" alt="askright logo">
+</p>
+
+<h1 align="center">askright</h1>
 
 A coach for the prompts you give AI coding agents, with extra checks for Angular projects.
 
