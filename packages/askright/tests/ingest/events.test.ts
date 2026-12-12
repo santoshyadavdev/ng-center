@@ -22,6 +22,12 @@ describe('isCorrection', () => {
     ['still failing', true],
     ['Now add tests for it', false],
     ['Add a login form', false],
+    ['no worries, take your time', false],
+    ['No problem. Now add tests', false],
+    ['actually, also add a footer', false],
+    ['Actually can you also update the README', false],
+    ['no worries, but use signals instead', true],
+    ['actually that is wrong', true],
   ])('%s -> %s', (text, expected) => {
     expect(isCorrection(text)).toBe(expected);
   });

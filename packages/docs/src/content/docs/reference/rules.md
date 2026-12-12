@@ -8,9 +8,11 @@ sidebar:
 | Rule | Fires when |
 |---|---|
 | `gen/vague-request` | The prompt is under 5 words (short replies like "yes", "continue" or "option 2" are exempt) |
-| `gen/no-target` | A change request names no file or symbol |
+| `gen/no-target` | A change request (add, fix, update, remove, rename, move, …) names no file or symbol |
 | `gen/no-acceptance` | A change request has no success criterion |
 | `gen/repeated-correction` | You corrected the agent 2+ times |
+| `gen/fix-without-error` | You say something fails, is broken or shows an error, but paste no error message, output or code |
+| `gen/multiple-tasks` | One prompt asks for 3 or more separate changes (`info`) |
 | `ng/control-flow` | You ask for `*ngIf`/`*ngFor` on Angular 17+ in a repo that already uses `@if`/`@for` |
 | `ng/standalone` | You mention NgModules (`NgModule`, `*.module.ts`, `declarations: [...]`) in a standalone app |
 | `ng/signal-io` | You ask for `@Input`/`@Output`/`EventEmitter` on Angular 17.1+ in a repo that already uses signals |

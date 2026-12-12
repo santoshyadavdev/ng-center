@@ -3,8 +3,14 @@ import { stableId, type Outcome, type PromptEvent, type RawTurn } from '../core/
 const CORRECTION =
   /^\s*(no\b|nope\b|don['’]?t\b|do not\b|instead\b|actually\b|wrong\b|still\b|stop\b|that['’]?s (not|wrong)|it (didn['’]?t|doesn['’]?t|still)|not (what|like)|why did you)|\buse .+ instead\b|\bthat (broke|failed)\b/i;
 
+/** Openings that look like a correction but aren't: politeness ("no worries") or adding to the request ("actually, also"). */
+const NOT_CORRECTION =
+  /^\s*(no (worries|problem|prob|rush|thanks)\b|actually,?\s+(also|and|one more|(can|could) you also|let['’]?s also|please also)\b)/i;
+/** Corrections that can appear anywhere in the message. */
+const CORRECTION_ANYWHERE = /\buse .+ instead\b|\bthat (broke|failed)\b/i;
+
 export function isCorrection(text: string): boolean {
-  return CORRECTION.test(text);
+  return NOT_CORRECTION.test(text) ? CORRECTION_ANYWHERE.test(text) : CORRECTION.test(text);
 }
 
 interface Draft {

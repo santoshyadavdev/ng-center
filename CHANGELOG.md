@@ -12,6 +12,11 @@ Renamed from ngcoach to askright. askright v2: capture in every repo, a dashboar
 Run `askright init` in each repo.
 
 ### Added
+- **Two new rules**: `gen/fix-without-error` (says something fails but includes no error or output) and
+  `gen/multiple-tasks` (3 or more separate changes in one prompt). `gen/no-target` and `gen/no-acceptance` now also
+  check requests that start with remove, delete, rename, write, move or replace.
+- **Fewer false corrections**: replies such as "no worries" or "actually, also add …" no longer count as
+  corrections.
 - **Stops count against a prompt.** Pressing Esc or rejecting one of the agent's actions adds 2 to the prompt's
   score, like a correction, and shows as "stopped N times" in reports and the dashboard. Read from Claude Code,
   Codex and Copilot CLI logs. Run `askright scan --rebuild` to count them in prompts already imported.
