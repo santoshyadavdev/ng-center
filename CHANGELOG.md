@@ -12,6 +12,9 @@ Renamed from ngcoach to askright. askright v2: capture in every repo, a dashboar
 Run `askright init` in each repo.
 
 ### Added
+- **Stops count against a prompt.** Pressing Esc or rejecting one of the agent's actions adds 2 to the prompt's
+  score, like a correction, and shows as "stopped N times" in reports and the dashboard. Read from Claude Code,
+  Codex and Copilot CLI logs. Run `askright scan --rebuild` to count them in prompts already imported.
 - **Cursor is shown as Grok Build**, its new name since 2026-11-30, in the CLI help, the dashboard and the
   docs. The agent id stays `cursor`, so `--agent cursor` and stored prompts keep working. askright reads the
   desktop app only; sessions from the Grok Build terminal tool are not imported yet.

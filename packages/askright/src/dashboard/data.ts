@@ -17,6 +17,7 @@ export function toApiPrompt(e: StoredEvent): ApiPrompt {
     text: e.text,
     followUps: e.followUps,
     outcome: e.outcome,
+    ...(e.interruptions ? { interruptions: e.interruptions } : {}),
     score: weaknessScore(e),
     findings: e.findings.map((f) => ({ ...f, guidance: ruleById(f.ruleId)?.guidance ?? '' })),
   };

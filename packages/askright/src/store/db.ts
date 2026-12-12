@@ -46,7 +46,8 @@ const SCHEMA = `
     text text not null,
     follow_ups text not null,
     outcome text not null,
-    source text
+    source text,
+    interruptions integer not null default 0
   );
   create table if not exists findings (
     event_id text not null references events(id) on delete cascade,
@@ -99,6 +100,7 @@ interface EventRow {
   text: string;
   follow_ups: string;
   outcome: Outcome;
+  interruptions: number;
 }
 
 /** Turn free text into a safe FTS5 query: each word quoted, the last one as a prefix. Null for no words. */
@@ -131,6 +133,11 @@ export class Store {
     this.tx(() => {
       const hadIndex = this.db.prepare("select 1 from sqlite_master where name = 'events_fts'").get() !== undefined;
       this.db.exec(SCHEMA);
+      // Databases from before interruptions were counted. `scan --rebuild` fills the count in for older prompts.
+      const columns = this.db.prepare('pragma table_info(events)').all() as Array<{ name: string }>;
+      if (!columns.some((c) => c.name === 'interruptions')) {
+        this.db.exec('alter table events add column interruptions integer not null default 0');
+      }
       // A database from before search existed: index the prompts it already holds.
       if (!hadIndex) this.db.exec("insert into events_fts(events_fts) values ('rebuild')");
       // FTS5 keeps deleted terms in its index until a merge unless secure-delete is on (SQLite 3.44+).
@@ -167,6 +174,7 @@ export class Store {
       text: r.text,
       followUps: JSON.parse(r.follow_ups) as string[],
       outcome: r.outcome,
+      ...(r.interruptions > 0 ? { interruptions: r.interruptions } : {}),
       findings: (
         findingsStmt.all(r.id) as unknown as Array<{ rule_id: string; severity: Severity; message: string; evidence: string }>
       ).map((f) => ({ ruleId: f.rule_id, severity: f.severity, message: f.message, evidence: f.evidence })),
@@ -399,13 +407,14 @@ export class Store {
     }
     this.db
       .prepare(
-        `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source, interruptions)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(id) do update set agent = excluded.agent, session_id = excluded.session_id,
            timestamp = excluded.timestamp, repo = excluded.repo, text = excluded.text,
-           follow_ups = excluded.follow_ups, outcome = excluded.outcome, source = excluded.source`,
+           follow_ups = excluded.follow_ups, outcome = excluded.outcome, source = excluded.source,
+           interruptions = excluded.interruptions`,
       )
-      .run(e.id, e.agent, e.sessionId, e.timestamp, e.repo, e.text, JSON.stringify(e.followUps), e.outcome, source);
+      .run(e.id, e.agent, e.sessionId, e.timestamp, e.repo, e.text, JSON.stringify(e.followUps), e.outcome, source, e.interruptions ?? 0);
     this.db.prepare('delete from findings where event_id = ?').run(e.id);
     const insert = this.db.prepare(
       'insert into findings (event_id, rule_id, severity, message, evidence) values (?, ?, ?, ?, ?)',

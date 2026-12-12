@@ -14,7 +14,7 @@ test('discovers session jsonl files', () => {
 test('reads prompts, ignores tool results/sidechains/commands, counts malformed records', () => {
   const { turns, skipped } = claudeCode.read(claudeCode.discover(home)[0]!);
   expect(skipped).toBe(2);
-  expect(turns.map((t) => [t.role, t.text])).toEqual([
+  expect(turns.filter((t) => !t.signal).map((t) => [t.role, t.text])).toEqual([
     ['user', 'Create a product list component using *ngFor'],
     ['assistant', 'Here is the component.'],
     ['user', 'no, use signals for the list'],
@@ -24,7 +24,8 @@ test('reads prompts, ignores tool results/sidechains/commands, counts malformed 
 
   const events = buildEvents(turns);
   expect(events).toHaveLength(1);
-  expect(events[0]).toMatchObject({ outcome: 'retried', followUps: ['no, use signals for the list'] });
+  // The fixture's Esc marker counts as one stop.
+  expect(events[0]).toMatchObject({ outcome: 'retried', followUps: ['no, use signals for the list'], interruptions: 1 });
 });
 
 test('skips injected meta, compact-summary and interruption records', () => {

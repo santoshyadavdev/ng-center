@@ -22,7 +22,11 @@ export function renderText(ranked: Ranked[], opts: RenderOptions = {}): string {
   ranked.forEach(({ event: e, score }, i) => {
     lines.push(`${i + 1}. [${e.agent}] ${e.timestamp.slice(0, 10)} ${e.repo ?? '(no repo)'}  score ${score}  id ${shortId(e.id)}`);
     for (const line of e.text.split('\n').slice(0, 6)) lines.push(`   > ${line}`);
-    if (e.followUps.length) lines.push(`   ${plural(e.followUps.length, 'follow-up correction')}, outcome: ${e.outcome}`);
+    const signals = [
+      e.followUps.length ? plural(e.followUps.length, 'follow-up correction') : '',
+      e.interruptions ? `stopped ${plural(e.interruptions, 'time')}` : '',
+    ].filter(Boolean);
+    if (signals.length) lines.push(`   ${signals.join(', ')}, outcome: ${e.outcome}`);
     for (const f of e.findings) {
       lines.push(`   ${f.severity.padEnd(5)} ${f.ruleId}: ${f.message}`);
       const guidance = ruleById(f.ruleId)?.guidance;
@@ -51,9 +55,10 @@ export function renderHtml(ranked: Ranked[], opts: RenderOptions = {}): string {
           }</li>`;
         })
         .join('');
-      const follow = e.followUps.length
-        ? `<p class="meta">${esc(plural(e.followUps.length, 'follow-up correction'))}: ${e.followUps.map(esc).join(' · ')}</p>`
-        : '';
+      const follow =
+        (e.followUps.length
+          ? `<p class="meta">${esc(plural(e.followUps.length, 'follow-up correction'))}: ${e.followUps.map(esc).join(' · ')}</p>`
+          : '') + (e.interruptions ? `<p class="meta">Stopped ${esc(plural(e.interruptions, 'time'))}</p>` : '');
       return `<section><p class="meta">${esc(e.agent)} · ${esc(e.timestamp.slice(0, 10))} · ${esc(e.repo ?? '(no repo)')} · score ${score} · id ${esc(shortId(e.id))}</p><pre>${esc(e.text)}</pre>${follow}<ol>${findings}</ol></section>`;
     })
     .join('\n');

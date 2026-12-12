@@ -11,6 +11,7 @@ interface Draft {
   first: RawTurn;
   followUps: string[];
   replied: boolean;
+  interruptions: number;
 }
 
 /** Whether two working directories belong to the same repo. Default: the same directory. */
@@ -37,6 +38,12 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
     const drafts: Draft[] = [];
 
     for (const t of list) {
+      if (t.signal === 'interrupt') {
+        if (current) current.interruptions++;
+        // The agent was working on it, so a correction typed right after counts as a follow-up.
+        repliedSinceUser = true;
+        continue;
+      }
       if (t.role === 'assistant') {
         if (current) current.replied = true;
         repliedSinceUser = true;
@@ -45,14 +52,14 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
       if (current && repliedSinceUser && isCorrection(t.text) && sameRepo(current.first.cwd, t.cwd)) {
         current.followUps.push(t.text);
       } else {
-        current = { first: t, followUps: [], replied: false };
+        current = { first: t, followUps: [], replied: false, interruptions: 0 };
         drafts.push(current);
       }
       repliedSinceUser = false;
     }
 
     for (const d of drafts) {
-      const outcome: Outcome = d.followUps.length > 0 ? 'retried' : d.replied ? 'accepted' : 'abandoned';
+      const outcome: Outcome = d.followUps.length > 0 || d.interruptions > 0 ? 'retried' : d.replied ? 'accepted' : 'abandoned';
       events.push({
         id: stableId(d.first.agent, d.first.sessionId, d.first.key ?? d.first.index),
         agent: d.first.agent,
@@ -62,6 +69,7 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
         text: d.first.text,
         followUps: d.followUps,
         outcome,
+        ...(d.interruptions > 0 ? { interruptions: d.interruptions } : {}),
       });
     }
   }

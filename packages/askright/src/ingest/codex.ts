@@ -108,7 +108,16 @@ export function readCodex(source: string): ReadResult {
         if (ctx.success && ctx.data.cwd) cwd = ctx.data.cwd;
         return;
       }
-      if (type !== 'response_item' || (payload as { type?: unknown } | null)?.type !== 'message') return;
+      const kind = (payload as { type?: unknown } | null)?.type;
+      // The developer stopped the turn (Esc / Ctrl+C). Other abort reasons are not the developer's doing.
+      if (type === 'event_msg' && kind === 'turn_aborted') {
+        const ms = timestamp ? Date.parse(timestamp) : NaN;
+        if ((payload as { reason?: unknown }).reason === 'interrupted' && !Number.isNaN(ms)) {
+          turns.push({ agent: 'codex', sessionId, index, timestamp: new Date(ms).toISOString(), role: 'user', text: '', cwd, signal: 'interrupt' });
+        }
+        return;
+      }
+      if (type !== 'response_item' || kind !== 'message') return;
 
       const msg = Message.safeParse(payload);
       if (!msg.success) {

@@ -30,7 +30,7 @@ export interface ReviewExport {
   profile: ProjectProfile;
   window: { since: string; prompts: number };
   /** Redacted prompts, weakest first. */
-  prompts: Array<Pick<ReturnType<typeof toApiPrompt>, 'id' | 'shortId' | 'timestamp' | 'text' | 'followUps' | 'outcome' | 'score' | 'findings'>>;
+  prompts: Array<Pick<ReturnType<typeof toApiPrompt>, 'id' | 'shortId' | 'timestamp' | 'text' | 'followUps' | 'interruptions' | 'outcome' | 'score' | 'findings'>>;
   /** Current AGENTS.md, so suggestions don't repeat it. */
   agentsMd: string[];
   /** The JSON shape `askright review save` accepts. */
@@ -50,7 +50,7 @@ export function exportForReview(store: Store, repo: string, profile: ProjectProf
     .slice(0, limit)
     .map((e) => {
       const p = toApiPrompt(e);
-      return { id: p.id, shortId: p.shortId, timestamp: p.timestamp, text: p.text, followUps: p.followUps, outcome: p.outcome, score: p.score, findings: p.findings };
+      return { id: p.id, shortId: p.shortId, timestamp: p.timestamp, text: p.text, followUps: p.followUps, interruptions: p.interruptions ?? 0, outcome: p.outcome, score: p.score, findings: p.findings };
     });
   return { repo, profile, window: { since, prompts: events.length }, prompts, agentsMd: readAgentsLines(repo), expectedOutput: EXPECTED };
 }
