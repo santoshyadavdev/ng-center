@@ -94,7 +94,8 @@ export function scan(opts: ScanOptions): ScanResult {
         const counts = { events: 0, skipped: read.skipped, outsideRepo: 0, notInitialized: 0 };
 
         const byRepo = new Map<string, PromptEvent[]>();
-        for (const built of buildEvents(read.turns)) {
+        const sameRepo = (a: string | null, b: string | null) => a === b || (a !== null && b !== null && rootFor(a) !== null && rootFor(a) === rootFor(b));
+        for (const built of buildEvents(read.turns, sameRepo)) {
           const repo = built.repo === null ? null : rootFor(built.repo);
           if (repo === null) {
             counts.outsideRepo++;

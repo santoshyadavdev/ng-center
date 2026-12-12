@@ -53,6 +53,8 @@
     "coding-agents",
     "copilot",
     "cursor",
+    "grok-build",
+    "codex",
     "prompt-engineering"
   ],
   "homepage": "https://askright.dev",

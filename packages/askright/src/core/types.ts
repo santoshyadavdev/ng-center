@@ -1,4 +1,4 @@
-export type AgentId = 'claude-code' | 'copilot' | 'cursor';
+export type AgentId = 'claude-code' | 'copilot' | 'cursor' | 'codex';
 /** `pending`: captured by the prompt hook; replaced by a real outcome once the session log is read. */
 export type Outcome = 'accepted' | 'retried' | 'abandoned' | 'pending';
 export type Severity = 'info' | 'warn';

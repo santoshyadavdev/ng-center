@@ -13,7 +13,14 @@ interface Draft {
   replied: boolean;
 }
 
-export function buildEvents(turns: RawTurn[]): PromptEvent[] {
+/** Whether two working directories belong to the same repo. Default: the same directory. */
+export type SameRepo = (a: string | null, b: string | null) => boolean;
+
+/**
+ * Group a session's turns into prompts. A correction only joins the earlier prompt when both were made in the same
+ * repo: a follow-up from another repo would otherwise be stored, redacted and shared under the first repo.
+ */
+export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a === b): PromptEvent[] {
   const sessions = new Map<string, RawTurn[]>();
   for (const t of turns) {
     const key = `${t.agent}\u0000${t.sessionId}`;
@@ -35,7 +42,7 @@ export function buildEvents(turns: RawTurn[]): PromptEvent[] {
         repliedSinceUser = true;
         continue;
       }
-      if (current && repliedSinceUser && isCorrection(t.text)) {
+      if (current && repliedSinceUser && isCorrection(t.text) && sameRepo(current.first.cwd, t.cwd)) {
         current.followUps.push(t.text);
       } else {
         current = { first: t, followUps: [], replied: false };

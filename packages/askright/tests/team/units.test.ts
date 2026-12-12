@@ -153,3 +153,15 @@ test('batches: deletions and prompt text are split over requests; only what a re
   expect(nextBatch(store, opts).request.prompts).toHaveLength(200 - big.request.prompts.length);
   store.close();
 });
+
+test('an event with an invalid timestamp is left out of the batch instead of failing every sync', () => {
+  const store = new Store(':memory:');
+  store.saveEvent(ev('good', '2026-12-10T10:00:00.000Z'), []);
+  store.saveEvent(ev('bad', 'not a date'), []);
+  for (const mode of ['share', 'private'] as const) {
+    const batch = nextBatch(store, { repo: 'acme/web', developerId: 'dev-12345678', mode, names: [] });
+    expect(() => SyncRequest.parse(batch.request)).not.toThrow();
+    expect(batch.request.days.map((d) => d.prompts)).toEqual([1]);
+    expect(batch.request.prompts.map((p) => p.id)).toEqual(mode === 'share' ? ['good'] : []);
+  }
+});
