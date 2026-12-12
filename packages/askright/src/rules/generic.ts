@@ -1,7 +1,18 @@
 import type { Rule } from '../core/index.js';
 import { patternRule } from './pattern-rule.js';
 
-const REQUEST_VERB = /\b(add|create|fix|update|change|refactor|implement|build|make)\b/i;
+const VERBS = 'add|create|fix|update|change|refactor|implement|build|make|remove|delete|rename|write|move|replace';
+const REQUEST_VERB = new RegExp(`\\b(${VERBS})\\b`, 'i');
+/** A request verb opening a clause: at the start, after punctuation (commas too) or a list marker, or after "and"/"then"/"also". */
+const TASK_START = new RegExp(`(?:^|[.;!?,\\n]\\s*|^\\s*(?:[-*+]|\\d+[.)])\\s+|\\b(?:and|then|also)\\s+)(${VERBS})\\b`, 'gim');
+/** The prompt says something is failing. */
+const FAILURE =
+  /\b(fix(?:ing)?\s+(?:the|this|that|an?)\s+(?:error|exception)s?|fail(?:s|ed|ing|ure)?|broken|crash(?:es|ed|ing)?|doesn['’]?t work|not working|won['’]?t (?:build|compile|start|run)|(?:get|gets|getting|got|see|seeing|shows?|showing|gives?|giving|throws?|throwing|hit|hitting)\s+(?:an?\s+|this\s+|the\s+|same\s+)?(?:error|exception)s?)\b/i;
+/**
+ * Detail that shows the failure: a fenced block of pasted output, a quoted message, an `XxxError:` line, a stack frame,
+ * a compiler or Angular error code (`TS2345`, `NG0100`), or an HTTP status. A backticked file name alone is not detail.
+ */
+const ERROR_DETAIL = /```|"[^"]{8,}"|\b\w*(?:Error|Exception)\b:?|^\s+at\s|\b(?:TS|NG)\d{3,5}\b|\b[45]\d\d\b/m;
 const TARGET = /(`[^`]+`|\b[\w.-]+\/[\w./-]+|\b[\w-]+\.(ts|html|scss|css|json|md)\b|\b[A-Z][a-z0-9]+[A-Z]\w*)/;
 const ACCEPTANCE = /\b(should|must|so that|expect|tests?|verify|make sure|ensure|done when)\b/i;
 
@@ -52,6 +63,27 @@ export const GENERIC_RULES: Rule[] = [
       return verb && !ACCEPTANCE.test(text) ? verb : null;
     },
     message: 'No acceptance criteria; the agent cannot tell when it is done.',
+  }),
+  patternRule({
+    id: 'gen/fix-without-error',
+    severity: 'warn',
+    guidance: 'Paste the exact error, failing test output or stack trace. The agent cannot see your terminal or browser.',
+    match: (text) => {
+      if (text.trim().split(/\s+/).length < 5) return null;
+      const failure = text.match(FAILURE)?.[0];
+      return failure && !ERROR_DETAIL.test(text) ? failure : null;
+    },
+    message: (word) => `Says it "${word}" but includes no error message or output.`,
+  }),
+  patternRule({
+    id: 'gen/multiple-tasks',
+    severity: 'info',
+    guidance: 'Give one task per prompt, or number the tasks and say which to do first, so each one can be checked.',
+    match: (text) => {
+      const verbs = [...text.matchAll(TASK_START)].map((m) => m[1]!.toLowerCase());
+      return verbs.length >= 3 ? verbs.join(', ') : null;
+    },
+    message: (verbs) => `Asks for several separate changes (${verbs}) in one prompt.`,
   }),
   patternRule({
     id: 'gen/repeated-correction',

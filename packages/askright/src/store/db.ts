@@ -46,7 +46,8 @@ const SCHEMA = `
     text text not null,
     follow_ups text not null,
     outcome text not null,
-    source text
+    source text,
+    interruptions integer not null default 0
   );
   create table if not exists findings (
     event_id text not null references events(id) on delete cascade,
@@ -64,6 +65,11 @@ const SCHEMA = `
   create table if not exists reviews (id integer primary key, created_at text not null, summary text not null);
   create table if not exists hints (id integer primary key, review_id integer not null references reviews(id) on delete cascade,
     created_at text not null, text text not null, prompt_ids text not null);
+  -- A better way to write a prompt, from the latest review that suggested one. Kept across 'scan --rebuild' (prompt
+  -- ids are stable) and removed with the prompt or its review. prompt_text is the prompt it was written for: it is
+  -- only shown while the prompt with that id still has that text.
+  create table if not exists rewrites (prompt_id text primary key, review_id integer not null references reviews(id) on delete cascade,
+    text text not null, created_at text not null, prompt_text text not null);
   create table if not exists suggestions (id integer primary key, line text not null, reason text not null,
     source text not null, rule_id text, status text not null, created_at text not null, decided_at text);
   create unique index if not exists suggestions_line on suggestions(lower(line));
@@ -99,6 +105,7 @@ interface EventRow {
   text: string;
   follow_ups: string;
   outcome: Outcome;
+  interruptions: number;
 }
 
 /** Turn free text into a safe FTS5 query: each word quoted, the last one as a prefix. Null for no words. */
@@ -131,6 +138,20 @@ export class Store {
     this.tx(() => {
       const hadIndex = this.db.prepare("select 1 from sqlite_master where name = 'events_fts'").get() !== undefined;
       this.db.exec(SCHEMA);
+      // Databases from before interruptions were counted. `scan --rebuild` fills the count in for older prompts.
+      const columns = this.db.prepare('pragma table_info(events)').all() as Array<{ name: string }>;
+      if (!columns.some((c) => c.name === 'interruptions')) {
+        this.db.exec('alter table events add column interruptions integer not null default 0');
+      }
+      // A rewrites table from a pre-release build, without prompt_text: its rows can't be checked, so start over.
+      const rewriteColumns = this.db.prepare('pragma table_info(rewrites)').all() as Array<{ name: string }>;
+      if (!rewriteColumns.some((c) => c.name === 'prompt_text')) {
+        this.db.exec(`drop table rewrites; create table rewrites (prompt_id text primary key,
+          review_id integer not null references reviews(id) on delete cascade, text text not null, created_at text not null,
+          prompt_text text not null);`);
+      }
+      // Rewrites of deleted prompts, left by an askright version that deleted prompts without knowing about rewrites.
+      this.db.exec('delete from rewrites where prompt_id in (select id from deleted)');
       // A database from before search existed: index the prompts it already holds.
       if (!hadIndex) this.db.exec("insert into events_fts(events_fts) values ('rebuild')");
       // FTS5 keeps deleted terms in its index until a merge unless secure-delete is on (SQLite 3.44+).
@@ -167,6 +188,7 @@ export class Store {
       text: r.text,
       followUps: JSON.parse(r.follow_ups) as string[],
       outcome: r.outcome,
+      ...(r.interruptions > 0 ? { interruptions: r.interruptions } : {}),
       findings: (
         findingsStmt.all(r.id) as unknown as Array<{ rule_id: string; severity: Severity; message: string; evidence: string }>
       ).map((f) => ({ ruleId: f.rule_id, severity: f.severity, message: f.message, evidence: f.evidence })),
@@ -196,6 +218,7 @@ export class Store {
       const find = this.db.prepare('select source, text, outcome from events where id = ?');
       const markPending = this.db.prepare('insert or ignore into deleted_pending (source, text) values (?, ?)');
       const dropHints = this.db.prepare('delete from hints where exists (select 1 from json_each(prompt_ids) where value = ?)');
+      const dropRewrite = this.db.prepare('delete from rewrites where prompt_id = ?');
       for (const id of ids) {
         // A pending prompt (from the hook) gets a new id once its turn is complete. Remember it by source and
         // text, so the Stop hook and scan don't bring it back under that new id.
@@ -205,6 +228,7 @@ export class Store {
         mark.run(id, now.toISOString());
         // Review hints that point at this prompt may quote it.
         dropHints.run(id);
+        dropRewrite.run(id);
       }
     });
     return removed;
@@ -295,16 +319,49 @@ export class Store {
     this.db.exec('delete from findings; delete from events;');
   }
 
-  /** Save one `/askright:review` result: its summary and hints. Returns the review id. */
-  saveReview(summary: string, hints: Array<{ text: string; promptIds: string[] }>, now: Date = new Date()): number {
+  /** Save one `/askright:review` result: its summary, hints and rewrites. Returns the review id. */
+  saveReview(
+    summary: string,
+    hints: Array<{ text: string; promptIds: string[] }>,
+    now: Date = new Date(),
+    rewrites: Array<{ promptId: string; text: string }> = [],
+  ): number {
     let id = 0;
     this.tx(() => {
       const at = now.toISOString();
       id = Number(this.db.prepare('insert into reviews (created_at, summary) values (?, ?)').run(at, summary).lastInsertRowid);
       const insert = this.db.prepare('insert into hints (review_id, created_at, text, prompt_ids) values (?, ?, ?, ?)');
       for (const h of hints) insert.run(id, at, h.text, JSON.stringify(h.promptIds));
+      // A newer review's rewrite of the same prompt replaces the older one. Checked in this transaction: a prompt
+      // deleted, or still pending (its id changes once its turn completes), since the review was written gets none.
+      const prompt = this.db.prepare("select text from events where id = ? and outcome != 'pending'");
+      const rewrite = this.db.prepare(
+        `insert into rewrites (prompt_id, review_id, text, created_at, prompt_text) values (?, ?, ?, ?, ?)
+         on conflict(prompt_id) do update set review_id = excluded.review_id, text = excluded.text,
+           created_at = excluded.created_at, prompt_text = excluded.prompt_text`,
+      );
+      for (const r of rewrites) {
+        const row = prompt.get(r.promptId) as { text: string } | undefined;
+        if (row && !this.isDeleted(r.promptId)) rewrite.run(r.promptId, id, r.text, at, row.text);
+      }
     });
     return id;
+  }
+
+  /**
+   * Suggested rewrites by prompt id. Only for prompts that still have the text the rewrite was written for: a changed
+   * log can put a different prompt under a reused id, and an old rewrite must not be shown as advice for it.
+   */
+  rewrites(): Map<string, string> {
+    const rows = this.db
+      .prepare('select r.prompt_id, r.text from rewrites r join events e on e.id = r.prompt_id and e.text = r.prompt_text')
+      .all() as unknown as Array<{ prompt_id: string; text: string }>;
+    return new Map(rows.map((r) => [r.prompt_id, r.text]));
+  }
+
+  /** How many rewrites a review stored. */
+  rewriteCount(reviewId: number): number {
+    return (this.db.prepare('select count(*) as n from rewrites where review_id = ?').get(reviewId) as { n: number }).n;
   }
 
   /** The hints of one review (by default the most recent one). */
@@ -399,13 +456,14 @@ export class Store {
     }
     this.db
       .prepare(
-        `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source, interruptions)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(id) do update set agent = excluded.agent, session_id = excluded.session_id,
            timestamp = excluded.timestamp, repo = excluded.repo, text = excluded.text,
-           follow_ups = excluded.follow_ups, outcome = excluded.outcome, source = excluded.source`,
+           follow_ups = excluded.follow_ups, outcome = excluded.outcome, source = excluded.source,
+           interruptions = excluded.interruptions`,
       )
-      .run(e.id, e.agent, e.sessionId, e.timestamp, e.repo, e.text, JSON.stringify(e.followUps), e.outcome, source);
+      .run(e.id, e.agent, e.sessionId, e.timestamp, e.repo, e.text, JSON.stringify(e.followUps), e.outcome, source, e.interruptions ?? 0);
     this.db.prepare('delete from findings where event_id = ?').run(e.id);
     const insert = this.db.prepare(
       'insert into findings (event_id, rule_id, severity, message, evidence) values (?, ?, ?, ?, ?)',

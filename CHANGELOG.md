@@ -12,6 +12,19 @@ Renamed from ngcoach to askright. askright v2: capture in every repo, a dashboar
 Run `askright init` in each repo.
 
 ### Added
+- **Rewrites in `/askright:review`**: the review also rewrites a few of your weakest prompts the way they should
+  have been asked. They show as "Try instead" on the History page and in `askright report`, are redacted before
+  they are stored, and are never sent to a team server.
+- **Live hints** (`askright hints on`): the Claude Code plugin shows a short hint when a prompt you send breaks a
+  `warn` rule. Off by default; the prompt is never blocked or changed.
+- **Two new rules**: `gen/fix-without-error` (says something fails but includes no error or output) and
+  `gen/multiple-tasks` (3 or more separate changes in one prompt). `gen/no-target` and `gen/no-acceptance` now also
+  check requests that start with remove, delete, rename, write, move or replace.
+- **Fewer false corrections**: replies such as "no worries" or "actually, also add …" no longer count as
+  corrections.
+- **Stops count against a prompt.** Pressing Esc or rejecting one of the agent's actions adds 2 to the prompt's
+  score, like a correction, and shows as "stopped N times" in reports and the dashboard. Read from Claude Code,
+  Codex and Copilot CLI logs. Run `askright scan --rebuild` to count them in prompts already imported.
 - **Cursor is shown as Grok Build**, its new name since 2026-11-30, in the CLI help, the dashboard and the
   docs. The agent id stays `cursor`, so `--agent cursor` and stored prompts keep working. askright reads the
   desktop app only; sessions from the Grok Build terminal tool are not imported yet.

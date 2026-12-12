@@ -59,7 +59,7 @@ test('review save validates, stores hints, adds new suggestions and skips known 
     ],
   };
   expect(run(JSON.stringify(good), 'review', 'save')).toBe(0);
-  expect(text()).toContain('Saved review with 1 hint. 1 AGENTS.md suggestion added (1 already known). 1 waiting for approval in all.');
+  expect(text()).toContain('Saved review with 1 hint and 0 rewrites. 1 AGENTS.md suggestion added (1 already known). 1 waiting for approval in all.');
   const store = new Store(repoDbPath(repo));
   expect(store.latestHints()).toEqual([{ text: 'Ask for @if.', createdAt: expect.any(String), promptIds: ['e0'.padEnd(16, '0')] }]);
   expect(store.listSuggestions('pending').map((s) => s.line)).toEqual(['Use @if and @for in templates.']);
@@ -127,4 +127,62 @@ test('a repo without AGENTS.md gets none created until something is approved', (
   seed(1);
   run(JSON.stringify({ summary: 's', hints: [{ text: 'h' }], agentsMd: [{ line: 'L', reason: 'r' }] }), 'review', 'save');
   expect(existsSync(join(repo, 'AGENTS.md'))).toBe(false);
+});
+
+test('review save stores rewrites for known prompts, redacted; report, API and delete use them', () => {
+  seed(2);
+  const id = 'e0'.padEnd(16, '0');
+  const secret = `ghp_${'a1B2c3D4e5'.repeat(4)}`;
+  const review = {
+    summary: 's',
+    hints: [{ text: 'Ask for @if.', promptIds: [id] }],
+    rewrites: [
+      { promptId: id, text: `In src/app/app.html, wrap the banner in @if (user()). Token ${secret}` },
+      { promptId: 'not-a-prompt', text: 'dropped' },
+    ],
+  };
+  expect(run(JSON.stringify(review), 'review', 'save')).toBe(0);
+  expect(text()).toContain('Saved review with 1 hint and 1 rewrite.');
+
+  let store = new Store(repoDbPath(repo));
+  const rewrites = store.rewrites();
+  store.close();
+  expect([...rewrites.keys()]).toEqual([id]);
+  expect(rewrites.get(id)).toContain('[REDACTED]');
+  expect(rewrites.get(id)).not.toContain(secret);
+
+  out = [];
+  expect(run('', 'report')).toBe(0);
+  expect(text()).toContain('   Try instead:\n   + In src/app/app.html, wrap the banner in @if (user()).');
+
+  // A newer review replaces the rewrite; deleting the prompt removes it.
+  run(JSON.stringify({ ...review, rewrites: [{ promptId: id, text: 'Use @if in src/app/app.html.' }] }), 'review', 'save');
+  store = new Store(repoDbPath(repo));
+  expect(store.rewrites().get(id)).toBe('Use @if in src/app/app.html.');
+  store.deleteEvents([id]);
+  expect(store.rewrites().size).toBe(0);
+  store.close();
+});
+
+test('review save rejects a rewrite that is too long', () => {
+  seed(1);
+  const review = { summary: 's', hints: [{ text: 'h', promptIds: [] }], rewrites: [{ promptId: 'e0'.padEnd(16, '0'), text: 'x'.repeat(2001) }] };
+  expect(run(JSON.stringify(review), 'review', 'save')).toBe(2);
+  expect(text()).toContain('rewrites.0.text');
+});
+
+test('review export leaves out pending prompts, and the text report strips terminal control characters', () => {
+  seed(1);
+  let store = new Store(repoDbPath(repo));
+  store.saveEvent({ id: 'pending0000000000', agent: 'claude-code', sessionId: 's', timestamp: new Date().toISOString(), repo, text: 'still being answered', followUps: [], outcome: 'pending' }, []);
+  store.saveReview('s', [], new Date(), [{ promptId: 'e0'.padEnd(16, '0'), text: 'Use @if\u001b[2J\u001b]0;pwned\u0007 in app.html' }]);
+  store.close();
+
+  expect(run('', 'review', 'export')).toBe(0);
+  expect(JSON.parse(text()).prompts.map((p: { id: string }) => p.id)).toEqual(['e0'.padEnd(16, '0')]);
+
+  out = [];
+  expect(run('', 'report')).toBe(0);
+  expect(text()).toContain('   + Use @if[2J]0;pwned in app.html');
+  expect(text()).not.toMatch(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/);
 });

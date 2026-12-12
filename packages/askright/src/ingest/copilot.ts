@@ -64,6 +64,11 @@ export function readCopilot(source: string): ReadResult {
         const text = cleanText(m.data.content);
         if (isNoise(text)) return;
         pending.push({ agent: 'copilot', index, timestamp, role: 'user', text });
+      } else if (type === 'abort') {
+        // Only a stop the developer made (Esc) counts.
+        if ((data as { reason?: unknown } | null)?.reason === 'user_initiated') {
+          pending.push({ agent: 'copilot', index, timestamp, role: 'user', text: '', signal: 'interrupt' });
+        }
       } else if (type === 'assistant.message') {
         const m = AssistantMessage.safeParse(data);
         if (!m.success) {

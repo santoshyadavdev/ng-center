@@ -31,3 +31,26 @@ test('a repo is initialized once its database exists', () => {
   writeFileSync(repoDbPath(repo), '');
   expect(isInitialized(repo)).toBe(true);
 });
+
+test('local settings lock: an update waits for a held lock, clears a stale one, and removes its own', async () => {
+    const { mkdirSync, utimesSync, writeFileSync, existsSync, mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { localSettingsPath, readLocalSettings, updateLocalSettings } = await import('../../src/config/local.js');
+    const repo = mkdtempSync(join(tmpdir(), 'askright-lock-'));
+    const lock = `${localSettingsPath(repo)}.lock`;
+    mkdirSync(join(repo, '.askright', 'data'), { recursive: true });
+
+    // Held by a live process: the update gives up rather than writing over it.
+    writeFileSync(lock, '');
+    expect(() => updateLocalSettings(repo, { hints: true })).toThrow(/locked/);
+    expect(readLocalSettings(repo).hints).toBe(false);
+
+    // Left by a process that died: removed, then the update goes ahead.
+    const old = new Date(Date.now() - 60_000);
+    utimesSync(lock, old, old);
+    updateLocalSettings(repo, { mode: 'share' });
+    updateLocalSettings(repo, { hints: true });
+    expect(readLocalSettings(repo)).toMatchObject({ mode: 'share', hints: true });
+    expect(existsSync(lock)).toBe(false);
+  });

@@ -6,7 +6,8 @@ import type { ApiPrompt, Digest, Mistakes, Overview, ScoreSeries } from './api.j
 const round = (n: number) => Math.round(n * 100) / 100;
 const average = (events: StoredEvent[]) => (events.length ? round(events.reduce((s, e) => s + weaknessScore(e), 0) / events.length) : 0);
 
-export function toApiPrompt(e: StoredEvent): ApiPrompt {
+/** `rewrite`: a better way to write the prompt, from `/askright:review`. */
+export function toApiPrompt(e: StoredEvent, rewrite?: string): ApiPrompt {
   return {
     id: e.id,
     shortId: e.id.slice(0, 8),
@@ -17,8 +18,10 @@ export function toApiPrompt(e: StoredEvent): ApiPrompt {
     text: e.text,
     followUps: e.followUps,
     outcome: e.outcome,
+    ...(e.interruptions ? { interruptions: e.interruptions } : {}),
     score: weaknessScore(e),
     findings: e.findings.map((f) => ({ ...f, guidance: ruleById(f.ruleId)?.guidance ?? '' })),
+    ...(rewrite ? { rewrite } : {}),
   };
 }
 

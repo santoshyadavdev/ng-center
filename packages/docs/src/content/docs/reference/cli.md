@@ -24,6 +24,7 @@ This is the same list `askright help` prints.
 | `logout` | Sign out of the team server |
 | `sync` | Send this repo's data to the team server now |
 | `privacy [private\|share]` | Show or set what you send to a team server (default private) |
+| `hints [on\|off]` | Show or set a short hint in Claude Code when a prompt breaks a `warn` rule (default off) |
 | `hook <user-prompt\|stop>` | Used by the Claude Code plugin; reads the hook JSON on stdin |
 | `doctor` | Check adapters and this repo's setup |
 | `help` | Show the help |

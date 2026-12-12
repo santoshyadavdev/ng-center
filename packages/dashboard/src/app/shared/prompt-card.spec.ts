@@ -19,12 +19,25 @@ const prompt: ApiPrompt = {
 };
 
 describe('PromptCard', () => {
-  async function setup() {
+  async function setup(over: Partial<ApiPrompt> = {}) {
     const fixture = TestBed.createComponent(PromptCard);
-    fixture.componentRef.setInput('prompt', prompt);
+    fixture.componentRef.setInput('prompt', { ...prompt, ...over });
     await fixture.whenStable();
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
+
+  it('shows stops and the suggested rewrite only when there are some', async () => {
+    const plain = await setup();
+    expect(plain.el.querySelector('.rewrite')).toBeNull();
+    expect(plain.el.textContent).not.toContain('stopped');
+
+    const { el } = await setup({ interruptions: 2, rewrite: 'Fix the redirect loop in src/app/auth.guard.ts.' });
+    expect(el.textContent).toContain('stopped 2×');
+    const rewrite = el.querySelector('section.rewrite') as HTMLElement;
+    expect(rewrite.querySelector('h4')?.textContent).toBe('Try instead');
+    expect(rewrite.getAttribute('aria-labelledby')).toBe(rewrite.querySelector('h4')?.id);
+    expect(rewrite.querySelector('.rewrite-text')?.textContent).toBe('Fix the redirect loop in src/app/auth.guard.ts.');
+  });
 
   it('shows the text, meta, findings with guidance and collapsed follow-ups', async () => {
     const { el } = await setup();

@@ -118,7 +118,8 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
       return withStore((s): PromptPage => {
         const events = s.listEvents({ agent: agent as AgentId | undefined, since: since(q.get('since')), q: q.get('q') ?? undefined });
         if (sort === 'score') events.sort((a, b) => weaknessScore(b) - weaknessScore(a) || b.timestamp.localeCompare(a.timestamp));
-        return { total: events.length, items: events.slice(offset, offset + limit).map(toApiPrompt) };
+        const rewrites = s.rewrites();
+        return { total: events.length, items: events.slice(offset, offset + limit).map((e) => toApiPrompt(e, rewrites.get(e.id))) };
       });
     }
     if (req.method === 'DELETE' && path === '/prompts') {

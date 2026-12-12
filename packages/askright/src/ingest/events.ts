@@ -3,14 +3,21 @@ import { stableId, type Outcome, type PromptEvent, type RawTurn } from '../core/
 const CORRECTION =
   /^\s*(no\b|nope\b|don['’]?t\b|do not\b|instead\b|actually\b|wrong\b|still\b|stop\b|that['’]?s (not|wrong)|it (didn['’]?t|doesn['’]?t|still)|not (what|like)|why did you)|\buse .+ instead\b|\bthat (broke|failed)\b/i;
 
+/** Openings that look like a correction but aren't: politeness ("no worries") or adding to the request ("actually, also"). */
+const NOT_CORRECTION =
+  /^\s*(no (worries|problem|prob|rush|thanks)\b|actually,?\s+(also|and|one more|(can|could) you also|let['’]?s also|please also)\b)/i;
+/** Corrections that can appear anywhere in the message. */
+const CORRECTION_ANYWHERE = /\buse .+ instead\b|\bthat (broke|failed)\b/i;
+
 export function isCorrection(text: string): boolean {
-  return CORRECTION.test(text);
+  return NOT_CORRECTION.test(text) ? CORRECTION_ANYWHERE.test(text) : CORRECTION.test(text);
 }
 
 interface Draft {
   first: RawTurn;
   followUps: string[];
   replied: boolean;
+  interruptions: number;
 }
 
 /** Whether two working directories belong to the same repo. Default: the same directory. */
@@ -37,6 +44,12 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
     const drafts: Draft[] = [];
 
     for (const t of list) {
+      if (t.signal === 'interrupt') {
+        if (current) current.interruptions++;
+        // The agent was working on it, so a correction typed right after counts as a follow-up.
+        repliedSinceUser = true;
+        continue;
+      }
       if (t.role === 'assistant') {
         if (current) current.replied = true;
         repliedSinceUser = true;
@@ -45,14 +58,14 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
       if (current && repliedSinceUser && isCorrection(t.text) && sameRepo(current.first.cwd, t.cwd)) {
         current.followUps.push(t.text);
       } else {
-        current = { first: t, followUps: [], replied: false };
+        current = { first: t, followUps: [], replied: false, interruptions: 0 };
         drafts.push(current);
       }
       repliedSinceUser = false;
     }
 
     for (const d of drafts) {
-      const outcome: Outcome = d.followUps.length > 0 ? 'retried' : d.replied ? 'accepted' : 'abandoned';
+      const outcome: Outcome = d.followUps.length > 0 || d.interruptions > 0 ? 'retried' : d.replied ? 'accepted' : 'abandoned';
       events.push({
         id: stableId(d.first.agent, d.first.sessionId, d.first.key ?? d.first.index),
         agent: d.first.agent,
@@ -62,6 +75,7 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
         text: d.first.text,
         followUps: d.followUps,
         outcome,
+        ...(d.interruptions > 0 ? { interruptions: d.interruptions } : {}),
       });
     }
   }

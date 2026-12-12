@@ -13,6 +13,11 @@ export interface RawTurn {
   cwd: string | null;
   /** Source-native turn id (e.g. Cursor bubbleId); used for event identity instead of `index` when set. */
   key?: string;
+  /**
+   * Not a message: the developer stopped the agent (Esc, or rejected one of its actions). Counted on the prompt
+   * being answered; `text` is empty.
+   */
+  signal?: 'interrupt';
 }
 
 export interface PromptEvent {
@@ -24,6 +29,8 @@ export interface PromptEvent {
   text: string;
   followUps: string[];
   outcome: Outcome;
+  /** Times the developer stopped the agent or rejected one of its actions while it answered this prompt. */
+  interruptions?: number;
 }
 
 export type TestRunner = 'vitest' | 'jest' | 'karma' | 'none';

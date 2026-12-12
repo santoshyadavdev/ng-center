@@ -121,7 +121,7 @@ test('askright privacy shows and switches the mode', () => {
 test('local settings survive a corrupt file by falling back to defaults', () => {
   mkdirSync(join(repo, '.askright', 'data'), { recursive: true });
   writeFileSync(join(repo, '.askright', 'data', 'local.json'), '{oops');
-  expect(readLocalSettings(repo)).toEqual({ mode: 'private', noticeShown: false });
+  expect(readLocalSettings(repo)).toEqual({ mode: 'private', noticeShown: false, hints: false });
 });
 
 test('a prompt deleted while pending does not come back when Claude stops, but a new one in the same session does', () => {
@@ -154,4 +154,38 @@ test('Stop logs a transcript it cannot read to hook.log', () => {
   init();
   onStop({ session_id: 's1', transcript_path: join(repo, 'missing.jsonl'), cwd: repo }, env);
   expect(readFileSync(join(repo, '.askright', 'data', 'hook.log'), 'utf8')).toMatch(/Stop: .*missing\.jsonl/);
+});
+
+test('live hints: off by default, shown for warn findings when on, never for clean prompts', () => {
+  init();
+  const send = (prompt: string) => onUserPrompt({ session_id: 's', transcript_path: transcript, cwd: repo, prompt });
+  const message = (r: { stdout: string | null }) => (r.stdout === null ? null : (JSON.parse(r.stdout) as { systemMessage: string }).systemMessage);
+
+  send('first prompt shows the capture notice only'); // the one-time notice
+  expect(send('fix it').stdout).toBeNull();
+
+  const out: string[] = [];
+  expect(main(['hints', 'on'], (s) => out.push(s), env, repo)).toBe(0);
+  expect(out.join('')).toMatch(/^Hints are now on/);
+  expect(readLocalSettings(repo).hints).toBe(true);
+
+  const hint = message(send('fix it'));
+  expect(hint).toContain('askright: this prompt could be clearer next time.');
+  expect(hint).toContain('Prompt is very short');
+  expect(hint).toContain('askright hints off');
+  // `info` findings alone (no target, no acceptance) are not worth interrupting for.
+  expect(send('add a delete button to the user list page').stdout).toBeNull();
+
+  expect(main(['hints', 'off'], () => {}, env, repo)).toBe(0);
+  expect(send('fix it').stdout).toBeNull();
+  expect(main(['hints', 'maybe'], () => {}, env, repo)).toBe(2);
+});
+
+test('live hints: the first prompt can show the notice and a hint together', () => {
+  init();
+  main(['hints', 'on'], () => {}, env, repo);
+  const r = onUserPrompt({ session_id: 's', transcript_path: transcript, cwd: repo, prompt: 'fix it' });
+  const msg = (JSON.parse(r.stdout!) as { systemMessage: string }).systemMessage;
+  expect(msg).toMatch(/^askright is capturing your prompts/);
+  expect(msg).toContain('this prompt could be clearer');
 });

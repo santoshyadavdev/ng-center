@@ -301,6 +301,9 @@ select, input[type='text'], input[type='search'] {
 .severity-warn .tag { background: var(--warn-soft); color: var(--warn); }
 .severity-info .tag { background: var(--accent-soft); color: var(--accent); }
 .evidence { color: var(--muted); font-style: italic; }
+.rewrite { margin: 0.75rem 0 0.25rem; padding: 0.6rem 0.8rem; border-inline-start: 3px solid var(--good); border-radius: var(--radius-sm); background: var(--good-soft); }
+.rewrite-label { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--good); }
+.rewrite-text { margin: 0; font-family: var(--mono); font-size: 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
 .follow-ups { margin: 0.6rem 0 0.25rem; }
 .follow-ups summary { cursor: pointer; color: var(--text-2); }
 .follow-ups ol { margin: 0.5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-2); }

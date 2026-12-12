@@ -40,9 +40,13 @@ export interface ApiPrompt {
   text: string;
   followUps: string[];
   outcome: 'accepted' | 'retried' | 'abandoned' | 'pending';
+  /** Times the developer stopped the agent or rejected one of its actions. Missing means none. */
+  interruptions?: number;
   /** Weakness score: higher means more worth improving. 0 = nothing to improve. */
   score: number;
   findings: ApiFinding[];
+  /** A better way to write this prompt, from the latest `/askright:review` that suggested one. Local dashboard only. */
+  rewrite?: string;
 }
 
 /** GET /api/overview */
