@@ -6,6 +6,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export interface RenderOptions {
   /** The database has prompts, but the report filters excluded all of them. */
   filtered?: boolean;
+  /** Suggested rewrites by prompt id, from `/askright:review`. */
+  rewrites?: Map<string, string>;
 }
 
 const FILTERED = 'No prompts matched the filters.';
@@ -31,6 +33,11 @@ export function renderText(ranked: Ranked[], opts: RenderOptions = {}): string {
       lines.push(`   ${f.severity.padEnd(5)} ${f.ruleId}: ${f.message}`);
       const guidance = ruleById(f.ruleId)?.guidance;
       if (guidance) lines.push(`         → ${guidance}`);
+    }
+    const rewrite = opts.rewrites?.get(e.id);
+    if (rewrite) {
+      lines.push('   Try instead:');
+      for (const line of rewrite.split('\n')) lines.push(`   + ${line}`);
     }
     lines.push('');
   });
@@ -59,7 +66,9 @@ export function renderHtml(ranked: Ranked[], opts: RenderOptions = {}): string {
         (e.followUps.length
           ? `<p class="meta">${esc(plural(e.followUps.length, 'follow-up correction'))}: ${e.followUps.map(esc).join(' · ')}</p>`
           : '') + (e.interruptions ? `<p class="meta">Stopped ${esc(plural(e.interruptions, 'time'))}</p>` : '');
-      return `<section><p class="meta">${esc(e.agent)} · ${esc(e.timestamp.slice(0, 10))} · ${esc(e.repo ?? '(no repo)')} · score ${score} · id ${esc(shortId(e.id))}</p><pre>${esc(e.text)}</pre>${follow}<ol>${findings}</ol></section>`;
+      const rewrite = opts.rewrites?.get(e.id);
+      const better = rewrite ? `<p class="meta">Try instead:</p><pre class="rewrite">${esc(rewrite)}</pre>` : '';
+      return `<section><p class="meta">${esc(e.agent)} · ${esc(e.timestamp.slice(0, 10))} · ${esc(e.repo ?? '(no repo)')} · score ${score} · id ${esc(shortId(e.id))}</p><pre>${esc(e.text)}</pre>${follow}<ol>${findings}</ol>${better}</section>`;
     })
     .join('\n');
   const empty = opts.filtered ? `<p>${FILTERED}</p>` : '<p>No prompts to coach yet. Run <code>askright scan</code>.</p>';
@@ -71,6 +80,7 @@ body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding
 section{border:1px solid #d0d7de;border-radius:8px;padding:1rem;margin:1rem 0}
 pre{white-space:pre-wrap;background:#f6f8fa;padding:.75rem;border-radius:6px}
 .meta{color:#59636e;font-size:13px}.warn b{color:#9a6700}.info b{color:#0969da}.g{color:#59636e}
+.rewrite{background:#dafbe1;border-inline-start:3px solid #1a7f37}
 </style></head><body><h1>askright: prompts to improve</h1>
 ${body}
 </body></html>

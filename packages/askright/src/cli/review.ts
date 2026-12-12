@@ -49,7 +49,7 @@ export function cmdReview(args: string[], write: Write, cwd: string, readStdin: 
     try {
       const r = saveReview(store, repo, input, now);
       write(
-        `Saved review with ${plural(r.hints, 'hint')}. ${plural(r.suggestionsAdded, 'AGENTS.md suggestion')} added` +
+        `Saved review with ${plural(r.hints, 'hint')} and ${plural(r.rewrites, 'rewrite')}. ${plural(r.suggestionsAdded, 'AGENTS.md suggestion')} added` +
           (r.suggestionsSkipped ? ` (${r.suggestionsSkipped} already known)` : '') +
           `. ${store.listSuggestions('pending').length} waiting for approval in all` +
           '.\nSee them with `askright digest`, approve suggestions with `askright suggest`, or open `askright dashboard`.\n',

@@ -65,6 +65,10 @@ const SCHEMA = `
   create table if not exists reviews (id integer primary key, created_at text not null, summary text not null);
   create table if not exists hints (id integer primary key, review_id integer not null references reviews(id) on delete cascade,
     created_at text not null, text text not null, prompt_ids text not null);
+  -- A better way to write a prompt, from the latest review that suggested one. Kept across 'scan --rebuild' (prompt
+  -- ids are stable) and removed with the prompt or its review.
+  create table if not exists rewrites (prompt_id text primary key, review_id integer not null references reviews(id) on delete cascade,
+    text text not null, created_at text not null);
   create table if not exists suggestions (id integer primary key, line text not null, reason text not null,
     source text not null, rule_id text, status text not null, created_at text not null, decided_at text);
   create unique index if not exists suggestions_line on suggestions(lower(line));
@@ -204,6 +208,7 @@ export class Store {
       const find = this.db.prepare('select source, text, outcome from events where id = ?');
       const markPending = this.db.prepare('insert or ignore into deleted_pending (source, text) values (?, ?)');
       const dropHints = this.db.prepare('delete from hints where exists (select 1 from json_each(prompt_ids) where value = ?)');
+      const dropRewrite = this.db.prepare('delete from rewrites where prompt_id = ?');
       for (const id of ids) {
         // A pending prompt (from the hook) gets a new id once its turn is complete. Remember it by source and
         // text, so the Stop hook and scan don't bring it back under that new id.
@@ -213,6 +218,7 @@ export class Store {
         mark.run(id, now.toISOString());
         // Review hints that point at this prompt may quote it.
         dropHints.run(id);
+        dropRewrite.run(id);
       }
     });
     return removed;
@@ -303,16 +309,33 @@ export class Store {
     this.db.exec('delete from findings; delete from events;');
   }
 
-  /** Save one `/askright:review` result: its summary and hints. Returns the review id. */
-  saveReview(summary: string, hints: Array<{ text: string; promptIds: string[] }>, now: Date = new Date()): number {
+  /** Save one `/askright:review` result: its summary, hints and rewrites. Returns the review id. */
+  saveReview(
+    summary: string,
+    hints: Array<{ text: string; promptIds: string[] }>,
+    now: Date = new Date(),
+    rewrites: Array<{ promptId: string; text: string }> = [],
+  ): number {
     let id = 0;
     this.tx(() => {
       const at = now.toISOString();
       id = Number(this.db.prepare('insert into reviews (created_at, summary) values (?, ?)').run(at, summary).lastInsertRowid);
       const insert = this.db.prepare('insert into hints (review_id, created_at, text, prompt_ids) values (?, ?, ?, ?)');
       for (const h of hints) insert.run(id, at, h.text, JSON.stringify(h.promptIds));
+      // A newer review's rewrite of the same prompt replaces the older one.
+      const rewrite = this.db.prepare(
+        `insert into rewrites (prompt_id, review_id, text, created_at) values (?, ?, ?, ?)
+         on conflict(prompt_id) do update set review_id = excluded.review_id, text = excluded.text, created_at = excluded.created_at`,
+      );
+      for (const r of rewrites) rewrite.run(r.promptId, id, r.text, at);
     });
     return id;
+  }
+
+  /** Suggested rewrites by prompt id. */
+  rewrites(): Map<string, string> {
+    const rows = this.db.prepare('select prompt_id, text from rewrites').all() as unknown as Array<{ prompt_id: string; text: string }>;
+    return new Map(rows.map((r) => [r.prompt_id, r.text]));
   }
 
   /** The hints of one review (by default the most recent one). */

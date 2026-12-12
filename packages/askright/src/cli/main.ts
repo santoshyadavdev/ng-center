@@ -122,12 +122,12 @@ function cmdReport(args: string[], write: Write, cwd: string): number {
     const ranked = rankEvents(events, limit);
     const filtered = events.length === 0 && store.countEvents() > 0;
     if (values.html) {
-      writeFileSync(values.html, renderHtml(ranked, { filtered }));
+      writeFileSync(values.html, renderHtml(ranked, { filtered, rewrites: store.rewrites() }));
       write(`Wrote ${values.html}\n`);
     } else if (values.json) {
       write(`${renderJson(ranked)}\n`);
     } else {
-      write(renderText(ranked, { filtered }));
+      write(renderText(ranked, { filtered, rewrites: store.rewrites() }));
     }
     return 0;
   } finally {

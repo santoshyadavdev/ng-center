@@ -113,6 +113,7 @@ In Claude Code, run **`/askright:review`**. Your current Claude session reads yo
 - a short summary
 - hints for you
 - lines for `AGENTS.md` that would stop the agent needing the same corrections again
+- rewrites of a few of your weakest prompts: the same request, written the way it should have been asked. They show as **Try instead** on the dashboard's History page and in `askright report`, and stay on your machine
 
 These go through `askright review save`. Nothing is sent anywhere else.
 

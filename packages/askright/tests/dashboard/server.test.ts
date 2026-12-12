@@ -149,3 +149,12 @@ test('digest rejects a window whose previous period is out of range', async () =
   expect(r.status).toBe(400);
   expect((await r.json()).error).toMatch(/too far back/);
 });
+
+test('prompts carry their rewrite from the latest review', async () => {
+  const store = new Store(repoDbPath(repo));
+  store.saveReview('s', [], NOW, [{ promptId: 'aaaaaaaa11111111', text: 'Fix the redirect loop in src/app/auth.guard.ts.' }]);
+  store.close();
+  const page = await (await api('/api/prompts?sort=score')).json();
+  const byId = Object.fromEntries(page.items.map((p: { shortId: string; rewrite?: string }) => [p.shortId, p.rewrite]));
+  expect(byId).toEqual({ aaaaaaaa: 'Fix the redirect loop in src/app/auth.guard.ts.', bbbbbbbb: undefined, cccccccc: undefined });
+});

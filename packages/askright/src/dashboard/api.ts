@@ -42,6 +42,8 @@ export interface ApiPrompt {
   /** Weakness score: higher means more worth improving. 0 = nothing to improve. */
   score: number;
   findings: ApiFinding[];
+  /** A better way to write this prompt, from the latest `/askright:review` that suggested one. Local dashboard only. */
+  rewrite?: string;
 }
 
 /** GET /api/overview */

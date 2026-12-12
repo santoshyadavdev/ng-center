@@ -48,6 +48,13 @@ import { agentLabel, formatDate, formatScore } from '../core/format';
         <p class="muted">No findings. Nothing to improve here.</p>
       }
 
+      @if (prompt().rewrite; as rewrite) {
+        <section class="rewrite" [attr.aria-labelledby]="'rw-' + prompt().id">
+          <h4 class="rewrite-label" [id]="'rw-' + prompt().id">Try instead</h4>
+          <p class="rewrite-text">{{ rewrite }}</p>
+        </section>
+      }
+
       @if (prompt().followUps.length) {
         <details class="follow-ups">
           <summary>{{ prompt().followUps.length }} follow-up{{ prompt().followUps.length === 1 ? '' : 's' }}</summary>
