@@ -1,0 +1,21 @@
+# askright
+
+## Frontend work: use Modern Web Guidance
+
+Any HTML, CSS or client-side JS change in `packages/dashboard` (Angular) or `packages/docs` (Astro) must follow [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance).
+Before building or changing UI, search for a guide and follow it:
+
+```sh
+pnpx modern-web-guidance@latest search "<what you want to build>"
+pnpx modern-web-guidance@latest retrieve "<id>"
+```
+
+To check for legacy patterns:
+
+```sh
+pnpx modern-web-guidance@latest legacy-scan packages/dashboard/src packages/docs/src
+```
+
+Not needed for `packages/askright` (CLI), `packages/server`, CI or scripts.
+
+**Browser support:** Baseline Widely available features need no fallback. Newly available features must follow the guide's fallback advice.
