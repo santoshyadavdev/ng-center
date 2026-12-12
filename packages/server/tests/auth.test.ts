@@ -132,7 +132,7 @@ describe('CORS', () => {
     const r = await app.request('OPTIONS', '/api/v1/sync', { headers: { origin: ORIGIN, 'access-control-request-method': 'POST' } });
     expect(r.status).toBe(204);
     expect(r.headers.get('access-control-allow-origin')).toBe(ORIGIN);
-    expect(r.headers.get('access-control-allow-headers')).toBe('authorization, content-type, x-ngcoach-version');
+    expect(r.headers.get('access-control-allow-headers')).toBe('authorization, content-type, x-askwell-version');
     expect(r.headers.get('access-control-allow-methods')).toContain('POST');
   });
 
@@ -160,9 +160,9 @@ describe('CORS', () => {
 
 describe('version check on sync', () => {
   it.each([
-    [{}, /needs the X-Ngcoach-Version header/],
-    [{ 'x-ngcoach-version': 'banana' }, /needs the X-Ngcoach-Version header/],
-    [{ 'x-ngcoach-version': '0.1.9' }, /ngcoach 0.1.9 is too old/],
+    [{}, /needs the X-Askwell-Version header/],
+    [{ 'x-askwell-version': 'banana' }, /needs the X-Askwell-Version header/],
+    [{ 'x-askwell-version': '0.1.9' }, /askwell 0.1.9 is too old/],
   ])('426 for %o', async (headers, message) => {
     const r = await app.request('POST', '/api/v1/sync', { token: 'tok-alice', headers, body: syncBody() });
     expect(r.status).toBe(426);
@@ -173,7 +173,7 @@ describe('version check on sync', () => {
 
   it('accepts the minimum and newer', async () => {
     expect((await app.request('POST', '/api/v1/sync', { token: 'tok-alice', headers: CLI, body: syncBody() })).status).toBe(200);
-    expect((await app.request('POST', '/api/v1/sync', { token: 'tok-alice', headers: { 'x-ngcoach-version': '1.0.0' }, body: syncBody() })).status).toBe(200);
+    expect((await app.request('POST', '/api/v1/sync', { token: 'tok-alice', headers: { 'x-askwell-version': '1.0.0' }, body: syncBody() })).status).toBe(200);
   });
 });
 
@@ -210,7 +210,7 @@ describe('dashboard sessions', () => {
     app.github.codes.set('code-3', { accessToken: 'tok-alice' });
     const other = await app.request('POST', '/api/v1/auth/exchange', { body: { code: 'code-3', redirectUri: 'https://evil.example.com/auth/callback' } });
     expect(other.status).toBe(400);
-    expect(other.body.error).toMatch(/not in NGCOACH_ALLOWED_ORIGINS/);
+    expect(other.body.error).toMatch(/not in ASKWELL_ALLOWED_ORIGINS/);
     const frag = await app.request('POST', '/api/v1/auth/exchange', { body: { code: 'code-3', redirectUri: `${callback}#x` } });
     expect(frag.status).toBe(400);
     expect((await app.request('POST', '/api/v1/auth/exchange', { body: { code: 'code-3' } })).status).toBe(400);

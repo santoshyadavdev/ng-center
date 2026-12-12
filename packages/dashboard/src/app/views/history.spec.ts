@@ -62,7 +62,7 @@ describe('HistoryView', () => {
     await fixture.whenStable();
     const alert = el.querySelector('[role="alert"]')!;
     expect(alert.textContent?.replace(/\s+/g, ' ').trim()).toBe(EXPIRED_MESSAGE.replace(/`/g, ''));
-    expect(alert.querySelector('code')?.textContent).toBe('ngcoach dashboard');
+    expect(alert.querySelector('code')?.textContent).toBe('askwell dashboard');
   });
 
   it('deletes a prompt and reloads the page', async () => {

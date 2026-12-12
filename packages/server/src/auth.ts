@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { SESSION_PREFIX } from 'ngcoach/team';
+import { SESSION_PREFIX } from 'askwell/team';
 import { TtlCache } from './cache.js';
 import type { Config } from './config.js';
 import { sha256, type TokenCipher } from './crypto.js';
@@ -22,7 +22,7 @@ const FIVE_MINUTES = 5 * 60_000;
 /** Map a GitHub failure on the caller's token to our answer. */
 export function githubFailure(err: unknown): never {
   if (err instanceof GitHubError) {
-    if (err.status === 401) throw new HttpError(401, 'The GitHub token is invalid or expired. Sign in again (ngcoach login).');
+    if (err.status === 401) throw new HttpError(401, 'The GitHub token is invalid or expired. Sign in again (askwell login).');
     throw new HttpError(502, err.message);
   }
   throw err;

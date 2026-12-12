@@ -4,11 +4,11 @@ import starlight from '@astrojs/starlight';
 
 export default defineConfig({
   // Set to the docs site's public URL once it has one (used for the sitemap and canonical links).
-  // site: 'https://ngcoach-docs.example.com',
+  // site: 'https://askwell-docs.example.com',
   integrations: [
     starlight({
-      title: 'ngcoach',
-      description: 'An Angular-aware coach for the prompts you give AI coding agents.',
+      title: 'askwell',
+      description: 'A coach for the prompts you give AI coding agents, with extra checks for Angular projects.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/santoshyadavdev/ng-center' }],
       editLink: { baseUrl: 'https://github.com/santoshyadavdev/ng-center/edit/master/packages/docs/' },
       lastUpdated: true,

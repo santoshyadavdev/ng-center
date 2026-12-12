@@ -1,8 +1,8 @@
 {
-  "name": "@ngcoach/server",
+  "name": "@askwell/server",
   "version": "0.3.0",
   "private": true,
-  "description": "ngcoach team server",
+  "description": "askwell team server",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -15,7 +15,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "ngcoach": "workspace:*",
+    "askwell": "workspace:*",
     "pg": "^8.23.1",
     "semver": "^7.8.6"
   },

@@ -10,7 +10,7 @@ import {
   type ServerMeta,
   type TeamDecideResult,
   type TeamRepos,
-} from 'ngcoach/team';
+} from 'askwell/team';
 import semver from 'semver';
 import { Auth, githubFailure, type Caller } from './auth.js';
 import { TtlCache } from './cache.js';
@@ -91,7 +91,7 @@ export function createApp(opts: AppOptions): { server: Server; handle: (req: Inc
     if (!given || semver.lt(given, config.minCliVersion)) {
       throw new HttpError(
         426,
-        `${given ? `ngcoach ${given} is too old for this team server` : 'This team server needs the X-Ngcoach-Version header'}. Install ngcoach ${config.minCliVersion} or later: npm install -g ngcoach@latest`,
+        `${given ? `askwell ${given} is too old for this team server` : 'This team server needs the X-Askwell-Version header'}. Install askwell ${config.minCliVersion} or later: npm install -g askwell@latest`,
         { minCliVersion: config.minCliVersion },
       );
     }
@@ -119,7 +119,7 @@ export function createApp(opts: AppOptions): { server: Server; handle: (req: Inc
     } catch {
       throw new HttpError(400, 'redirectUri is not a URL');
     }
-    if (!allowed.has(uri.origin)) throw new HttpError(400, `redirectUri origin ${uri.origin} is not in NGCOACH_ALLOWED_ORIGINS`);
+    if (!allowed.has(uri.origin)) throw new HttpError(400, `redirectUri origin ${uri.origin} is not in ASKWELL_ALLOWED_ORIGINS`);
     if (uri.hash) throw new HttpError(400, 'redirectUri must not have a #fragment; GitHub rejects those');
     let tokens;
     try {
@@ -193,7 +193,7 @@ export function createApp(opts: AppOptions): { server: Server; handle: (req: Inc
         const body: GitHubTokens = { accessToken: t.accessToken, ...(t.refreshToken ? { refreshToken: t.refreshToken } : {}), ...(t.expiresAt ? { expiresAt: t.expiresAt } : {}) };
         return ok(body);
       } catch (err) {
-        if (err instanceof GitHubError && err.status === 401) throw new HttpError(401, `${err.message}. Run ngcoach login again.`);
+        if (err instanceof GitHubError && err.status === 401) throw new HttpError(401, `${err.message}. Run askwell login again.`);
         githubFailure(err);
       }
     }
@@ -233,7 +233,7 @@ export function createApp(opts: AppOptions): { server: Server; handle: (req: Inc
     // Team dashboard: the local dashboard's API, scoped by ?repo=.
     if (path.startsWith('/api/') && !path.startsWith('/api/v1/')) {
       if (method === 'DELETE') {
-        throw new HttpError(405, 'Deleting is not available on the team server. Delete the prompt locally with `ngcoach delete`; the deletion syncs.');
+        throw new HttpError(405, 'Deleting is not available on the team server. Delete the prompt locally with `askwell delete`; the deletion syncs.');
       }
       const sub = path.slice(4);
       if (method === 'GET' && sub === '/repos') {
@@ -290,7 +290,7 @@ export function createApp(opts: AppOptions): { server: Server; handle: (req: Inc
     try {
       const origin = req.headers.origin;
       if (origin !== undefined) {
-        if (!allowed.has(origin)) throw new HttpError(403, `Origin ${origin} is not allowed. Add it to NGCOACH_ALLOWED_ORIGINS.`);
+        if (!allowed.has(origin)) throw new HttpError(403, `Origin ${origin} is not allowed. Add it to ASKWELL_ALLOWED_ORIGINS.`);
         res.setHeader('access-control-allow-origin', origin);
         res.setHeader('vary', 'Origin');
         if (req.method === 'OPTIONS') {

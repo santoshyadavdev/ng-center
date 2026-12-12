@@ -23,7 +23,7 @@ const client = (handler: Handler, now = new Date('2026-12-10T00:00:00Z')) => {
 
 describe('agentsBranch', () => {
   it('names the branch after the line, so a reused suggestion id never picks up another line\'s branch', () => {
-    expect(agentsBranch('Run tests')).toMatch(/^ngcoach\/agents-md-[0-9a-f]{16}$/);
+    expect(agentsBranch('Run tests')).toMatch(/^askwell\/agents-md-[0-9a-f]{16}$/);
     expect(agentsBranch(' Run tests ')).toBe(agentsBranch('Run tests'));
     expect(agentsBranch('Run lint')).not.toBe(agentsBranch('Run tests'));
   });
@@ -131,13 +131,13 @@ describe('FetchGitHub', () => {
       expect(seen[3]!.body).toEqual({ ref: `refs/heads/${agentsBranch(line)}`, sha: 'head123' });
       const put = seen[4]!.body;
       expect(put).toMatchObject({ branch: agentsBranch(line), sha: 'file456' });
-      expect(Buffer.from(put.content, 'base64').toString()).toBe(`# AGENTS.md\n\nBe nice.\n\n## Learned from ngcoach\n\n- ${line}\n`);
+      expect(Buffer.from(put.content, 'base64').toString()).toBe(`# AGENTS.md\n\nBe nice.\n\n## Learned from askwell\n\n- ${line}\n`);
       const pr = seen[5]!.body;
       expect(pr.head).toBe(agentsBranch(line));
       expect(pr.base).toBe('main');
       expect(pr.title.startsWith('AGENTS.md: Use signals')).toBe(true);
       expect(pr.title.length).toBeLessThanOrEqual('AGENTS.md: '.length + 60);
-      expect(pr.body).toContain('ngcoach team suggestions');
+      expect(pr.body).toContain('askwell team suggestions');
     });
 
     it('creates AGENTS.md when the repo has none (no sha)', async () => {
@@ -173,7 +173,7 @@ describe('FetchGitHub', () => {
       // The line goes on top of what the branch already has.
       const put = seen.find((s) => s.method === 'PUT')!.body;
       expect(put).toMatchObject({ branch: agentsBranch('x'), sha: 'branch789' });
-      expect(Buffer.from(put.content, 'base64').toString()).toBe('# AGENTS.md\n\n- A maintainer line\n\n## Learned from ngcoach\n\n- x\n');
+      expect(Buffer.from(put.content, 'base64').toString()).toBe('# AGENTS.md\n\n- A maintainer line\n\n## Learned from askwell\n\n- x\n');
       expect(seen.at(-1)!.path).toBe(`/repos/acme/web/pulls?state=open&head=acme%3A${encodeURIComponent(agentsBranch('x'))}`);
     });
   });

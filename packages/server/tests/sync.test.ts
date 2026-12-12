@@ -145,7 +145,7 @@ describe('POST /api/v1/sync', () => {
     expect((await sync('tok-bob', { developerId: DEV_A, deletedPromptIds: ['a1'] })).body.deletedPrompts).toBe(1);
   });
 
-  it('with NGCOACH_STORE_UPLOADER=false no login is stored and the developer id alone decides', async () => {
+  it('with ASKWELL_STORE_UPLOADER=false no login is stored and the developer id alone decides', async () => {
     await start(false);
     await sync('tok-alice', { developerId: DEV_A, days: [day('2026-12-08')], prompts: [prompt('a1'), prompt('a2')] });
     expect((await promptRows()).every((p) => p.uploader_login === null)).toBe(true);

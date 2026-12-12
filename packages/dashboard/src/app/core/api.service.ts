@@ -7,7 +7,7 @@ import { TeamService } from './team.service';
 
 export type QueryParams = Record<string, string | number | boolean | null | undefined>;
 
-export const TOKEN_HEADER = 'X-Ngcoach-Token';
+export const TOKEN_HEADER = 'X-Askwell-Token';
 export const AUTH_HEADER = 'Authorization';
 
 /**

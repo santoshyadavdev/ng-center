@@ -19,7 +19,7 @@ export class ConfigService {
       // Revalidate every time: the file changes at deploy time (static hosts, the Docker image), not at build time.
       const raw = await firstValueFrom(this.http.get<unknown>(CONFIG_URL, { headers: { 'cache-control': 'no-cache' } }));
       const config = parseConfig(raw, window.location.origin);
-      // `ngcoach dashboard` never serves its token; it is in the link it prints (/#token=...).
+      // `askwell dashboard` never serves its token; it is in the link it prints (/#token=...).
       const token = config.mode === 'local' && !config.token ? takeLinkToken(window.location, window.history, window.localStorage) : null;
       this.config.set(token ? { ...config, token } : config);
       this.error.set(null);
@@ -31,12 +31,12 @@ export class ConfigService {
 
 class ConfigError extends Error {}
 
-export const TOKEN_STORAGE_KEY = 'ngcoach-dashboard-token';
+export const TOKEN_STORAGE_KEY = 'askwell-dashboard-token';
 
 /**
  * The local token from `#token=...` in the address, remembered for other tabs and reloads, and removed from
  * the address bar. Falls back to the remembered one. A token from an earlier run fails with 401, and the
- * views then say to run `ngcoach dashboard` again.
+ * views then say to run `askwell dashboard` again.
  */
 export function takeLinkToken(
   location: Pick<Location, 'hash' | 'pathname' | 'search'>,

@@ -20,12 +20,12 @@ The site deploys as an assets-only Cloudflare Worker with the Cloudflare CLI, [`
 The configuration is `packages/docs/cloudflare.config.ts`; no Worker code is needed.
 
 ```bash
-pnpm --filter @ngcoach/docs exec cf auth login   # once; in CI set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID instead
+pnpm --filter @askwell/docs exec cf auth login   # once; in CI set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID instead
 pnpm docs:deploy                                 # builds, then runs cf deploy ./dist
 ```
 
-To check a deploy without uploading or signing in, run `pnpm --filter @ngcoach/docs exec cf deploy ./dist --dry-run`
+To check a deploy without uploading or signing in, run `pnpm --filter @askwell/docs exec cf deploy ./dist --dry-run`
 after `pnpm docs:build`.
 
-The site is then at `https://ngcoach-docs.<your-subdomain>.workers.dev`. For a custom domain, uncomment `domains` in
+The site is then at `https://askwell-docs.<your-subdomain>.workers.dev`. For a custom domain, uncomment `domains` in
 `cloudflare.config.ts` and set `site` in `astro.config.mjs` to the same URL.

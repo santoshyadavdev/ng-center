@@ -7,7 +7,7 @@ export interface Config {
   /** Lowercase org logins. */
   orgs: string[];
   publicUrl: string | null;
-  /** Exact origins, e.g. https://ngcoach.example.com */
+  /** Exact origins, e.g. https://askwell.example.com */
   allowedOrigins: string[];
   storeUploader: boolean;
   secret: string;
@@ -51,23 +51,23 @@ export function loadConfig(env: NodeJS.ProcessEnv, serverVersion: string): Confi
   const githubClientId = required('GITHUB_CLIENT_ID');
   const githubClientSecret = required('GITHUB_CLIENT_SECRET');
 
-  const orgs = [...new Set(list(env.NGCOACH_GITHUB_ORGS).map((o) => o.toLowerCase()))];
-  if (!orgs.length) problems.push('NGCOACH_GITHUB_ORGS is required: a comma-separated list of GitHub organizations.');
-  for (const org of orgs) if (!/^[a-z0-9-]+$/.test(org)) problems.push(`NGCOACH_GITHUB_ORGS: "${org}" is not a valid GitHub organization name.`);
+  const orgs = [...new Set(list(env.ASKWELL_GITHUB_ORGS).map((o) => o.toLowerCase()))];
+  if (!orgs.length) problems.push('ASKWELL_GITHUB_ORGS is required: a comma-separated list of GitHub organizations.');
+  for (const org of orgs) if (!/^[a-z0-9-]+$/.test(org)) problems.push(`ASKWELL_GITHUB_ORGS: "${org}" is not a valid GitHub organization name.`);
 
   let publicUrl: string | null = null;
-  if (env.NGCOACH_PUBLIC_URL?.trim()) {
+  if (env.ASKWELL_PUBLIC_URL?.trim()) {
     try {
-      const u = new URL(env.NGCOACH_PUBLIC_URL.trim());
+      const u = new URL(env.ASKWELL_PUBLIC_URL.trim());
       if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error();
       publicUrl = u.toString().replace(/\/$/, '');
     } catch {
-      problems.push(`NGCOACH_PUBLIC_URL: "${env.NGCOACH_PUBLIC_URL}" is not an http(s) URL.`);
+      problems.push(`ASKWELL_PUBLIC_URL: "${env.ASKWELL_PUBLIC_URL}" is not an http(s) URL.`);
     }
   }
 
   const allowedOrigins: string[] = [];
-  for (const o of list(env.NGCOACH_ALLOWED_ORIGINS)) {
+  for (const o of list(env.ASKWELL_ALLOWED_ORIGINS)) {
     let origin: string | null = null;
     try {
       origin = new URL(o).origin;
@@ -75,28 +75,28 @@ export function loadConfig(env: NodeJS.ProcessEnv, serverVersion: string): Confi
       // reported below
     }
     if (!origin || origin === 'null' || origin !== o.replace(/\/$/, '')) {
-      problems.push(`NGCOACH_ALLOWED_ORIGINS: "${o}" is not an exact origin such as https://dashboard.example.com (no path).`);
+      problems.push(`ASKWELL_ALLOWED_ORIGINS: "${o}" is not an exact origin such as https://dashboard.example.com (no path).`);
     } else allowedOrigins.push(origin);
   }
 
   let storeUploader = true;
-  const su = env.NGCOACH_STORE_UPLOADER?.trim().toLowerCase();
+  const su = env.ASKWELL_STORE_UPLOADER?.trim().toLowerCase();
   if (su) {
     if (['true', '1', 'yes', 'on'].includes(su)) storeUploader = true;
     else if (['false', '0', 'no', 'off'].includes(su)) storeUploader = false;
-    else problems.push(`NGCOACH_STORE_UPLOADER must be true or false, not "${env.NGCOACH_STORE_UPLOADER}".`);
+    else problems.push(`ASKWELL_STORE_UPLOADER must be true or false, not "${env.ASKWELL_STORE_UPLOADER}".`);
   }
 
-  const secret = env.NGCOACH_SECRET ?? '';
-  if (!secret) problems.push('NGCOACH_SECRET is required: 32 or more random characters (for example `openssl rand -base64 48`).');
-  else if (secret.length < 32) problems.push(`NGCOACH_SECRET must be at least 32 characters (it has ${secret.length}).`);
+  const secret = env.ASKWELL_SECRET ?? '';
+  if (!secret) problems.push('ASKWELL_SECRET is required: 32 or more random characters (for example `openssl rand -base64 48`).');
+  else if (secret.length < 32) problems.push(`ASKWELL_SECRET must be at least 32 characters (it has ${secret.length}).`);
 
   const own = semver.parse(serverVersion);
   // A prerelease server (0.4.0-rc.1) also accepts the prereleases of its major.minor.0, which sort below 0.4.0.
   let minCliVersion = own ? `${own.major}.${own.minor}.0${own.prerelease.length ? '-0' : ''}` : '0.0.0';
-  if (env.NGCOACH_MIN_CLI_VERSION?.trim()) {
-    const v = semver.valid(env.NGCOACH_MIN_CLI_VERSION.trim());
-    if (!v) problems.push(`NGCOACH_MIN_CLI_VERSION: "${env.NGCOACH_MIN_CLI_VERSION}" is not a version such as 0.2.0.`);
+  if (env.ASKWELL_MIN_CLI_VERSION?.trim()) {
+    const v = semver.valid(env.ASKWELL_MIN_CLI_VERSION.trim());
+    if (!v) problems.push(`ASKWELL_MIN_CLI_VERSION: "${env.ASKWELL_MIN_CLI_VERSION}" is not a version such as 0.2.0.`);
     else minCliVersion = v;
   }
 

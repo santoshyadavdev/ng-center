@@ -19,15 +19,15 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: ngcoach
-          POSTGRES_PASSWORD: ngcoach
-          POSTGRES_DB: ngcoach_test
+          POSTGRES_USER: askwell
+          POSTGRES_PASSWORD: askwell
+          POSTGRES_DB: askwell_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U ngcoach -d ngcoach_test"
+          --health-cmd "pg_isready -U askwell -d askwell_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      TEST_DATABASE_URL: postgres://ngcoach:ngcoach@localhost:5432/ngcoach_test
+      TEST_DATABASE_URL: postgres://askwell:askwell@localhost:5432/askwell_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
@@ -47,35 +47,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build ngcoach-server
+      - name: Build askwell-server
         uses: docker/build-push-action@v6
         with:
           context: .
           file: packages/server/Dockerfile
-          tags: ngcoach-server:ci
+          tags: askwell-server:ci
           load: true
           push: false
-      - name: Build ngcoach-dashboard
+      - name: Build askwell-dashboard
         uses: docker/build-push-action@v6
         with:
           context: .
           file: packages/dashboard/Dockerfile
-          tags: ngcoach-dashboard:ci
+          tags: askwell-dashboard:ci
           load: true
           push: false
       - name: Smoke test the images
         run: |
           # The server refuses to start without configuration and says why.
-          if docker run --rm ngcoach-server:ci > server.log 2>&1; then echo "server started without config"; exit 1; fi
+          if docker run --rm askwell-server:ci > server.log 2>&1; then echo "server started without config"; exit 1; fi
           grep -q "DATABASE_URL is required" server.log
-          # The dashboard writes config.json from NGCOACH_API_BASE and serves the SPA.
-          docker run -d --name dash -p 8081:8080 -e NGCOACH_API_BASE=https://ngcoach-api.example.com ngcoach-dashboard:ci
+          # The dashboard writes config.json from ASKWELL_API_BASE and serves the SPA.
+          docker run -d --name dash -p 8081:8080 -e ASKWELL_API_BASE=https://askwell-api.example.com askwell-dashboard:ci
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:8081/config.json && break; sleep 1; done
-          test "$(curl -fs http://127.0.0.1:8081/config.json)" = '{"mode":"team","apiBase":"https://ngcoach-api.example.com"}'
+          test "$(curl -fs http://127.0.0.1:8081/config.json)" = '{"mode":"team","apiBase":"https://askwell-api.example.com"}'
           curl -fs http://127.0.0.1:8081/auth/callback | grep -q "<app-root"
           # And refuses an http:// API base.
-          if docker run --rm -e NGCOACH_API_BASE=http://example.com ngcoach-dashboard:ci; then echo "accepted http"; exit 1; fi
+          if docker run --rm -e ASKWELL_API_BASE=http://example.com askwell-dashboard:ci; then echo "accepted http"; exit 1; fi
           # Or an http:// host that only starts like localhost.
-          if docker run --rm -e NGCOACH_API_BASE=http://localhost.example.com ngcoach-dashboard:ci; then echo "accepted http"; exit 1; fi
+          if docker run --rm -e ASKWELL_API_BASE=http://localhost.example.com askwell-dashboard:ci; then echo "accepted http"; exit 1; fi
           # And a control character, which would break config.json.
-          if docker run --rm -e NGCOACH_API_BASE="$(printf 'https://example.com/\001')" ngcoach-dashboard:ci; then echo "accepted a control character"; exit 1; fi
+          if docker run --rm -e ASKWELL_API_BASE="$(printf 'https://example.com/\001')" askwell-dashboard:ci; then echo "accepted a control character"; exit 1; fi

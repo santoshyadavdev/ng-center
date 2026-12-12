@@ -1,7 +1,7 @@
 {
-  "name": "ngcoach",
+  "name": "askwell",
   "version": "0.3.0",
-  "description": "Captures your Claude Code prompts into the repo's ngcoach database (secrets redacted) so you can learn to prompt better.",
+  "description": "Captures your Claude Code prompts into the repo's askwell database (secrets redacted) so you can learn to prompt better.",
   "author": {
     "name": "Santosh Yadav"
   },

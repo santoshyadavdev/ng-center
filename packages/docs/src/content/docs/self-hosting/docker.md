@@ -1,19 +1,19 @@
 ---
 title: Docker and Postgres
-description: Run the ngcoach team server and team dashboard with Docker.
+description: Run the askwell team server and team dashboard with Docker.
 sidebar:
   order: 2
 ---
 
-ngcoach has no hosted service. Each developer installs the CLI and the Claude Code plugin. A team that wants shared
+askwell has no hosted service. Each developer installs the CLI and the Claude Code plugin. A team that wants shared
 trends runs its own **team server** and **team dashboard**.
 
 | Part | Runs on | Shipped as |
 |---|---|---|
-| CLI and local dashboard | each developer's machine | npm package `ngcoach` |
-| Claude Code plugin | each developer's Claude Code | plugin marketplace entry `ngcoach` |
-| Team server | your infrastructure (needs Postgres) | Docker image `ngcoach-server` (`packages/server/Dockerfile`) |
-| Team dashboard | your infrastructure or any static host | Docker image `ngcoach-dashboard` (`packages/dashboard/Dockerfile`), or the static build |
+| CLI and local dashboard | each developer's machine | npm package `askwell` |
+| Claude Code plugin | each developer's Claude Code | plugin marketplace entry `askwell` |
+| Team server | your infrastructure (needs Postgres) | Docker image `askwell-server` (`packages/server/Dockerfile`) |
+| Team dashboard | your infrastructure or any static host | Docker image `askwell-dashboard` (`packages/dashboard/Dockerfile`), or the static build |
 | Postgres | your infrastructure or a managed provider | any Postgres 14+ |
 
 The npm package, the plugin and both images share one version number. The server refuses uploads from older CLIs
@@ -24,10 +24,10 @@ and says which version to install.
 GitHub: **Settings → Developer settings → OAuth Apps → New OAuth App**. Use an organization-owned app if you
 can, so it doesn't depend on one person's account.
 
-- **Homepage URL**: the dashboard URL, for example `https://ngcoach.example.com`.
-- **Authorization callback URL**: `<dashboard URL>/auth/callback`, for example `https://ngcoach.example.com/auth/callback`.
+- **Homepage URL**: the dashboard URL, for example `https://askwell.example.com`.
+- **Authorization callback URL**: `<dashboard URL>/auth/callback`, for example `https://askwell.example.com/auth/callback`.
   If you serve the dashboard from several addresses, register each callback URL.
-- **Enable Device Flow**: tick it. `ngcoach login` uses it from the terminal.
+- **Enable Device Flow**: tick it. `askwell login` uses it from the terminal.
 - Create a **client secret**.
 
 Developers are asked for the `read:org` and `repo` scopes:
@@ -55,12 +55,12 @@ HTTPS in front of both (section 4).
 |---|---|---|
 | `POSTGRES_PASSWORD` | compose only | Password for the bundled Postgres. Letters and digits only (`openssl rand -hex 32`): Compose puts it into the server's connection URL unencoded. Set it before the first start; Postgres keeps the first one |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | yes | The OAuth app from step 1 |
-| `NGCOACH_GITHUB_ORGS` | yes | Comma-separated organizations. Only their members can sign in, only for repos they can access on GitHub, and only repos owned by these organizations |
-| `NGCOACH_SECRET` | yes | 32+ random characters (`openssl rand -base64 48`). Encrypts dashboard sessions. Changing it signs everyone out of the dashboard |
-| `NGCOACH_PUBLIC_URL` | yes for compose | The server's public HTTPS URL. Developers pass it to `ngcoach init --team`, and the dashboard image uses it |
-| `NGCOACH_ALLOWED_ORIGINS` | yes for a dashboard | Comma-separated dashboard origins, exact (`https://ngcoach.example.com`). Browsers from other origins are refused |
-| `NGCOACH_STORE_UPLOADER` | no (default `true`) | Store which GitHub account sent each upload, for dealing with misuse. Never shown or returned. `false` stores only random developer ids |
-| `NGCOACH_MIN_CLI_VERSION` | no | Oldest CLI accepted (default: the server's `major.minor.0`) |
+| `ASKWELL_GITHUB_ORGS` | yes | Comma-separated organizations. Only their members can sign in, only for repos they can access on GitHub, and only repos owned by these organizations |
+| `ASKWELL_SECRET` | yes | 32+ random characters (`openssl rand -base64 48`). Encrypts dashboard sessions. Changing it signs everyone out of the dashboard |
+| `ASKWELL_PUBLIC_URL` | yes for compose | The server's public HTTPS URL. Developers pass it to `askwell init --team`, and the dashboard image uses it |
+| `ASKWELL_ALLOWED_ORIGINS` | yes for a dashboard | Comma-separated dashboard origins, exact (`https://askwell.example.com`). Browsers from other origins are refused |
+| `ASKWELL_STORE_UPLOADER` | no (default `true`) | Store which GitHub account sent each upload, for dealing with misuse. Never shown or returned. `false` stores only random developer ids |
+| `ASKWELL_MIN_CLI_VERSION` | no | Oldest CLI accepted (default: the server's `major.minor.0`) |
 | `DATABASE_URL` | yes without compose | Postgres connection string. Compose sets it for you. Percent-encode special characters in the password; the server refuses a URL it can't parse |
 | `PORT`, `HOST` | no | Defaults `8080`, `0.0.0.0` in the image (the server alone defaults to `127.0.0.1`). Compose publishes the port on `127.0.0.1` only; keep it closed to everything but the TLS proxy |
 
@@ -71,19 +71,19 @@ The server checks every setting at start and lists all problems at once.
 The images are independent; the dashboard only needs the server's URL.
 
 ```bash
-docker build -f packages/server/Dockerfile -t ngcoach-server .
-docker build -f packages/dashboard/Dockerfile -t ngcoach-dashboard .
+docker build -f packages/server/Dockerfile -t askwell-server .
+docker build -f packages/dashboard/Dockerfile -t askwell-dashboard .
 
-docker run -d --name ngcoach-server -p 127.0.0.1:8080:8080 \
-  -e DATABASE_URL=postgres://user:pass@db.example.com:5432/ngcoach \
+docker run -d --name askwell-server -p 127.0.0.1:8080:8080 \
+  -e DATABASE_URL=postgres://user:pass@db.example.com:5432/askwell \
   -e GITHUB_CLIENT_ID=... -e GITHUB_CLIENT_SECRET=... \
-  -e NGCOACH_GITHUB_ORGS=acme -e NGCOACH_SECRET=... \
-  -e NGCOACH_ALLOWED_ORIGINS=https://ngcoach.example.com \
-  ngcoach-server
+  -e ASKWELL_GITHUB_ORGS=acme -e ASKWELL_SECRET=... \
+  -e ASKWELL_ALLOWED_ORIGINS=https://askwell.example.com \
+  askwell-server
 
-docker run -d --name ngcoach-dashboard -p 127.0.0.1:8081:8080 \
-  -e NGCOACH_API_BASE=https://ngcoach-api.example.com \
-  ngcoach-dashboard
+docker run -d --name askwell-dashboard -p 127.0.0.1:8081:8080 \
+  -e ASKWELL_API_BASE=https://askwell-api.example.com \
+  askwell-dashboard
 ```
 
 - Both commands publish their port on `127.0.0.1` only, for the TLS proxy on the same machine (section 4). If the
@@ -92,7 +92,7 @@ docker run -d --name ngcoach-dashboard -p 127.0.0.1:8081:8080 \
 - The server runs database migrations on start. It is safe to start several replicas at once: migrations take a
   Postgres advisory lock.
 - `GET /healthz` returns 200 when the database is reachable. Both images run as non-root users.
-- The dashboard image writes `config.json` (`{"mode":"team","apiBase":…}`) from `NGCOACH_API_BASE` when it
+- The dashboard image writes `config.json` (`{"mode":"team","apiBase":…}`) from `ASKWELL_API_BASE` when it
   starts, so one image works for every team. It refuses to start with an `http://` URL, except localhost.
 
 To put the dashboard on a static host instead, see [Team dashboard on Cloudflare](/self-hosting/cloudflare/).
@@ -103,10 +103,10 @@ The server and the dashboard speak plain HTTP and expect a reverse proxy in fron
 [Caddy](https://caddyserver.com), which gets certificates automatically:
 
 ```
-ngcoach-api.example.com {
+askwell-api.example.com {
   reverse_proxy 127.0.0.1:8080
 }
-ngcoach.example.com {
+askwell.example.com {
   reverse_proxy 127.0.0.1:8081
 }
 ```
@@ -121,18 +121,18 @@ Any proxy works (nginx, Traefik, a cloud load balancer). Requirements:
 In each repo, one developer runs this once and commits the two files it writes:
 
 ```bash
-ngcoach init --team https://ngcoach-api.example.com   # writes .ngcoach/team.json and .claude/settings.json
+askwell init --team https://askwell-api.example.com   # writes .askwell/team.json and .claude/settings.json
 ```
 
-Then every developer runs `ngcoach login` once. The repo must have a GitHub remote owned by one of
-`NGCOACH_GITHUB_ORGS`. One server holds any number of repos.
+Then every developer runs `askwell login` once. The repo must have a GitHub remote owned by one of
+`ASKWELL_GITHUB_ORGS`. One server holds any number of repos.
 
 ## 6. Backups
 
 All team data is in Postgres. Back it up as you would any database, for example nightly:
 
 ```bash
-docker compose exec -T postgres pg_dump -U ngcoach -Fc ngcoach > ngcoach-$(date +%F).dump
+docker compose exec -T postgres pg_dump -U askwell -Fc askwell > askwell-$(date +%F).dump
 ```
 
 To restore, stop everything that uses the database, restore into a new database, clean it, and only then swap it
@@ -141,19 +141,19 @@ name with the time of the restore, and every step stops the script if the one be
 
 ```bash
 set -euo pipefail
-dump=ngcoach-2026-12-10.dump
-kept=ngcoach_before_restore_$(date +%Y%m%d%H%M%S)
+dump=askwell-2026-12-10.dump
+kept=askwell_before_restore_$(date +%Y%m%d%H%M%S)
 pg() { docker compose exec -T postgres "$@"; }
 docker compose stop server dashboard
-pg dropdb -U ngcoach --maintenance-db=postgres --if-exists ngcoach_restore
-pg createdb -U ngcoach --maintenance-db=postgres ngcoach_restore
-pg pg_restore -U ngcoach -d ngcoach_restore --single-transaction --exit-on-error < "$dump"
-pg psql -U ngcoach -d ngcoach_restore -v ON_ERROR_STOP=1 -c '
+pg dropdb -U askwell --maintenance-db=postgres --if-exists askwell_restore
+pg createdb -U askwell --maintenance-db=postgres askwell_restore
+pg pg_restore -U askwell -d askwell_restore --single-transaction --exit-on-error < "$dump"
+pg psql -U askwell -d askwell_restore -v ON_ERROR_STOP=1 -c '
   TRUNCATE sessions, candidates;
   DELETE FROM team_suggestions WHERE status = '"'"'pending'"'"';'
-pg psql -U ngcoach -d postgres -v ON_ERROR_STOP=1 --single-transaction \
-  -c "ALTER DATABASE ngcoach RENAME TO $kept" \
-  -c "ALTER DATABASE ngcoach_restore RENAME TO ngcoach"
+pg psql -U askwell -d postgres -v ON_ERROR_STOP=1 --single-transaction \
+  -c "ALTER DATABASE askwell RENAME TO $kept" \
+  -c "ALTER DATABASE askwell_restore RENAME TO askwell"
 echo "Restored. The previous database is kept as $kept."
 docker compose up -d
 ```
@@ -162,9 +162,9 @@ docker compose up -d
   again). It also drops `AGENTS.md` candidate lines and pending team suggestions, which may include lines a
   developer took back after the backup was made. Developers in sharing mode send their lines again in full on
   their next sync, and pending suggestions are built again from them. Approved and rejected suggestions are kept.
-- Run the same or a newer ngcoach server than the one that made the backup. The server migrates the schema
+- Run the same or a newer askwell server than the one that made the backup. The server migrates the schema
   forward on start, never back, so an older server can't use a newer backup.
-- If the script stops before the swap, nothing has changed: `ngcoach` is still the current database, and you can
+- If the script stops before the swap, nothing has changed: `askwell` is still the current database, and you can
   run the script again. Start the server with `docker compose up -d` if you give up instead.
 - A backup can hold prompt text that developers deleted, or took back by switching to private, after it was made.
   The server can't tell. Each developer's next sync removes what they deleted since their previous sync, and a
@@ -172,7 +172,7 @@ docker compose up -d
   matters, add `prompts` to the `TRUNCATE` above: summaries come back on the next syncs, while prompt text only
   comes back for prompts that change.
 - When you are happy with the restore, drop the kept database:
-  `docker compose exec -T postgres dropdb -U ngcoach --maintenance-db=postgres <kept name>`.
+  `docker compose exec -T postgres dropdb -U askwell --maintenance-db=postgres <kept name>`.
 
 To go back to the kept database, swap the names the other way round. Everything the restored database received in
 the meantime is lost, and the kept database has the same problems as any backup: sessions that were signed out
@@ -180,20 +180,20 @@ since, and prompt text that developers deleted or took back since. Clean it the 
 
 ```bash
 set -euo pipefail
-kept=ngcoach_before_restore_20261210093000   # the name the restore printed
+kept=askwell_before_restore_20261210093000   # the name the restore printed
 since='2026-12-10 09:30:00+00'               # when the restored database went live
 pg() { docker compose exec -T postgres "$@"; }
 docker compose stop server dashboard
 # Developers who switched to private while the restored database was live.
-went_private=$(pg psql -U ngcoach -d ngcoach -At -v ON_ERROR_STOP=1 \
+went_private=$(pg psql -U askwell -d askwell -At -v ON_ERROR_STOP=1 \
   -c "SELECT string_agg(quote_literal(developer_id), ',') FROM developers WHERE private_at > '$since'")
-pg psql -U ngcoach -d "$kept" -v ON_ERROR_STOP=1 --single-transaction \
+pg psql -U askwell -d "$kept" -v ON_ERROR_STOP=1 --single-transaction \
   -c 'TRUNCATE sessions, candidates' \
   -c "DELETE FROM team_suggestions WHERE status = 'pending'" \
   -c "DELETE FROM prompts WHERE developer_id IN (${went_private:-NULL})"
-pg psql -U ngcoach -d postgres -v ON_ERROR_STOP=1 --single-transaction \
-  -c "ALTER DATABASE ngcoach RENAME TO ngcoach_rolled_back_$(date +%Y%m%d%H%M%S)" \
-  -c "ALTER DATABASE $kept RENAME TO ngcoach"
+pg psql -U askwell -d postgres -v ON_ERROR_STOP=1 --single-transaction \
+  -c "ALTER DATABASE askwell RENAME TO askwell_rolled_back_$(date +%Y%m%d%H%M%S)" \
+  -c "ALTER DATABASE $kept RENAME TO askwell"
 docker compose up -d
 ```
 
@@ -215,12 +215,12 @@ git pull && docker compose up -d --build
 - Migrations run automatically on start.
 - By default the server accepts CLIs from its own `major.minor.0` upward. After an upgrade, older CLIs are told
   which version to install, and their data waits on their machines until they update.
-- To give developers time to update, set `NGCOACH_MIN_CLI_VERSION` to the older version for a while.
+- To give developers time to update, set `ASKWELL_MIN_CLI_VERSION` to the older version for a while.
 
 ## Privacy, in short
 
 - Developers are in private mode by default: only daily summaries (counts, scores, findings per rule) are sent.
-- Prompt text is only sent by developers who run `ngcoach privacy share`. It is redacted, and names are replaced
+- Prompt text is only sent by developers who run `askwell privacy share`. It is redacted, and names are replaced
   with `[NAME]`.
 - The dashboard never shows who wrote a prompt.
 - Deleting a prompt locally deletes it on the server at the next successful sync. Switching back to private removes

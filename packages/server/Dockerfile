@@ -1,17 +1,17 @@
-# ngcoach team server. Build from the repo root:
-#   docker build -f packages/server/Dockerfile -t ngcoach-server .
+# askwell team server. Build from the repo root:
+#   docker build -f packages/server/Dockerfile -t askwell-server .
 FROM node:24-slim AS build
 RUN npm install -g pnpm@12
 WORKDIR /repo
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
-COPY packages/ngcoach/package.json packages/ngcoach/
+COPY packages/askwell/package.json packages/askwell/
 COPY packages/server/package.json packages/server/
-RUN pnpm install --frozen-lockfile --filter @ngcoach/server...
-COPY packages/ngcoach packages/ngcoach
+RUN pnpm install --frozen-lockfile --filter @askwell/server...
+COPY packages/askwell packages/askwell
 COPY packages/server packages/server
-# ngcoach's build also copies the dashboard UI when it exists; the server doesn't need it.
-RUN pnpm --filter ngcoach build && pnpm --filter @ngcoach/server build \
- && pnpm --filter @ngcoach/server deploy --prod /out
+# askwell's build also copies the dashboard UI when it exists; the server doesn't need it.
+RUN pnpm --filter askwell build && pnpm --filter @askwell/server build \
+ && pnpm --filter @askwell/server deploy --prod /out
 
 FROM node:24-slim
 # Inside the container the server must listen on all interfaces for the port mapping to reach it;

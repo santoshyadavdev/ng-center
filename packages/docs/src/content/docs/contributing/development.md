@@ -9,8 +9,8 @@ The repo is a pnpm workspace:
 
 | Path | What it is |
 |---|---|
-| `packages/ngcoach` | The CLI (npm package `ngcoach`) |
-| `packages/dashboard` | The Angular dashboard, used locally by `ngcoach dashboard` and as the team dashboard |
+| `packages/askwell` | The CLI (npm package `askwell`) |
+| `packages/dashboard` | The Angular dashboard, used locally by `askwell dashboard` and as the team dashboard |
 | `packages/server` | The team server (Node and Postgres) |
 | `packages/docs` | This site (Astro Starlight) |
 | `plugin/` | The Claude Code plugin |
@@ -29,8 +29,8 @@ pnpm build       # dashboard, then CLI, then server
 The dashboard is standalone components, signals, zoneless and plain CSS, with no UI or chart library. At startup it fetches `config.json` from next to `index.html` (`{ "mode": "local" | "team", "apiBase": "…" }`) and sends every request to `${apiBase}/api/...`.
 
 ```bash
-# terminal 1, from a repo with ngcoach initialised
-ngcoach dashboard --port 4517 --no-open
+# terminal 1, from a repo with askwell initialised
+askwell dashboard --port 4517 --no-open
 
 # terminal 2, from packages/dashboard
 pnpm start        # local mode, proxies /config.json and /api to 127.0.0.1:4517
@@ -39,4 +39,4 @@ pnpm start:team   # team mode against a team server on 127.0.0.1:8080
 
 Open `http://localhost:4200/#token=<token>` with the token from the link terminal 1 printed. `packages/dashboard/README.md` has the details of team sign-in and developing against a local team server.
 
-The API types in `packages/dashboard/src/app/api.types.ts` are a copy of `packages/ngcoach/src/dashboard/api.ts`. Keep the two in sync.
+The API types in `packages/dashboard/src/app/api.types.ts` are a copy of `packages/askwell/src/dashboard/api.ts`. Keep the two in sync.

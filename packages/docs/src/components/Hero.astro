@@ -1,6 +1,6 @@
 ---
 // Replaces Starlight's hero on the home page: the headline and actions on the
-// left, and a prompt marked up the way ngcoach reviews it on the right.
+// left, and a prompt marked up the way askwell reviews it on the right.
 import { LinkButton } from '@astrojs/starlight/components';
 
 // Starlight's PAGE_TITLE_ID (not exported); the "Skip to content" link targets it.
@@ -29,7 +29,7 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
   </div>
 
   <figure class="sheet" aria-labelledby="sheet-caption">
-    <figcaption id="sheet-caption" class="sheet__caption">A prompt from your history, as ngcoach reads it</figcaption>
+    <figcaption id="sheet-caption" class="sheet__caption">A prompt from your history, as askwell reads it</figcaption>
     <p class="sheet__prompt">
       add a <mark data-note="1">form</mark> to the profile page that takes the user as an{' '}
       <mark data-note="2">@Input</mark> and lists their addresses with{' '}

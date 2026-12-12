@@ -8,18 +8,18 @@ import { ConfigService } from './config.service';
 import { describeError } from './format';
 
 /** sessionStorage: the dashboard session (never localStorage, so it ends with the tab). */
-export const SESSION_KEY = 'ngcoach.session';
+export const SESSION_KEY = 'askwell.session';
 /** sessionStorage: the OAuth `state` sent to GitHub, checked on the way back. */
-export const STATE_KEY = 'ngcoach.oauthState';
+export const STATE_KEY = 'askwell.oauthState';
 /**
  * sessionStorage: the team server (`apiBase`) that issued the stored session. A session is only used while
  * config.json points at that server, so it never goes to a different one.
  */
-export const SERVER_KEY = 'ngcoach.server';
+export const SERVER_KEY = 'askwell.server';
 /** sessionStorage: the team server a sign-in was started against; the code from GitHub only goes there. */
-export const PENDING_SERVER_KEY = 'ngcoach.pendingServer';
+export const PENDING_SERVER_KEY = 'askwell.pendingServer';
 /** localStorage: the repo picked in the sidebar. Not secret. */
-export const REPO_KEY = 'ngcoach.repo';
+export const REPO_KEY = 'askwell.repo';
 
 export const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
 /** Relative to the base href, so the app also works when served under a path. */

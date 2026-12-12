@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
-import { appendLineToText } from 'ngcoach/team';
+import { appendLineToText } from 'askwell/team';
 
 /**
  * The pull request branch for an AGENTS.md line. Named after the line, not the suggestion id: ids can be reused
  * after a database restore, and an existing branch must only ever be reused for the same line.
  */
 export function agentsBranch(line: string): string {
-  return `ngcoach/agents-md-${createHash('sha256').update(line.trim()).digest('hex').slice(0, 16)}`;
+  return `askwell/agents-md-${createHash('sha256').update(line.trim()).digest('hex').slice(0, 16)}`;
 }
 
 /** A GitHub call failed. `status` is GitHub's HTTP status, or 0 for a network failure. */
@@ -89,7 +89,7 @@ export class FetchGitHub implements GitHubClient {
           accept: 'application/vnd.github+json',
           authorization: `Bearer ${token}`,
           'x-github-api-version': '2022-11-28',
-          'user-agent': 'ngcoach-server',
+          'user-agent': 'askwell-server',
           ...(body === undefined ? {} : { 'content-type': 'application/json' }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -160,7 +160,7 @@ export class FetchGitHub implements GitHubClient {
     try {
       res = await this.fetch(`${this.web}/login/oauth/access_token`, {
         method: 'POST',
-        headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'ngcoach-server' },
+        headers: { accept: 'application/json', 'content-type': 'application/json', 'user-agent': 'askwell-server' },
         body: JSON.stringify({ client_id: this.opts.clientId, client_secret: this.opts.clientSecret, ...params }),
       });
     } catch (err) {
@@ -219,7 +219,7 @@ export class FetchGitHub implements GitHubClient {
     }
     if (change) {
       await this.ok(token, 'PUT', `${base}/contents/AGENTS.md`, {
-        message: `AGENTS.md: add a line from ngcoach team suggestions`,
+        message: `AGENTS.md: add a line from askwell team suggestions`,
         content: Buffer.from(change.text, 'utf8').toString('base64'),
         branch,
         ...(change.sha ? { sha: change.sha } : {}),
@@ -234,8 +234,8 @@ export class FetchGitHub implements GitHubClient {
         '',
         `> ${suggestion.line}`,
         '',
-        'The line came from **ngcoach team suggestions**: two or more developers of this repo had the same',
-        'suggestion in their local ngcoach, and a team member approved it on the team dashboard.',
+        'The line came from **askwell team suggestions**: two or more developers of this repo had the same',
+        'suggestion in their local askwell, and a team member approved it on the team dashboard.',
         'Review it like any other change.',
       ].join('\n'),
     });

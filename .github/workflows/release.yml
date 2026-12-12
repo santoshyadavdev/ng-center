@@ -37,7 +37,7 @@ jobs:
         name: Tag must match every shipped version
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          for f in package.json packages/ngcoach/package.json packages/server/package.json packages/dashboard/package.json plugin/.claude-plugin/plugin.json; do
+          for f in package.json packages/askwell/package.json packages/server/package.json packages/dashboard/package.json plugin/.claude-plugin/plugin.json; do
             v=$(node -p "require('./$f').version")
             if [ "$v" != "$tag" ]; then echo "::error file=$f::version $v does not match tag $GITHUB_REF_NAME"; exit 1; fi
           done
@@ -65,12 +65,12 @@ jobs:
           V: ${{ needs.verify.outputs.version }}
         run: |
           # Only npm's "not found" means unpublished; any other failure stops the job instead of publishing blind.
-          if out=$(npm view "ngcoach@$V" version 2>err.txt) && [ "$out" = "$V" ]; then
+          if out=$(npm view "askwell@$V" version 2>err.txt) && [ "$out" = "$V" ]; then
             echo "done=true" >> "$GITHUB_OUTPUT"
           elif grep -q E404 err.txt || { [ -z "$out" ] && [ ! -s err.txt ]; }; then
             echo "done=false" >> "$GITHUB_OUTPUT"
           else
-            cat err.txt; echo "::error::Could not check whether ngcoach@$V is on npm."; exit 1
+            cat err.txt; echo "::error::Could not check whether askwell@$V is on npm."; exit 1
           fi
       - if: steps.published.outputs.done != 'true'
         run: pnpm install --frozen-lockfile
@@ -81,9 +81,9 @@ jobs:
           V: ${{ needs.verify.outputs.version }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          # Prereleases go to the "next" dist-tag so `npm install ngcoach` keeps the stable version.
+          # Prereleases go to the "next" dist-tag so `npm install askwell` keeps the stable version.
           case "$V" in *-*) tag=next ;; *) tag=latest ;; esac
-          pnpm --filter ngcoach publish --no-git-checks --tag "$tag"
+          pnpm --filter askwell publish --no-git-checks --tag "$tag"
 
   images:
     needs: verify
@@ -104,7 +104,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: name
-        run: echo "repo=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ngcoach-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+        run: echo "repo=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/askwell-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
       # Only the version tag here; latest moves in the promote job, once everything is published.
       - uses: docker/build-push-action@v6
         with:
@@ -137,8 +137,8 @@ jobs:
         env:
           V: ${{ needs.verify.outputs.version }}
         run: |
-          [ "$(npm view "ngcoach@$V" version)" = "$V" ]
-          for image in server dashboard; do docker buildx imagetools inspect "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ngcoach-$image:$V" >/dev/null; done
+          [ "$(npm view "askwell@$V" version)" = "$V" ]
+          for image in server dashboard; do docker buildx imagetools inspect "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/askwell-$image:$V" >/dev/null; done
       - id: newest
         name: Is this the newest stable release that was published?
         env:
@@ -146,7 +146,7 @@ jobs:
         run: |
           # Decided now, not when the run started, and among versions that really reached npm (a higher tag that
           # failed and never published doesn't count). Releases run one at a time (concurrency above).
-          newest=$(npm view ngcoach versions --json | node -e 'const v=[].concat(JSON.parse(require("fs").readFileSync(0,"utf8"))).filter((x)=>/^\d+\.\d+\.\d+$/.test(x)); v.sort((a,b)=>{const p=(s)=>s.split(".").map(Number); const [x,y]=[p(a),p(b)]; return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];}); console.log(v.at(-1) ?? "")')
+          newest=$(npm view askwell versions --json | node -e 'const v=[].concat(JSON.parse(require("fs").readFileSync(0,"utf8"))).filter((x)=>/^\d+\.\d+\.\d+$/.test(x)); v.sort((a,b)=>{const p=(s)=>s.split(".").map(Number); const [x,y]=[p(a),p(b)]; return x[0]-y[0]||x[1]-y[1]||x[2]-y[2];}); console.log(v.at(-1) ?? "")')
           echo "newest=$newest"
           echo "latest=$([ "$newest" = "$V" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Move latest to this version (newest stable release only)
@@ -155,6 +155,6 @@ jobs:
           V: ${{ needs.verify.outputs.version }}
         run: |
           for image in server dashboard; do
-            repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ngcoach-$image"
+            repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/askwell-$image"
             docker buildx imagetools create -t "$repo:latest" "$repo:$V"
           done

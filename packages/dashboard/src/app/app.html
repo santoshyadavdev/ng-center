@@ -2,9 +2,9 @@
 
 @if (settings.error(); as error) {
   <main id="main" class="config-error" tabindex="-1">
-    <h1>ngcoach dashboard</h1>
+    <h1>askwell dashboard</h1>
     <p class="notice notice-error" role="alert">{{ error }}</p>
-    <p>Start the dashboard with <code>ngcoach dashboard</code>, which serves <code>config.json</code> for you.</p>
+    <p>Start the dashboard with <code>askwell dashboard</code>, which serves <code>config.json</code> for you.</p>
   </main>
 } @else if (settings.isTeam() && !team.signedIn()) {
   @if (onCallback()) {

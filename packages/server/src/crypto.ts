@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
-import { SESSION_PREFIX } from 'ngcoach/team';
+import { SESSION_PREFIX } from 'askwell/team';
 
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -7,13 +7,13 @@ export const newSessionToken = () => `${SESSION_PREFIX}${randomBytes(32).toStrin
 
 /**
  * AES-256-GCM for the GitHub tokens stored with dashboard sessions.
- * The key is derived from NGCOACH_SECRET with HKDF. Format: "v1." + base64url(iv | tag | ciphertext).
+ * The key is derived from ASKWELL_SECRET with HKDF. Format: "v1." + base64url(iv | tag | ciphertext).
  */
 export class TokenCipher {
   private readonly key: Buffer;
 
   constructor(secret: string) {
-    this.key = Buffer.from(hkdfSync('sha256', secret, 'ngcoach-server', 'session-github-token', 32));
+    this.key = Buffer.from(hkdfSync('sha256', secret, 'askwell-server', 'session-github-token', 32));
   }
 
   encrypt(plain: string): string {

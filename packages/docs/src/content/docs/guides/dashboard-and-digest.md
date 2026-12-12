@@ -6,10 +6,10 @@ sidebar:
 ---
 
 ```bash
-ngcoach dashboard          # opens http://127.0.0.1:4517/#token=... for this repo (the link holds a per-run key)
-ngcoach dashboard --port 5000 --no-open
-ngcoach digest             # last 24 hours: trend, most frequent issues, hints
-ngcoach digest --since 7d --json
+askwell dashboard          # opens http://127.0.0.1:4517/#token=... for this repo (the link holds a per-run key)
+askwell dashboard --port 5000 --no-open
+askwell digest             # last 24 hours: trend, most frequent issues, hints
+askwell digest --since 7d --json
 ```
 
 ## Views
