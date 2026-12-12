@@ -12,7 +12,7 @@ import { ViewState } from '../shared/view-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main id="main" class="auth-page" tabindex="-1">
-      <p class="brand"><span aria-hidden="true" class="brand-mark">ng</span>coach</p>
+      <p class="brand"><span class="brand-mark">ask</span>well</p>
       <h1>Team dashboard</h1>
       @if (team.ended() === 'expired') {
         <p class="notice" role="status">{{ endedMessage }}</p>
