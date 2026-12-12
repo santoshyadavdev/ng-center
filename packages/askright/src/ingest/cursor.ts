@@ -13,6 +13,10 @@ const Bubble = z.object({
   createdAt: z.union([z.string(), z.number()]),
 });
 
+/**
+ * Grok Build, formerly Cursor (renamed 2026-11-30). The desktop app still keeps its chats in Cursor's
+ * `state.vscdb`, so the agent id stays `cursor` and stored prompts keep matching.
+ */
 export function cursorUserDir(home: string, platform: NodeJS.Platform): string {
   if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'Cursor', 'User');
   if (platform === 'win32') return join(home, 'AppData', 'Roaming', 'Cursor', 'User');

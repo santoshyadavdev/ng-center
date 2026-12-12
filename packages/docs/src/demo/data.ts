@@ -70,7 +70,7 @@ export const PROMPTS: DemoPrompt[] = [
   },
   {
     shortId: '81bd04a7',
-    agent: 'Cursor',
+    agent: 'Grok Build',
     date: 'Dec 11, 2026, 5:20 PM',
     outcome: 'accepted',
     score: 3,
@@ -102,7 +102,7 @@ export const OVERVIEW = {
   byAgent: [
     { label: 'Claude Code', count: 251 },
     { label: 'Copilot CLI', count: 112 },
-    { label: 'Cursor', count: 49 },
+    { label: 'Grok Build', count: 49 },
   ],
 };
 

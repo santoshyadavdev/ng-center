@@ -6,7 +6,7 @@
 
 A coach for the prompts you give AI coding agents, with extra checks for Angular projects.
 
-askright reads your local history from **Claude Code**, **GitHub Copilot CLI**, **Cursor** and **Codex** (the CLI and the desktop app). It finds prompts that led to corrections, retries or vague results, and tells you how to ask better. It works in any git repo. In Angular projects it also checks each prompt against your project (Angular version, standalone, signals, zoneless, test runner).
+askright reads your local history from **Claude Code**, **GitHub Copilot CLI**, **Grok Build** (formerly Cursor) and **Codex** (the CLI and the desktop app). It finds prompts that led to corrections, retries or vague results, and tells you how to ask better. It works in any git repo. In Angular projects it also checks each prompt against your project (Angular version, standalone, signals, zoneless, test runner).
 
 Everything stays on your machine. askright never sends prompts anywhere. Prompts are stored inside the repo they belong to, with secrets replaced by `[REDACTED]`.
 
@@ -153,7 +153,7 @@ By default the next `scan` also imports prompts you wrote in that repo before ru
 | Option | Meaning |
 |---|---|
 | `--repo <path>` | Report on another repo instead of the current one. Accepts relative paths and subfolders (see below) |
-| `--agent <id>` | Only prompts from `claude-code`, `copilot`, `cursor` or `codex` |
+| `--agent <id>` | Only prompts from `claude-code`, `copilot`, `cursor` (Grok Build) or `codex` |
 | `--since <when>` | Only prompts on or after an ISO date (`2026-10-01`) or within the last N days (`7d`) |
 | `--limit <n>` | How many prompts to show (default 10) |
 | `--json` | Print machine-readable JSON instead of text |

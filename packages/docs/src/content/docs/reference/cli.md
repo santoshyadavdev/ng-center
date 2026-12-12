@@ -12,7 +12,7 @@ This is the same list `askright help` prints.
 | Command | What it does |
 |---|---|
 | `init` | Set up askright in this repo. `--repo <path>` sets up another repo, `--no-history` skips prompts from before setup, `--team <url>` uses a team server (writes `.askright/team.json` and `.claude/settings.json` for you to commit) |
-| `scan [--rebuild]` | Import prompts from Claude Code, Copilot CLI, Cursor and Codex into the repos where askright is set up |
+| `scan [--rebuild]` | Import prompts from Claude Code, Copilot CLI, Grok Build and Codex into the repos where askright is set up |
 | `report` | Show this repo's prompts most worth improving (options below) |
 | `delete <id>...` | Permanently delete prompts (ids from `report`; 6+ characters). `--all [--yes]` deletes every prompt in the repo, `--repo <path>` another repo |
 | `dashboard` | Open this repo's dashboard in your browser (127.0.0.1 only). `--port <n>` (default 4517), `--no-open` |
@@ -33,7 +33,7 @@ This is the same list `askright help` prints.
 | Option | Meaning |
 |---|---|
 | `--repo <path>` | Report on another repo instead of the current one. Accepts relative paths and subfolders (see below) |
-| `--agent <id>` | Only prompts from `claude-code`, `copilot`, `cursor` or `codex` |
+| `--agent <id>` | Only prompts from `claude-code`, `copilot`, `cursor` (Grok Build) or `codex` |
 | `--since <when>` | Only prompts on or after an ISO date (`2026-10-01`) or within the last N days (`7d`) |
 | `--limit <n>` | How many prompts to show (default 10) |
 | `--json` | Print machine-readable JSON instead of text |

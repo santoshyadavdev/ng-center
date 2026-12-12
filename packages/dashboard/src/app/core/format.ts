@@ -65,7 +65,7 @@ export function formatDay(iso: string): string {
 export const AGENT_LABELS: Record<ApiPrompt['agent'], string> = {
   'claude-code': 'Claude Code',
   copilot: 'Copilot',
-  cursor: 'Cursor',
+  cursor: 'Grok Build',
   codex: 'Codex',
 };
 
