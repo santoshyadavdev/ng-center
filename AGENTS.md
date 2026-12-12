@@ -1,8 +1,11 @@
 # askright
 
+Instructions for coding agents working in this repo. Claude Code, Codex, Cursor and Copilot all read this file.
+
 ## Frontend work: use Modern Web Guidance
 
 Any HTML, CSS or client-side JS change in `packages/dashboard` (Angular) or `packages/docs` (Astro) must follow [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance).
+
 Before building or changing UI, search for a guide and follow it:
 
 ```sh
