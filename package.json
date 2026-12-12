@@ -4,6 +4,7 @@
   "version": "0.3.0",
   "type": "module",
   "license": "MIT",
+  "packageManager": "pnpm@12.16.1",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },

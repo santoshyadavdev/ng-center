@@ -12,6 +12,18 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/santoshyadavdev/ng-center' }],
       editLink: { baseUrl: 'https://github.com/santoshyadavdev/ng-center/edit/master/packages/docs/' },
       lastUpdated: true,
+      customCss: [
+        '@fontsource-variable/schibsted-grotesk',
+        '@fontsource/ibm-plex-mono/400.css',
+        '@fontsource/ibm-plex-mono/500.css',
+        '@fontsource/kalam/400.css',
+        '@fontsource/kalam/700.css',
+        './src/styles/theme.css',
+      ],
+      components: {
+        Hero: './src/components/Hero.astro',
+        ThemeSelect: './src/components/ThemeToggle.astro',
+      },
       sidebar: [
         { label: 'Getting started', items: [{ autogenerate: { directory: 'getting-started' } }] },
         { label: 'Guides', items: [{ autogenerate: { directory: 'guides' } }] },

@@ -1,0 +1,173 @@
+/*
+ * ngcoach docs theme: navy ink on cool paper, with red pen kept for corrections.
+ * Red only appears where something is being corrected (the home page sheet,
+ * caution asides). Everyday links and highlights use the blue ink accent.
+ */
+
+:root {
+  --sl-font: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --sl-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --coach-font-hand: 'Kalam', 'Bradley Hand', cursive;
+
+  /* Dark theme (Starlight's default block). */
+  --sl-color-white: #eef2f8;
+  --sl-color-gray-1: #d8dfeb;
+  --sl-color-gray-2: #aeb9cc;
+  --sl-color-gray-3: #7f8ba3;
+  --sl-color-gray-4: #4c5873;
+  --sl-color-gray-5: #2a3550;
+  --sl-color-gray-6: #18223a;
+  --sl-color-black: #0f182c;
+
+  --sl-color-accent-low: #1c2c5c;
+  --sl-color-accent: #6f93ff;
+  --sl-color-accent-high: #c3d2ff;
+
+  --coach-paper: #f4f6f9;
+  --coach-grid: #e2e8f1;
+  --coach-rule: #cfd8e6;
+  --coach-margin: #f2a7b0;
+  --coach-ink: #16213a;
+  --coach-ink-soft: #5a6680;
+  --coach-pen: #c8102e;
+  --coach-highlight: #ffe58a;
+  --coach-shadow: rgb(0 0 0 / 0.7);
+}
+
+:root[data-theme='light'] {
+  --sl-color-white: #16213a;
+  --sl-color-gray-1: #23304d;
+  --sl-color-gray-2: #3b4865;
+  --sl-color-gray-3: #5a6680;
+  --sl-color-gray-4: #8a95ab;
+  --sl-color-gray-5: #c9d1df;
+  --sl-color-gray-6: #e9edf4;
+  --sl-color-gray-7: #f3f5f9;
+  --sl-color-black: #fbfcfd;
+
+  --sl-color-accent-low: #dce5ff;
+  --sl-color-accent: #2b4ea2;
+  --sl-color-accent-high: #1a2f66;
+
+  --coach-paper: #ffffff;
+  --coach-grid: #edf1f7;
+  --coach-shadow: rgb(22 33 58 / 0.35);
+}
+
+/* Type */
+.sl-markdown-content {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+.sl-markdown-content :is(h1, h2, h3, h4) {
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.sl-markdown-content h2 {
+  font-size: 1.625rem;
+  margin-top: 2.75rem;
+}
+h1[data-page-title] {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.sl-markdown-content :not(pre) > code {
+  font-size: 0.875em;
+  border-radius: 3px;
+}
+
+/* Header and sidebar: quiet, with the current page marked like an underlined line in ink. */
+.site-title {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-size: 1.25rem;
+  color: var(--sl-color-white);
+}
+nav.sidebar a[aria-current='page'],
+nav.sidebar a[aria-current='page']:hover,
+nav.sidebar a[aria-current='page']:focus {
+  background: transparent;
+  color: var(--sl-color-white);
+  font-weight: 650;
+  box-shadow: inset 3px 0 0 var(--sl-color-accent);
+  border-radius: 0;
+}
+nav.sidebar .group-label .large {
+  font-size: 0.9375rem;
+  color: var(--sl-color-white);
+}
+
+/* Tables read like a ruled exercise book. */
+.sl-markdown-content table {
+  font-size: 0.9375rem;
+}
+.sl-markdown-content :is(th, td) {
+  border-color: var(--sl-color-gray-5);
+}
+
+/* Caution and danger asides are the only other place the red pen shows up. */
+.starlight-aside--caution,
+.starlight-aside--danger {
+  --sl-color-asides-text-accent: var(--coach-pen);
+}
+:root:not([data-theme='light']) :is(.starlight-aside--caution, .starlight-aside--danger) {
+  --sl-color-asides-text-accent: #ff8a96;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+
+/* Home page sections below the hero. */
+.home-section {
+  max-width: 46rem;
+  margin-top: 3.5rem;
+}
+.home-section h2 {
+  font-size: 1.75rem;
+}
+.home-facts dl {
+  display: grid;
+  gap: 0.5rem 2.5rem;
+  margin-top: 1.5rem;
+}
+.home-facts dt {
+  font-weight: 700;
+  color: var(--sl-color-white);
+  margin-top: 1.25rem;
+}
+.home-facts dd {
+  margin: 0;
+  color: var(--sl-color-gray-2);
+}
+@media (min-width: 50rem) {
+  .home-facts dl {
+    grid-template-columns: 12rem 1fr;
+  }
+  .home-facts dt {
+    margin-top: 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+  .home-facts dd {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+}
+
+/* Keep the theme toggle in the header on small screens too (Starlight normally
+   hides it inside the mobile menu, and the home page has no menu). */
+@media (max-width: 49.99rem) {
+  .header .right-group {
+    display: flex;
+    align-items: center;
+  }
+  .header .right-group .social-icons {
+    display: none;
+  }
+  .mobile-preferences ngcoach-theme-toggle {
+    display: none;
+  }
+}
