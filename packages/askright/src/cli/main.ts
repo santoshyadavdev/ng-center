@@ -10,6 +10,7 @@ import { cmdDashboard } from './dashboard.js';
 import { cmdDelete } from './delete.js';
 import { cmdDigest } from './digest.js';
 import { cmdHook } from './hook.js';
+import { cmdHints } from './hints.js';
 import { cmdPrivacy } from './privacy.js';
 import { cmdReview } from './review.js';
 import { cmdSuggest } from './suggest.js';
@@ -52,6 +53,7 @@ Commands:
   sync                    Send this repo's data to the team server now
   suggest --team          Team AGENTS.md suggestions; approving opens a pull request
   privacy [private|share] Show or set what you send to a team server (default private)
+  hints [on|off]          Show or set a short hint in Claude Code when a prompt breaks a rule (default off)
   hook <user-prompt|stop> Used by the Claude Code plugin; reads the hook JSON on stdin
   doctor                  Check adapters and this repo's setup
   help                    Show this help
@@ -206,6 +208,8 @@ export function main(
         return cmdSuggest(rest, write, cwd);
       case 'privacy':
         return cmdPrivacy(rest, write, cwd);
+      case 'hints':
+        return cmdHints(rest, write, cwd);
       case 'hook':
         return cmdHook(rest, write, env, readStdin);
       case 'doctor':

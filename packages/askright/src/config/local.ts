@@ -9,11 +9,13 @@ export type SharingMode = 'private' | 'share';
 export interface LocalSettings {
   mode: SharingMode;
   noticeShown: boolean;
+  /** Show a short hint in Claude Code when a prompt you send breaks a `warn` rule. Off by default. */
+  hints: boolean;
   /** Random id the team server knows this developer by (spec §8.2). Created on first use. */
   developerId?: string;
 }
 
-const DEFAULTS: LocalSettings = { mode: 'private', noticeShown: false };
+const DEFAULTS: LocalSettings = { mode: 'private', noticeShown: false, hints: false };
 
 export const localSettingsPath = (repo: string) => join(repoDataDir(repo), 'local.json');
 
@@ -25,6 +27,7 @@ export function readLocalSettings(repo: string): LocalSettings {
     return {
       mode: raw.mode === 'share' ? 'share' : 'private',
       noticeShown: raw.noticeShown === true,
+      hints: raw.hints === true,
       ...(typeof raw.developerId === 'string' ? { developerId: raw.developerId } : {}),
     };
   } catch {

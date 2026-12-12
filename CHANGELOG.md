@@ -12,6 +12,8 @@ Renamed from ngcoach to askright. askright v2: capture in every repo, a dashboar
 Run `askright init` in each repo.
 
 ### Added
+- **Live hints** (`askright hints on`): the Claude Code plugin shows a short hint when a prompt you send breaks a
+  `warn` rule. Off by default; the prompt is never blocked or changed.
 - **Two new rules**: `gen/fix-without-error` (says something fails but includes no error or output) and
   `gen/multiple-tasks` (3 or more separate changes in one prompt). `gen/no-target` and `gen/no-acceptance` now also
   check requests that start with remove, delete, rename, write, move or replace.
