@@ -3,30 +3,50 @@ title: ngcoach
 description: An Angular-aware coach for the prompts you give AI coding agents.
 template: splash
 hero:
-  tagline: Find the prompts that led to corrections, retries or vague results, and learn how to ask better. Everything stays on your machine.
+  title: Ask your coding agent better.
+  tagline: ngcoach reads the prompts you gave Claude Code, Copilot CLI and Cursor, finds the ones that led to corrections and retries, and shows what to say next time. It knows your Angular project, and everything stays on your machine.
   actions:
-    - text: Get started
+    - text: Install ngcoach
       link: /getting-started/install/
-      icon: right-arrow
     - text: View on GitHub
       link: https://github.com/santoshyadavdev/ng-center
       icon: external
       variant: minimal
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
-<CardGrid>
-  <Card title="Reads your agents" icon="open-book">
-    Imports prompts from Claude Code, GitHub Copilot CLI and Cursor, or captures them live with the Claude Code plugin.
-  </Card>
-  <Card title="Knows Angular" icon="seti:angular">
-    Checks each prompt against your project: Angular version, standalone, signals, zoneless and test runner.
-  </Card>
-  <Card title="Private by default" icon="approve-check">
-    Prompts are stored inside the repo they belong to, with secrets replaced by `[REDACTED]`. Nothing is sent anywhere.
-  </Card>
-  <Card title="Works for teams" icon="rocket">
-    Self-host a team server and dashboard to see trends across developers and repos, with names removed.
-  </Card>
-</CardGrid>
+<div class="home-section">
+
+## Your first report in three commands
+
+<Steps>
+
+1. **Set up the repo.** `ngcoach init` creates `.ngcoach/data/` and keeps it out of git.
+
+2. **Import your prompts.** `ngcoach scan` reads the history your agents already keep. Run it again any time; it only imports what's new.
+
+3. **Read the report.** `ngcoach report` lists the ten prompts most worth improving, with the rule each one broke.
+
+</Steps>
+
+[Full quick start](/getting-started/quick-start/)
+
+</div>
+
+<div class="home-section home-facts">
+
+## What it checks, and what it keeps
+
+<dl>
+  <dt>Your agents</dt>
+  <dd>Imports from Claude Code, GitHub Copilot CLI and Cursor, or captures prompts live with the [Claude Code plugin](/guides/claude-code-plugin/).</dd>
+  <dt>Your Angular project</dt>
+  <dd>Knows your Angular version and whether you use standalone, signals, zoneless or the new control flow, so it flags prompts that ask for the old way. [See the rules](/reference/rules/).</dd>
+  <dt>Your privacy</dt>
+  <dd>Prompts are stored inside the repo they came from, with secrets replaced by `[REDACTED]`. Nothing is sent anywhere. [How redaction works](/reference/redaction/).</dd>
+  <dt>Your team</dt>
+  <dd>Self-host a server and dashboard to see trends across developers and repos, with names removed. [Team mode](/guides/team-mode/).</dd>
+</dl>
+
+</div>

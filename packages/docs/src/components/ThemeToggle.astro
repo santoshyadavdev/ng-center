@@ -1,0 +1,112 @@
+---
+// Replaces Starlight's Auto/Light/Dark select with a single light/dark toggle.
+// It follows the system setting until clicked, then remembers the choice under
+// Starlight's own storage key, so Starlight's ThemeProvider applies it on load.
+---
+
+<ngcoach-theme-toggle>
+  <button type="button" class="theme-toggle" aria-label="Switch to light theme">
+    <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.25" fill="none" stroke="currentColor" stroke-width="1.75"></circle>
+      <path
+        d="M12 2.75v2M12 19.25v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2.75 12h2M19.25 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"></path>
+    </svg>
+    <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path
+        d="M20.25 14.4A8.25 8.25 0 0 1 9.6 3.75a8.25 8.25 0 1 0 10.65 10.65Z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linejoin="round"></path>
+    </svg>
+  </button>
+</ngcoach-theme-toggle>
+
+<style>
+  .theme-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sl-color-gray-1);
+    cursor: pointer;
+  }
+  .theme-toggle:hover {
+    color: var(--sl-color-white);
+    border-color: var(--sl-color-gray-4);
+  }
+  .theme-toggle svg {
+    grid-area: 1 / 1;
+  }
+  /* Show the theme you'd switch to: the sun in dark mode, the moon in light mode. */
+  :global([data-theme='dark']) .icon-moon,
+  :global([data-theme='light']) .icon-sun {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .theme-toggle.is-switching svg {
+      animation: turn 350ms ease-out;
+    }
+  }
+  @keyframes turn {
+    from { transform: rotate(-90deg) scale(0.6); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+</style>
+
+<script is:inline>
+  // Inline (not bundled): Astro can't bundle scripts of overridden Starlight
+  // components on the 404 route. The header and the mobile menu each render a
+  // copy, so it registers the element only once.
+  (() => {
+    if (customElements.get('ngcoach-theme-toggle')) return;
+    const storageKey = 'starlight-theme';
+    const lightQuery = matchMedia('(prefers-color-scheme: light)');
+    const systemTheme = () => (lightQuery.matches ? 'light' : 'dark');
+    const storedTheme = () => {
+      const value = localStorage.getItem(storageKey);
+      return value === 'light' || value === 'dark' ? value : null;
+    };
+    const currentTheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+      document.querySelectorAll('ngcoach-theme-toggle button').forEach((button) => {
+        button.setAttribute('aria-label', label);
+        button.setAttribute('title', label);
+      });
+    }
+
+    // Keep following the system setting until the reader picks a theme.
+    lightQuery.addEventListener('change', () => {
+      if (!storedTheme()) applyTheme(systemTheme());
+    });
+
+    customElements.define(
+      'ngcoach-theme-toggle',
+      class extends HTMLElement {
+        connectedCallback() {
+          applyTheme(storedTheme() ?? systemTheme());
+          const button = this.querySelector('button');
+          button?.addEventListener('click', () => {
+            const next = currentTheme() === 'dark' ? 'light' : 'dark';
+            localStorage.setItem(storageKey, next);
+            applyTheme(next);
+            button.classList.remove('is-switching');
+            void button.offsetWidth; // restart the animation
+            button.classList.add('is-switching');
+          });
+        }
+      },
+    );
+  })();
+</script>
