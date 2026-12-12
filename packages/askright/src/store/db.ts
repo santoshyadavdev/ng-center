@@ -66,9 +66,10 @@ const SCHEMA = `
   create table if not exists hints (id integer primary key, review_id integer not null references reviews(id) on delete cascade,
     created_at text not null, text text not null, prompt_ids text not null);
   -- A better way to write a prompt, from the latest review that suggested one. Kept across 'scan --rebuild' (prompt
-  -- ids are stable) and removed with the prompt or its review.
+  -- ids are stable) and removed with the prompt or its review. prompt_text is the prompt it was written for: it is
+  -- only shown while the prompt with that id still has that text.
   create table if not exists rewrites (prompt_id text primary key, review_id integer not null references reviews(id) on delete cascade,
-    text text not null, created_at text not null);
+    text text not null, created_at text not null, prompt_text text not null);
   create table if not exists suggestions (id integer primary key, line text not null, reason text not null,
     source text not null, rule_id text, status text not null, created_at text not null, decided_at text);
   create unique index if not exists suggestions_line on suggestions(lower(line));
@@ -142,6 +143,15 @@ export class Store {
       if (!columns.some((c) => c.name === 'interruptions')) {
         this.db.exec('alter table events add column interruptions integer not null default 0');
       }
+      // A rewrites table from a pre-release build, without prompt_text: its rows can't be checked, so start over.
+      const rewriteColumns = this.db.prepare('pragma table_info(rewrites)').all() as Array<{ name: string }>;
+      if (!rewriteColumns.some((c) => c.name === 'prompt_text')) {
+        this.db.exec(`drop table rewrites; create table rewrites (prompt_id text primary key,
+          review_id integer not null references reviews(id) on delete cascade, text text not null, created_at text not null,
+          prompt_text text not null);`);
+      }
+      // Rewrites of deleted prompts, left by an askright version that deleted prompts without knowing about rewrites.
+      this.db.exec('delete from rewrites where prompt_id in (select id from deleted)');
       // A database from before search existed: index the prompts it already holds.
       if (!hadIndex) this.db.exec("insert into events_fts(events_fts) values ('rebuild')");
       // FTS5 keeps deleted terms in its index until a merge unless secure-delete is on (SQLite 3.44+).
@@ -322,20 +332,36 @@ export class Store {
       id = Number(this.db.prepare('insert into reviews (created_at, summary) values (?, ?)').run(at, summary).lastInsertRowid);
       const insert = this.db.prepare('insert into hints (review_id, created_at, text, prompt_ids) values (?, ?, ?, ?)');
       for (const h of hints) insert.run(id, at, h.text, JSON.stringify(h.promptIds));
-      // A newer review's rewrite of the same prompt replaces the older one.
+      // A newer review's rewrite of the same prompt replaces the older one. Checked in this transaction: a prompt
+      // deleted, or still pending (its id changes once its turn completes), since the review was written gets none.
+      const prompt = this.db.prepare("select text from events where id = ? and outcome != 'pending'");
       const rewrite = this.db.prepare(
-        `insert into rewrites (prompt_id, review_id, text, created_at) values (?, ?, ?, ?)
-         on conflict(prompt_id) do update set review_id = excluded.review_id, text = excluded.text, created_at = excluded.created_at`,
+        `insert into rewrites (prompt_id, review_id, text, created_at, prompt_text) values (?, ?, ?, ?, ?)
+         on conflict(prompt_id) do update set review_id = excluded.review_id, text = excluded.text,
+           created_at = excluded.created_at, prompt_text = excluded.prompt_text`,
       );
-      for (const r of rewrites) rewrite.run(r.promptId, id, r.text, at);
+      for (const r of rewrites) {
+        const row = prompt.get(r.promptId) as { text: string } | undefined;
+        if (row && !this.isDeleted(r.promptId)) rewrite.run(r.promptId, id, r.text, at, row.text);
+      }
     });
     return id;
   }
 
-  /** Suggested rewrites by prompt id. */
+  /**
+   * Suggested rewrites by prompt id. Only for prompts that still have the text the rewrite was written for: a changed
+   * log can put a different prompt under a reused id, and an old rewrite must not be shown as advice for it.
+   */
   rewrites(): Map<string, string> {
-    const rows = this.db.prepare('select prompt_id, text from rewrites').all() as unknown as Array<{ prompt_id: string; text: string }>;
+    const rows = this.db
+      .prepare('select r.prompt_id, r.text from rewrites r join events e on e.id = r.prompt_id and e.text = r.prompt_text')
+      .all() as unknown as Array<{ prompt_id: string; text: string }>;
     return new Map(rows.map((r) => [r.prompt_id, r.text]));
+  }
+
+  /** How many rewrites a review stored. */
+  rewriteCount(reviewId: number): number {
+    return (this.db.prepare('select count(*) as n from rewrites where review_id = ?').get(reviewId) as { n: number }).n;
   }
 
   /** The hints of one review (by default the most recent one). */

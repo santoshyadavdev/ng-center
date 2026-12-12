@@ -3,6 +3,10 @@ import type { Ranked } from './score.js';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/** Control characters (other than tab) a terminal could act on, such as escape sequences in model-written text. */
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
+const terminalSafe = (s: string) => s.replace(CONTROL, '');
+
 export interface RenderOptions {
   /** The database has prompts, but the report filters excluded all of them. */
   filtered?: boolean;
@@ -37,7 +41,7 @@ export function renderText(ranked: Ranked[], opts: RenderOptions = {}): string {
     const rewrite = opts.rewrites?.get(e.id);
     if (rewrite) {
       lines.push('   Try instead:');
-      for (const line of rewrite.split('\n')) lines.push(`   + ${line}`);
+      for (const line of rewrite.split('\n')) lines.push(`   + ${terminalSafe(line)}`);
     }
     lines.push('');
   });

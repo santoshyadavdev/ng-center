@@ -170,3 +170,19 @@ test('review save rejects a rewrite that is too long', () => {
   expect(run(JSON.stringify(review), 'review', 'save')).toBe(2);
   expect(text()).toContain('rewrites.0.text');
 });
+
+test('review export leaves out pending prompts, and the text report strips terminal control characters', () => {
+  seed(1);
+  let store = new Store(repoDbPath(repo));
+  store.saveEvent({ id: 'pending0000000000', agent: 'claude-code', sessionId: 's', timestamp: new Date().toISOString(), repo, text: 'still being answered', followUps: [], outcome: 'pending' }, []);
+  store.saveReview('s', [], new Date(), [{ promptId: 'e0'.padEnd(16, '0'), text: 'Use @if\u001b[2J\u001b]0;pwned\u0007 in app.html' }]);
+  store.close();
+
+  expect(run('', 'review', 'export')).toBe(0);
+  expect(JSON.parse(text()).prompts.map((p: { id: string }) => p.id)).toEqual(['e0'.padEnd(16, '0')]);
+
+  out = [];
+  expect(run('', 'report')).toBe(0);
+  expect(text()).toContain('   + Use @if[2J]0;pwned in app.html');
+  expect(text()).not.toMatch(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/);
+});

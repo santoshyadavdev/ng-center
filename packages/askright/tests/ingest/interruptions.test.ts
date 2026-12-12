@@ -116,3 +116,56 @@ test('the store keeps the count, and adds the column to an older database', () =
   expect(byId).toEqual({ a: 3, b: undefined });
   store.close();
 });
+
+test('Claude Code: a successful result or a differently worded error that mentions a rejection is not a stop', () => {
+  const result = (content: string, isError?: boolean) =>
+    cc({ message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't', content, ...(isError === undefined ? {} : { is_error: isError }) }] } });
+  const path = file(['.claude', 'projects', 'w'], 'q.jsonl', [
+    ccText('Search for the rejection text'),
+    result("src/x.ts: const REJECTED = /The user doesn't want to proceed with this tool use./"),
+    result("The user doesn't want to proceed with this tool use.", false),
+    result("Error: grep found \"The user doesn't want to proceed with this tool use.\"", true),
+  ]);
+  expect(claudeCode.read(path).turns.filter((x) => x.signal === 'interrupt')).toHaveLength(0);
+});
+
+describe('rewrites are tied to the prompt they were written for', () => {
+  const base = { agent: 'claude-code' as const, sessionId: 's', timestamp: '2026-10-01T10:00:00.000Z', repo: '/w', followUps: [], outcome: 'accepted' as const };
+
+  test('none for a deleted or pending prompt; hidden when the prompt under that id changes', () => {
+    const store = new Store(':memory:');
+    store.saveEvent({ ...base, id: 'a', text: 'fix it' }, []);
+    store.saveEvent({ ...base, id: 'b', text: 'fix that' }, []);
+    store.saveEvent({ ...base, id: 'p', text: 'still typing', outcome: 'pending' }, []);
+    store.deleteEvents(['b']);
+    const review = store.saveReview('s', [], new Date(), [
+      { promptId: 'a', text: 'Fix the cart total in cart.service.ts.' },
+      { promptId: 'b', text: 'deleted' },
+      { promptId: 'p', text: 'pending' },
+    ]);
+    expect(store.rewriteCount(review)).toBe(1);
+    expect([...store.rewrites().keys()]).toEqual(['a']);
+
+    // A changed log puts another prompt under the same id: the old rewrite is not shown for it.
+    store.saveEvent({ ...base, id: 'a', text: 'add a footer' }, []);
+    expect(store.rewrites().size).toBe(0);
+    store.close();
+  });
+
+  test('opening a database removes rewrites of prompts an older askright deleted', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'askright-rw-')), 'askright.db');
+    const store = new Store(path);
+    store.saveEvent({ ...base, id: 'a', text: 'fix it' }, []);
+    store.saveReview('s', [], new Date(), [{ promptId: 'a', text: 'Fix the cart.' }]);
+    store.close();
+    // What an older version's delete does: remove the prompt and record the id, but leave the rewrite.
+    const raw = new DatabaseSync(path);
+    raw.exec("delete from events where id = 'a'; insert into deleted (id, deleted_at) values ('a', 'x');");
+    raw.close();
+    const reopened = new Store(path);
+    const left = new DatabaseSync(path);
+    expect((left.prepare('select count(*) as n from rewrites').get() as { n: number }).n).toBe(0);
+    left.close();
+    reopened.close();
+  });
+});

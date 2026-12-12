@@ -22,4 +22,6 @@ You are reviewing how the developer writes prompts for AI coding agents in this 
    ```
 
    If it reports a shape error, fix the JSON and save again.
-4. Tell the developer, briefly: the summary, the hints as a short list, one rewrite as an example (original, then the rewrite), and how many AGENTS.md suggestions are waiting. The other rewrites are on the History page of `askright dashboard` and in `askright report`. They approve suggestions with `askright suggest` in a terminal or on the Suggestions page of `askright dashboard`. Do not edit AGENTS.md yourself.
+4. Tell the developer, briefly: the summary, the hints as a short list, and how many AGENTS.md suggestions are waiting. Then check what `askright review save` printed:
+   - If it says "Saved review with … and N rewrite(s)" with N above 0, show one rewrite as an example (original, then the rewrite) and say the others are on the History page of `askright dashboard` and in `askright report`.
+   - If it does not mention rewrites at all, the installed askright is too old to store them: say so, and that updating askright (`npm install -g askright@latest`) and running `/askright:review` again will save them. Do not say rewrites were saved. They approve suggestions with `askright suggest` in a terminal or on the Suggestions page of `askright dashboard`. Do not edit AGENTS.md yourself.

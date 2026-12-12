@@ -21,8 +21,8 @@ const MessageRecord = z.object({
 
 /** Claude Code's marker when the developer presses Esc, or rejects an action (`… for tool use`). */
 const INTERRUPTED = /^\[Request interrupted by user( for tool use)?\]/;
-/** The tool result Claude Code records when the developer rejects an action. */
-const REJECTED = /The user doesn't want to proceed with this tool use|The tool use was rejected/;
+/** The tool result Claude Code records when the developer rejects an action: an error result opening with this text. */
+const REJECTED = /^The user doesn't want to proceed with this tool use\./;
 
 const partText = (p: z.infer<typeof Part>): string => {
   const c = (p as { content?: unknown }).content;
@@ -60,7 +60,11 @@ export function readClaudeCode(source: string): ReadResult {
     const content = rec.message.content;
     const base = { agent: 'claude-code' as const, sessionId: rec.sessionId, index, timestamp: rec.timestamp, cwd: rec.cwd ?? null };
     if (rec.type === 'user' && Array.isArray(content) && content.some((p) => p.type === 'tool_result')) {
-      const rejected = content.some((p) => p.type === 'tool_result' && REJECTED.test(partText(p)));
+      // Only Claude Code's own rejection counts: an error result in its native wording. A successful result that
+      // merely quotes the text (a grep or a file read) is not a stop.
+      const rejected = content.some(
+        (p) => p.type === 'tool_result' && (p as { is_error?: unknown }).is_error === true && REJECTED.test(partText(p).trimStart()),
+      );
       if (rejected) turns.push({ ...base, role: 'user', text: '', signal: 'interrupt' });
       lastWasRejection = rejected;
       return;

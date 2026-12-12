@@ -52,7 +52,9 @@ const EXPECTED = {
 
 export function exportForReview(store: Store, repo: string, profile: ProjectProfile, since: string, limit: number): ReviewExport {
   const events = store.listEvents({ since });
+  // Pending prompts are left out: their id changes once their turn completes, so a hint or rewrite would be lost.
   const prompts = events
+    .filter((e) => e.outcome !== 'pending')
     .sort((a, b) => weaknessScore(b) - weaknessScore(a) || b.timestamp.localeCompare(a.timestamp))
     .slice(0, limit)
     .map((e) => {
@@ -85,5 +87,5 @@ export function saveReview(store: Store, repo: string, input: unknown, now: Date
   for (const s of result.agentsMd) {
     if (!agentsHasLine(repo, s.line) && store.addSuggestion({ line: s.line, reason: s.reason, source: 'review' }, now) !== null) added++;
   }
-  return { reviewId, hints: hints.length, rewrites: rewrites.length, suggestionsAdded: added, suggestionsSkipped: result.agentsMd.length - added };
+  return { reviewId, hints: hints.length, rewrites: store.rewriteCount(reviewId), suggestionsAdded: added, suggestionsSkipped: result.agentsMd.length - added };
 }

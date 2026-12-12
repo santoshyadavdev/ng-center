@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoDataDir } from './paths.js';
 
@@ -44,12 +44,54 @@ export function writeLocalSettings(repo: string, settings: LocalSettings): void 
   renameSync(tmp, file);
 }
 
+/** How long to wait for another askright process to finish changing the settings. */
+const LOCK_WAIT_MS = 2000;
+/** A lock older than this was left by a process that died; it is removed. */
+const STALE_LOCK_MS = 10_000;
+
+const sleep = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Run `fn` holding the settings lock (`local.json.lock`, created exclusively), so read-change-write steps never interleave. */
+function withSettingsLock<T>(repo: string, fn: () => T): T {
+  mkdirSync(repoDataDir(repo), { recursive: true });
+  const lock = `${localSettingsPath(repo)}.lock`;
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      closeSync(openSync(lock, 'wx'));
+      break;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+      let age = 0;
+      try {
+        age = Date.now() - statSync(lock).mtimeMs;
+      } catch {
+        continue; // released between the two calls
+      }
+      if (age > STALE_LOCK_MS) {
+        rmSync(lock, { force: true });
+        continue;
+      }
+      if (Date.now() > deadline) throw new Error(`askright settings are locked by another askright process (${lock})`);
+      sleep(10);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    rmSync(lock, { force: true });
+  }
+}
+
 /**
- * Change some settings, re-reading the file right before writing so a concurrent change to another field
- * (for example `askright privacy` while a hook marks the notice as shown) is not overwritten by a stale copy.
+ * Change some settings. The read, change and write happen under a lock, so two askright processes changing
+ * different fields at once (for example `askright privacy private` while a hook marks the notice as shown, or
+ * `askright hints on`) never write back a stale copy, which could undo a privacy decision.
  */
 export function updateLocalSettings(repo: string, patch: Partial<LocalSettings>): LocalSettings {
-  const next = { ...readLocalSettings(repo), ...patch };
-  writeLocalSettings(repo, next);
-  return next;
+  return withSettingsLock(repo, () => {
+    const next = { ...readLocalSettings(repo), ...patch };
+    writeLocalSettings(repo, next);
+    return next;
+  });
 }
