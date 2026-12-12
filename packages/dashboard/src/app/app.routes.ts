@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { ConfigService } from './core/config.service';
 
-const t = (view: string) => `${view} · ngcoach dashboard`;
+const t = (view: string) => `${view} · askright dashboard`;
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', title: t('Overview'), loadComponent: () => import('./views/overview').then((m) => m.OverviewView) },

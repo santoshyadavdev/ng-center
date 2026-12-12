@@ -1,5 +1,5 @@
 /**
- * End to end: the real ngcoach CLI sync code talking HTTP to the real server app (PGlite, fake GitHub).
+ * End to end: the real askright CLI sync code talking HTTP to the real server app (PGlite, fake GitHub).
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, realpathSync } from 'node:fs';
@@ -7,11 +7,11 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { main } from '../../ngcoach/src/cli/main.js';
-import { repoDbPath } from '../../ngcoach/src/config/paths.js';
-import { Store } from '../../ngcoach/src/store/index.js';
-import { writeCredential } from '../../ngcoach/src/team/credentials.js';
-import { syncRepo } from '../../ngcoach/src/team/sync.js';
+import { main } from '../../askright/src/cli/main.js';
+import { repoDbPath } from '../../askright/src/config/paths.js';
+import { Store } from '../../askright/src/store/index.js';
+import { writeCredential } from '../../askright/src/team/credentials.js';
+import { syncRepo } from '../../askright/src/team/sync.js';
 import { createApp } from '../src/app.js';
 import { FakeGitHub } from './helpers/fake-github.js';
 import { testConfig } from './helpers/harness.js';
@@ -39,7 +39,7 @@ function developer(token: string, gitName: string) {
   execFileSync('git', ['init', '-q', repo]);
   execFileSync('git', ['-C', repo, 'remote', 'add', 'origin', 'https://github.com/acme/web.git']);
   execFileSync('git', ['-C', repo, 'config', 'user.name', gitName]);
-  const env = { NGCOACH_HOME: mkdtempSync(join(tmpdir(), 'ngc-e2e-home-')), NGCOACH_NO_BACKGROUND_SYNC: '1' };
+  const env = { ASKRIGHT_HOME: mkdtempSync(join(tmpdir(), 'ngc-e2e-home-')), ASKRIGHT_NO_BACKGROUND_SYNC: '1' };
   expect(main(['init', '--team', base], () => {}, env, repo)).toBe(0);
   writeCredential(env, base, { login: gitName, accessToken: token });
   return { repo, env };

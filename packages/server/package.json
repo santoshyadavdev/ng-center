@@ -1,8 +1,8 @@
 {
-  "name": "@ngcoach/server",
+  "name": "@askright/server",
   "version": "0.3.0",
   "private": true,
-  "description": "ngcoach team server",
+  "description": "askright team server",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -15,7 +15,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "ngcoach": "workspace:*",
+    "askright": "workspace:*",
     "pg": "^8.23.1",
     "semver": "^7.8.6"
   },

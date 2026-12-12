@@ -1,11 +1,11 @@
-// Copy of packages/ngcoach/src/dashboard/api.ts (the source of truth).
+// Copy of packages/askright/src/dashboard/api.ts (the source of truth).
 // Keep these types in sync with that file: change both together.
 
 /**
- * JSON contract between `ngcoach dashboard` (local) or the team server, and the Angular dashboard.
+ * JSON contract between `askright dashboard` (local) or the team server, and the Angular dashboard.
  * The dashboard keeps its own copy of these types in packages/dashboard/src/app/api.types.ts; keep both in sync.
  *
- * Local mode: every /api request must carry the header `X-Ngcoach-Token: <token>`, where the token comes from
+ * Local mode: every /api request must carry the header `X-Askright-Token: <token>`, where the token comes from
  * GET /config.json. Requests with another Host than 127.0.0.1:<port> or localhost:<port> are refused.
  */
 
@@ -31,7 +31,7 @@ export interface ApiFinding {
 
 export interface ApiPrompt {
   id: string;
-  /** First 8 characters, as shown by `ngcoach report`. */
+  /** First 8 characters, as shown by `askright report`. */
   shortId: string;
   agent: 'claude-code' | 'copilot' | 'cursor';
   sessionId: string;
@@ -98,7 +98,7 @@ export interface Digest {
   /** Lower scores are better. 'no-data' when either window has no prompts. */
   trend: 'better' | 'worse' | 'same' | 'no-data';
   topMistakes: Array<{ ruleId: string; count: number; guidance: string }>;
-  /** Filled by /ngcoach:review (milestone 4). */
+  /** Filled by /askright:review (milestone 4). */
   hints: Array<{ text: string; createdAt: string }>;
   /** AGENTS.md lines waiting for approval (milestone 4). */
   pendingSuggestions: number;
@@ -129,13 +129,13 @@ export interface DecideResult {
   status: 'approved' | 'already-in-file' | 'rejected';
 }
 
-/** GET /api/review: the latest /ngcoach:review result, or null if none yet. */
+/** GET /api/review: the latest /askright:review result, or null if none yet. */
 export interface LatestReview {
   latest: { createdAt: string; summary: string; hints: Array<{ text: string; promptIds: string[] }> } | null;
 }
 
 // ---------------------------------------------------------------------------------------------
-// Team mode. Copy of the dashboard-facing parts of packages/ngcoach/src/team/protocol.ts (the source
+// Team mode. Copy of the dashboard-facing parts of packages/askright/src/team/protocol.ts (the source
 // of truth). In team mode every /api/... call above also carries `?repo=owner/name` and
 // `Authorization: Bearer <session token>`; the routes below live under /api/v1/.
 

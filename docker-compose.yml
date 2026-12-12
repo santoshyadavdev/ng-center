@@ -1,4 +1,4 @@
-# ngcoach team server, team dashboard and Postgres on one machine.
+# askright team server, team dashboard and Postgres on one machine.
 #   cp .env.example .env   # then fill it in
 #   docker compose up -d --build
 # Put a TLS reverse proxy in front of ports 8080 (server) and 8081 (dashboard); see packages/docs/src/content/docs/self-hosting/docker.md.
@@ -7,14 +7,14 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ngcoach
-      POSTGRES_USER: ngcoach
+      POSTGRES_DB: askright
+      POSTGRES_USER: askright
       # Letters and digits only: the server's DATABASE_URL below embeds it as is (see .env.example).
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ngcoach -d ngcoach"]
+      test: ["CMD-SHELL", "pg_isready -U askright -d askright"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -23,21 +23,21 @@ services:
     build:
       context: .
       dockerfile: packages/server/Dockerfile
-    image: ngcoach-server
+    image: askright-server
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://ngcoach:${POSTGRES_PASSWORD}@postgres:5432/ngcoach
+      DATABASE_URL: postgres://askright:${POSTGRES_PASSWORD}@postgres:5432/askright
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?set GITHUB_CLIENT_ID in .env}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?set GITHUB_CLIENT_SECRET in .env}
-      NGCOACH_GITHUB_ORGS: ${NGCOACH_GITHUB_ORGS:?set NGCOACH_GITHUB_ORGS in .env}
-      NGCOACH_SECRET: ${NGCOACH_SECRET:?set NGCOACH_SECRET in .env}
-      NGCOACH_PUBLIC_URL: ${NGCOACH_PUBLIC_URL:-}
-      NGCOACH_ALLOWED_ORIGINS: ${NGCOACH_ALLOWED_ORIGINS:-}
-      NGCOACH_STORE_UPLOADER: ${NGCOACH_STORE_UPLOADER:-true}
-      NGCOACH_MIN_CLI_VERSION: ${NGCOACH_MIN_CLI_VERSION:-}
+      ASKRIGHT_GITHUB_ORGS: ${ASKRIGHT_GITHUB_ORGS:?set ASKRIGHT_GITHUB_ORGS in .env}
+      ASKRIGHT_SECRET: ${ASKRIGHT_SECRET:?set ASKRIGHT_SECRET in .env}
+      ASKRIGHT_PUBLIC_URL: ${ASKRIGHT_PUBLIC_URL:-}
+      ASKRIGHT_ALLOWED_ORIGINS: ${ASKRIGHT_ALLOWED_ORIGINS:-}
+      ASKRIGHT_STORE_UPLOADER: ${ASKRIGHT_STORE_UPLOADER:-true}
+      ASKRIGHT_MIN_CLI_VERSION: ${ASKRIGHT_MIN_CLI_VERSION:-}
     ports:
       - "127.0.0.1:8080:8080"
 
@@ -45,10 +45,10 @@ services:
     build:
       context: .
       dockerfile: packages/dashboard/Dockerfile
-    image: ngcoach-dashboard
+    image: askright-dashboard
     restart: unless-stopped
     environment:
-      NGCOACH_API_BASE: ${NGCOACH_PUBLIC_URL:?set NGCOACH_PUBLIC_URL in .env}
+      ASKRIGHT_API_BASE: ${ASKRIGHT_PUBLIC_URL:?set ASKRIGHT_PUBLIC_URL in .env}
     ports:
       - "127.0.0.1:8081:8080"
 

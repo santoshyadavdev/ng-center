@@ -1,11 +1,11 @@
 {
-  "name": "ngcoach",
+  "name": "askright",
   "owner": { "name": "Santosh Yadav" },
   "plugins": [
     {
-      "name": "ngcoach",
+      "name": "askright",
       "source": "./plugin",
-      "description": "Captures your Claude Code prompts into the repo's ngcoach database (secrets redacted) so you can learn to prompt better."
+      "description": "Captures your Claude Code prompts into the repo's askright database (secrets redacted) so you can learn to prompt better."
     }
   ]
 }

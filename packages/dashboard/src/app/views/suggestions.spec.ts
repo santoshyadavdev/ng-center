@@ -56,7 +56,7 @@ describe('SuggestionsView', () => {
     const cards = el.querySelectorAll('li.suggestion');
     expect(cards.length).toBe(2);
     expect(text(cards[0] as HTMLElement)).toContain('rule vague-reference');
-    expect(text(cards[1] as HTMLElement)).toContain('/ngcoach:review');
+    expect(text(cards[1] as HTMLElement)).toContain('/askright:review');
     expect(text(cards[0] as HTMLElement)).toContain('Approving writes this line to AGENTS.md');
     const details = el.querySelector('details') as HTMLDetailsElement;
     expect(details.open).toBe(false);
@@ -65,7 +65,7 @@ describe('SuggestionsView', () => {
 
   it('shows the empty state', async () => {
     const { el } = await setup({ items: [] });
-    expect(text(el)).toContain('No suggestions yet. Run /ngcoach:review in Claude Code');
+    expect(text(el)).toContain('No suggestions yet. Run /askright:review in Claude Code');
   });
 
   it('approves, tells the user to commit AGENTS.md, and reloads', async () => {

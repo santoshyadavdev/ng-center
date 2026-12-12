@@ -1,0 +1,66 @@
+{
+  "name": "askright",
+  "version": "0.3.0",
+  "description": "Prompt coach for AI coding agents, with extra checks for Angular projects",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "askright": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-dashboard.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepack": "node scripts/copy-docs.mjs"
+  },
+  "dependencies": {
+    "semver": "^7",
+    "zod": "^3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/semver": "^7.8.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/santoshyadavdev/askright.git",
+    "directory": "packages/askright"
+  },
+  "exports": {
+    ".": "./dist/bin.js",
+    "./team": {
+      "source": "./src/team/index.ts",
+      "types": "./dist/team/index.d.ts",
+      "default": "./dist/team/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "keywords": [
+    "angular",
+    "prompts",
+    "claude-code",
+    "ai",
+    "coding-agents",
+    "copilot",
+    "cursor",
+    "prompt-engineering"
+  ],
+  "homepage": "https://askright.dev",
+  "bugs": {
+    "url": "https://github.com/santoshyadavdev/askright/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

@@ -14,9 +14,9 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
         DATABASE_URL: 'postgres://unused',
         GITHUB_CLIENT_ID: 'client-id',
         GITHUB_CLIENT_SECRET: 'client-secret',
-        NGCOACH_GITHUB_ORGS: 'acme',
-        NGCOACH_ALLOWED_ORIGINS: ORIGIN,
-        NGCOACH_SECRET: SECRET,
+        ASKRIGHT_GITHUB_ORGS: 'acme',
+        ASKRIGHT_ALLOWED_ORIGINS: ORIGIN,
+        ASKRIGHT_SECRET: SECRET,
       },
       '0.2.0',
     ),
@@ -85,4 +85,4 @@ export function day(d: string, over: Record<string, unknown> = {}) {
   return { day: d, prompts: 1, scoreSum: 0, toImprove: 0, findings: {}, agents: { 'claude-code': 1 }, ...over };
 }
 
-export const CLI = { 'x-ngcoach-version': '0.2.0' };
+export const CLI = { 'x-askright-version': '0.2.0' };

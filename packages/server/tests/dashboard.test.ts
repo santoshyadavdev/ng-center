@@ -241,7 +241,7 @@ describe('suggestions', () => {
   it('approve opens a PR as the caller, then 409', async () => {
     const r = await app.request('POST', '/api/suggestions/1/approve?repo=acme/web', { token: 'tok-alice' });
     expect(r.body).toEqual({ status: 'pr-opened', url: 'https://github.com/acme/web/pull/1' });
-    expect(app.github.prs).toEqual([{ repo: 'acme/web', token: 'tok-alice', id: 1, line: 'Use OnPush', text: '# AGENTS.md\n\n## Learned from ngcoach\n\n- Use OnPush\n' }]);
+    expect(app.github.prs).toEqual([{ repo: 'acme/web', token: 'tok-alice', id: 1, line: 'Use OnPush', text: '# AGENTS.md\n\n## Learned from askright\n\n- Use OnPush\n' }]);
     const [row] = (await get('/api/suggestions?repo=acme/web')).body.items;
     expect(row).toMatchObject({ status: 'approved', prUrl: 'https://github.com/acme/web/pull/1' });
     expect((await db.query('SELECT pr_url FROM team_suggestions WHERE id = 1'))[0]).toEqual({ pr_url: 'https://github.com/acme/web/pull/1' });
@@ -284,11 +284,11 @@ describe('suggestions', () => {
 });
 
 describe('team mode limits', () => {
-  it('DELETE is 405 and points to ngcoach delete', async () => {
+  it('DELETE is 405 and points to askright delete', async () => {
     for (const path of ['/api/prompts/p1aaaaaaaaaa?repo=acme/web', '/api/prompts?all=1&repo=acme/web']) {
       const r = await app.request('DELETE', path, { token: 'tok-alice' });
       expect(r.status).toBe(405);
-      expect(r.body.error).toMatch(/ngcoach delete/);
+      expect(r.body.error).toMatch(/askright delete/);
     }
   });
 });

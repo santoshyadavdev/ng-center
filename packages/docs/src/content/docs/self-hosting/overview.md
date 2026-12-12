@@ -9,8 +9,8 @@ The CLI, the plugin and the local dashboard run on each developer's machine and 
 
 For [team mode](/guides/team-mode/), you host two parts yourself:
 
-- **The team server** (`ngcoach-server` Docker image, with Postgres).
-- **The team dashboard** (`ngcoach-dashboard` Docker image, or the static build on any static host such as Cloudflare).
+- **The team server** (`askright-server` Docker image, with Postgres).
+- **The team dashboard** (`askright-dashboard` Docker image, or the static build on any static host such as Cloudflare).
 
 ```bash
 cp .env.example .env           # then fill in the required values

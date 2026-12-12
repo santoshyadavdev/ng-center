@@ -1,6 +1,6 @@
 ---
 title: Rules
-description: What ngcoach checks in each prompt.
+description: What askright checks in each prompt.
 sidebar:
   order: 2
 ---

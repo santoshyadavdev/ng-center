@@ -4,7 +4,7 @@
 // Starlight's own storage key, so Starlight's ThemeProvider applies it on load.
 ---
 
-<ngcoach-theme-toggle>
+<askright-theme-toggle>
   <button type="button" class="theme-toggle" aria-label="Switch to light theme">
     <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <circle cx="12" cy="12" r="4.25" fill="none" stroke="currentColor" stroke-width="1.75"></circle>
@@ -24,7 +24,7 @@
         stroke-linejoin="round"></path>
     </svg>
   </button>
-</ngcoach-theme-toggle>
+</askright-theme-toggle>
 
 <style>
   .theme-toggle {
@@ -67,7 +67,7 @@
   // components on the 404 route. The header and the mobile menu each render a
   // copy, so it registers the element only once.
   (() => {
-    if (customElements.get('ngcoach-theme-toggle')) return;
+    if (customElements.get('askright-theme-toggle')) return;
     const storageKey = 'starlight-theme';
     const lightQuery = matchMedia('(prefers-color-scheme: light)');
     const systemTheme = () => (lightQuery.matches ? 'light' : 'dark');
@@ -80,7 +80,7 @@
     function applyTheme(theme) {
       document.documentElement.dataset.theme = theme;
       const label = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
-      document.querySelectorAll('ngcoach-theme-toggle button').forEach((button) => {
+      document.querySelectorAll('askright-theme-toggle button').forEach((button) => {
         button.setAttribute('aria-label', label);
         button.setAttribute('title', label);
       });
@@ -92,7 +92,7 @@
     });
 
     customElements.define(
-      'ngcoach-theme-toggle',
+      'askright-theme-toggle',
       class extends HTMLElement {
         connectedCallback() {
           applyTheme(storedTheme() ?? systemTheme());

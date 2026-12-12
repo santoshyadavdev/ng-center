@@ -5,14 +5,14 @@ sidebar:
   order: 4
 ---
 
-A team can run its own ngcoach server (Node and Postgres; see [Self-hosting](/self-hosting/overview/)) to see trends across developers and repos.
+A team can run its own askright server (Node and Postgres; see [Self-hosting](/self-hosting/overview/)) to see trends across developers and repos.
 
 ```bash
-ngcoach init --team https://ngcoach.example.com   # once per repo; commit .ngcoach/team.json and .claude/settings.json
-ngcoach login                                     # once per developer: GitHub sign-in in the browser
-ngcoach privacy share                             # optional: also send redacted prompt text, names removed
-ngcoach sync                                      # send now (otherwise automatic)
-ngcoach suggest --team                            # team AGENTS.md suggestions; y opens a pull request as you
+askright init --team https://askright.example.com   # once per repo; commit .askright/team.json and .claude/settings.json
+askright login                                     # once per developer: GitHub sign-in in the browser
+askright privacy share                             # optional: also send redacted prompt text, names removed
+askright sync                                      # send now (otherwise automatic)
+askright suggest --team                            # team AGENTS.md suggestions; y opens a pull request as you
 ```
 
 ## What is sent
@@ -36,7 +36,7 @@ A line becomes a team suggestion when two or more developers in sharing mode hav
 
 ## Deleting
 
-Prompts you delete locally are deleted on the server at the next successful sync (run `ngcoach sync` to do it now). Switching to private removes all your prompt text and suggestion lines from the server at the next successful sync. A line that already became a team suggestion stays on the team dashboard, without saying who suggested it, until someone approves or rejects it.
+Prompts you delete locally are deleted on the server at the next successful sync (run `askright sync` to do it now). Switching to private removes all your prompt text and suggestion lines from the server at the next successful sync. A line that already became a team suggestion stays on the team dashboard, without saying who suggested it, until someone approves or rejects it.
 
 ## Who can see it
 

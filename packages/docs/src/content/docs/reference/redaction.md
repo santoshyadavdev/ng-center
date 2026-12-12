@@ -1,13 +1,13 @@
 ---
 title: Redaction and skipped input
-description: Which secrets ngcoach replaces and which input it drops.
+description: Which secrets askright replaces and which input it drops.
 sidebar:
   order: 3
 ---
 
 ## What gets redacted
 
-Before anything is stored, ngcoach replaces secrets with `[REDACTED]` in prompts and follow-ups, so rule findings never contain them either. For key/value pairs and URLs only the secret part is replaced (`password=[REDACTED]`, `postgres://app:[REDACTED]@db`).
+Before anything is stored, askright replaces secrets with `[REDACTED]` in prompts and follow-ups, so rule findings never contain them either. For key/value pairs and URLs only the secret part is replaced (`password=[REDACTED]`, `postgres://app:[REDACTED]@db`).
 
 - Private key blocks
 - AWS access key ids; GitHub, npm, Slack, Anthropic, OpenAI-style, Google API and Stripe keys; JWTs; `Bearer` and `Basic` auth tokens

@@ -8,7 +8,7 @@ import { describeError, formatDate } from '../core/format';
 import { CodeText, ViewState } from '../shared/view-state';
 
 export const SUGGESTIONS_EMPTY =
-  'No suggestions yet. Run `/ngcoach:review` in Claude Code, or keep using ngcoach: rules that keep firing become suggestions.';
+  'No suggestions yet. Run `/askright:review` in Claude Code, or keep using askright: rules that keep firing become suggestions.';
 
 export const APPROVED_MESSAGE = 'Added to `AGENTS.md`. Review the change and commit `AGENTS.md`.';
 export const ALREADY_MESSAGE = 'That line is already in `AGENTS.md`, so nothing was added. Marked as approved.';
@@ -32,7 +32,7 @@ export const TEAM_APPROVE_NOTE =
         GitHub account; nothing changes until it is merged.
       </p>
     } @else {
-      <p class="muted">Lines ngcoach suggests adding to this repo's <code>AGENTS.md</code>. Nothing is written until you approve.</p>
+      <p class="muted">Lines askright suggests adding to this repo's <code>AGENTS.md</code>. Nothing is written until you approve.</p>
     }
 
     @if (error(); as e) {
@@ -132,7 +132,7 @@ export class SuggestionsView {
   protected readonly fmtDate = formatDate;
 
   protected sourceText(s: ApiSuggestion): string {
-    return s.source === 'rule' ? `rule ${s.ruleId ?? ''}`.trim() : '/ngcoach:review';
+    return s.source === 'rule' ? `rule ${s.ruleId ?? ''}`.trim() : '/askright:review';
   }
 
   decide(s: ApiSuggestion, decision: 'approve' | 'reject'): void {

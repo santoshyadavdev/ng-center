@@ -118,13 +118,13 @@ describe('Team mode', () => {
     });
 
     it('starting a sign-in never re-labels a stored session from another server', () => {
-      setup({ server: 'https://old-ngcoach.example.com' });
+      setup({ server: 'https://old-askright.example.com' });
       TestBed.inject(TeamService).startSignIn(META);
-      expect(sessionStorage.getItem(SERVER_KEY)).toBe('https://old-ngcoach.example.com');
+      expect(sessionStorage.getItem(SERVER_KEY)).toBe('https://old-askright.example.com');
     });
 
     it('never uses a stored session that belongs to another team server', () => {
-      setup({ server: 'https://old-ngcoach.example.com' });
+      setup({ server: 'https://old-askright.example.com' });
       const team = TestBed.inject(TeamService);
       expect(team.signedIn()).toBe(false);
       expect(team.token()).toBeNull();
@@ -193,7 +193,7 @@ describe('Team mode', () => {
     });
 
     it('refuses a sign-in started against another team server', async () => {
-      const { fixture, el } = await callback({ code: 'gh-code', state: 'state123' }, 'state123', 'https://old-ngcoach.example.com');
+      const { fixture, el } = await callback({ code: 'gh-code', state: 'state123' }, 'state123', 'https://old-askright.example.com');
       await fixture.whenStable();
       http.expectNone(`${BASE}/api/v1/auth/exchange`);
       expect(text(el.querySelector('[role="alert"]')!)).toContain('The team server changed while you were signing in');
@@ -339,8 +339,8 @@ describe('Team mode', () => {
       await flushRepos({ items: [] });
       await fixture.whenStable();
       const el = fixture.nativeElement as HTMLElement;
-      expect(text(el)).toContain(`ngcoach init --team ${BASE}`);
-      expect(text(el)).toContain('ngcoach login');
+      expect(text(el)).toContain(`askright init --team ${BASE}`);
+      expect(text(el)).toContain('askright login');
       expect(el.querySelector('#repo-select')).toBeNull();
     });
   });
@@ -362,7 +362,7 @@ describe('Team mode', () => {
       expect(el.querySelector('.prompt-actions')).toBeNull();
       expect([...el.querySelectorAll('button')].some((b) => /delete/i.test(b.textContent ?? ''))).toBe(false);
       expect(text(el)).toContain('Only prompts from developers in sharing mode appear here.');
-      expect(text(el)).toContain('Developers delete their prompts locally with ngcoach delete. Deletions sync to this server.');
+      expect(text(el)).toContain('Developers delete their prompts locally with askright delete. Deletions sync to this server.');
     });
 
     it('Overview: does not request /api/review and hides the Latest review card', async () => {

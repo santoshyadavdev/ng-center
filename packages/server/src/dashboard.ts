@@ -1,5 +1,5 @@
 /**
- * Team dashboard data: the local dashboard's shapes (ngcoach src/dashboard/api.ts), computed from day_summaries
+ * Team dashboard data: the local dashboard's shapes (askright src/dashboard/api.ts), computed from day_summaries
  * (all developers) and shared prompts. Never selects developer_id or uploader_login into a response.
  *
  * Day summaries only know UTC days, so:
@@ -8,7 +8,7 @@
  *    [from, now] and the previous one [from - span, from), so each day is counted once and both windows have
  *    the same length.
  */
-import { RULE_INFO } from 'ngcoach/team';
+import { RULE_INFO } from 'askright/team';
 import type { Queryable } from './db/db.js';
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -74,7 +74,7 @@ export async function teamOverview(db: Queryable, repo: string) {
   const byAgent: Record<string, number> = {};
   for (const { key, count } of await counts(db, repo, 'agents')) byAgent[key] = count;
   // Summaries only know the day; a shared prompt gives the exact time when there is one from that day or later.
-  const [latest] = await db.query<{ ts: string | null }>('SELECT ngcoach_iso(max(timestamp)) AS ts FROM prompts WHERE repo = $1', [repo]);
+  const [latest] = await db.query<{ ts: string | null }>('SELECT askright_iso(max(timestamp)) AS ts FROM prompts WHERE repo = $1', [repo]);
   let lastPromptAt = t.last_day ? `${t.last_day}T00:00:00.000Z` : null;
   if (latest?.ts && (lastPromptAt === null || latest.ts > lastPromptAt)) lastPromptAt = latest.ts;
   return {
@@ -203,7 +203,7 @@ export async function teamPrompts(db: Queryable, repo: string, query: PromptQuer
   const [count] = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM prompts WHERE ${where}`, params);
   const order = query.sort === 'score' ? 'score DESC, timestamp DESC, id' : 'timestamp DESC, id';
   const rows = await db.query<{ id: string; ts: string; agent: string; text: string; follow_ups: string[]; outcome: string; score: number; findings: Array<Record<string, string>> }>(
-    `SELECT id, ngcoach_iso(timestamp) AS ts, agent, text, follow_ups, outcome, score, findings
+    `SELECT id, askright_iso(timestamp) AS ts, agent, text, follow_ups, outcome, score, findings
      FROM prompts WHERE ${where} ORDER BY ${order} LIMIT $${params.push(query.limit)} OFFSET $${params.push(query.offset)}`,
     params,
   );
@@ -228,7 +228,7 @@ export async function teamPrompts(db: Queryable, repo: string, query: PromptQuer
 
 export async function teamSuggestions(db: Queryable, repo: string) {
   const rows = await db.query<{ id: number; line: string; developers: number; status: 'pending' | 'approved' | 'rejected'; created: string; decided: string | null; pr_url: string | null }>(
-    `SELECT id, line, developers, status, ngcoach_iso(created_at) AS created, ngcoach_iso(decided_at) AS decided, pr_url
+    `SELECT id, line, developers, status, askright_iso(created_at) AS created, askright_iso(decided_at) AS decided, pr_url
      FROM team_suggestions WHERE repo = $1
      ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, id DESC`,
     [repo],

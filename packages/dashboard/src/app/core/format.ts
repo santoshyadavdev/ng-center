@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiError, ApiPrompt, Digest, Mode } from '../api.types';
 
-export const EXPIRED_MESSAGE = 'This page needs the link `ngcoach dashboard` prints, which changes on every run. Run `ngcoach dashboard` again and open its link.';
+export const EXPIRED_MESSAGE = 'This page needs the link `askright dashboard` prints, which changes on every run. Run `askright dashboard` again and open its link.';
 /** Team mode 401 (the shell also drops the session and shows sign-in). */
 export const TEAM_SESSION_MESSAGE = 'Your session has ended. Sign in again.';
 /** Team mode 403 without a server message. */
@@ -31,7 +31,7 @@ export function describeError(err: unknown, mode: Mode = 'local'): string {
       if (e.status === 0) return 'Could not reach the team server. Check your connection and try again.';
     } else {
       if (e.status === 401 || e.status === 403) return EXPIRED_MESSAGE;
-      if (e.status === 0) return 'Could not reach the ngcoach server. Is `ngcoach dashboard` still running?';
+      if (e.status === 0) return 'Could not reach the askright server. Is `askright dashboard` still running?';
     }
     if (serverMessage) return serverMessage;
     return `The request failed (HTTP ${e.status}).`;
@@ -81,4 +81,4 @@ export const TREND_TEXT: Record<Digest['trend'], string> = {
 
 /** Team mode notes on History and Search. */
 export const TEAM_SHARED_NOTE = 'Only prompts from developers in sharing mode appear here.';
-export const TEAM_DELETE_NOTE = 'Developers delete their prompts locally with `ngcoach delete`. Deletions sync to this server.';
+export const TEAM_DELETE_NOTE = 'Developers delete their prompts locally with `askright delete`. Deletions sync to this server.';
