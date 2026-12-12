@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [main]
   workflow_call: # the Release workflow runs these same checks on the tagged commit
 
 permissions:

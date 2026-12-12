@@ -9,8 +9,8 @@ export default defineConfig({
     starlight({
       title: 'askwell',
       description: 'A coach for the prompts you give AI coding agents, with extra checks for Angular projects.',
-      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/santoshyadavdev/ng-center' }],
-      editLink: { baseUrl: 'https://github.com/santoshyadavdev/ng-center/edit/master/packages/docs/' },
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/santoshyadavdev/askwell' }],
+      editLink: { baseUrl: 'https://github.com/santoshyadavdev/askwell/edit/main/packages/docs/' },
       lastUpdated: true,
       customCss: [
         '@fontsource-variable/schibsted-grotesk',

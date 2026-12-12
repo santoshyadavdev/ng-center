@@ -54,7 +54,7 @@ The `askwell` Claude Code plugin saves each prompt the moment you send it, inste
 
 ```bash
 # in Claude Code
-/plugin marketplace add santoshyadavdev/ng-center
+/plugin marketplace add santoshyadavdev/askwell
 /plugin install askwell@askwell
 ```
 
@@ -67,7 +67,7 @@ To turn the plugin on for everyone who opens a repo, commit this to `.claude/set
 ```json
 {
   "extraKnownMarketplaces": {
-    "askwell": { "source": { "source": "github", "repo": "santoshyadavdev/ng-center" } }
+    "askwell": { "source": { "source": "github", "repo": "santoshyadavdev/askwell" } }
   },
   "enabledPlugins": { "askwell@askwell": true }
 }

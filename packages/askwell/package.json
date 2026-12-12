@@ -33,7 +33,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/santoshyadavdev/ng-center.git",
+    "url": "git+https://github.com/santoshyadavdev/askwell.git",
     "directory": "packages/askwell"
   },
   "exports": {
@@ -55,9 +55,9 @@
     "cursor",
     "prompt-engineering"
   ],
-  "homepage": "https://github.com/santoshyadavdev/ng-center#readme",
+  "homepage": "https://github.com/santoshyadavdev/askwell#readme",
   "bugs": {
-    "url": "https://github.com/santoshyadavdev/ng-center/issues"
+    "url": "https://github.com/santoshyadavdev/askwell/issues"
   },
   "publishConfig": {
     "access": "public",

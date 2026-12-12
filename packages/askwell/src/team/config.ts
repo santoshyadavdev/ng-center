@@ -81,7 +81,7 @@ export function gitIdentity(repo: string): string[] {
   return out;
 }
 
-const MARKETPLACE = { source: { source: 'github', repo: 'santoshyadavdev/ng-center' } };
+const MARKETPLACE = { source: { source: 'github', repo: 'santoshyadavdev/askwell' } };
 
 /**
  * Enable the askwell plugin for everyone who opens the repo in Claude Code (spec §4), keeping other settings.

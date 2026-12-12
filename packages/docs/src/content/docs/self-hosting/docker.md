@@ -41,7 +41,7 @@ If your organization restricts third-party OAuth apps, an owner must approve the
 The simplest setup runs the server, the dashboard and Postgres on one machine:
 
 ```bash
-git clone https://github.com/santoshyadavdev/ng-center.git && cd ng-center
+git clone https://github.com/santoshyadavdev/askwell.git && cd askwell
 cp .env.example .env        # fill it in (see below)
 docker compose up -d --build
 ```

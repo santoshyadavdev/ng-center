@@ -1,4 +1,4 @@
-# Publishes a release. Runs only when a maintainer pushes a tag like v0.3.0 on master (see packages/docs/src/content/docs/contributing/releasing.md).
+# Publishes a release. Runs only when a maintainer pushes a tag like v0.3.0 on main (see packages/docs/src/content/docs/contributing/releasing.md).
 # The publishing jobs use the "release" environment: add required reviewers to it, and keep NPM_TOKEN as a secret of
 # that environment (not of the repository), so neither publishing nor the token is reachable without an approval.
 name: Release
@@ -28,11 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # master and every tag, for the checks below
-      - name: The tag must be on master
+          fetch-depth: 0 # main and every tag, for the checks below
+      - name: The tag must be on main
         run: |
-          git fetch --no-tags origin master
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/master || { echo "::error::$GITHUB_REF_NAME is not on master. Merge the release into master and tag that commit."; exit 1; }
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main. Merge the release into main and tag that commit."; exit 1; }
       - id: version
         name: Tag must match every shipped version
         run: |

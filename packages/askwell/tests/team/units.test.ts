@@ -38,7 +38,7 @@ test('enablePluginForTeam keeps other settings and is idempotent', () => {
   const s = JSON.parse(readFileSync(join(repo, '.claude/settings.json'), 'utf8'));
   expect(s.permissions).toEqual({ allow: ['Bash(ls)'] });
   expect(s.enabledPlugins).toEqual({ 'x@y': true, 'askwell@askwell': true });
-  expect(s.extraKnownMarketplaces.askwell.source).toEqual({ source: 'github', repo: 'santoshyadavdev/ng-center' });
+  expect(s.extraKnownMarketplaces.askwell.source).toEqual({ source: 'github', repo: 'santoshyadavdev/askwell' });
 });
 
 test('names: known people, emails, honorifics and addressed names; not Angular syntax or tools', () => {

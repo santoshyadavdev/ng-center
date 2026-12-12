@@ -16,7 +16,7 @@ Run `askwell init` in each repo.
   - Run `askwell init` in each repo you want to capture.
   - Secrets are replaced with `[REDACTED]` before anything is stored.
   - `askwell delete <id>` and `askwell delete --all`. Deleted prompts are never imported again.
-- **Claude Code plugin** (`/plugin marketplace add santoshyadavdev/ng-center`, then install `askwell`):
+- **Claude Code plugin** (`/plugin marketplace add santoshyadavdev/askwell`, then install `askwell`):
   - Prompts are captured as you type them, and completed when Claude stops.
   - A one-time notice explains what is captured and how to opt out.
   - `askwell privacy`.

@@ -28,11 +28,11 @@ One version covers everything that ships (spec §12.3): the npm package `askwell
 
 ## Each release
 
-1. Merge everything that goes into the release into `master`.
-2. Set the version everywhere and update the changelog, in a commit that ends up on `master`. Either commit it on
-   an up-to-date `master`:
+1. Merge everything that goes into the release into `main`.
+2. Set the version everywhere and update the changelog, in a commit that ends up on `main`. Either commit it on
+   an up-to-date `main`:
    ```bash
-   git switch master && git pull
+   git switch main && git pull
    node scripts/set-version.mjs 0.3.0
    pnpm install          # refresh the lockfile
    # CHANGELOG.md: rename "## 0.3.0 (unreleased)" to "## 0.3.0 (2026-12-20)", or, if there is no unreleased
@@ -41,16 +41,16 @@ One version covers everything that ships (spec §12.3): the npm package `askwell
    git commit -am "release: 0.3.0" && git push
    release_sha=$(git rev-parse HEAD)
    ```
-   or make the same commit on a branch, merge its pull request into `master` first, and take `release_sha` from
-   the merged commit (`git switch master && git pull && release_sha=$(git rev-parse HEAD)`, if nothing else was
+   or make the same commit on a branch, merge its pull request into `main` first, and take `release_sha` from
+   the merged commit (`git switch main && git pull && release_sha=$(git rev-parse HEAD)`, if nothing else was
    merged since; otherwise copy the merge commit's SHA from the pull request).
    CI fails if any version differs or the changelog has no section for it (`packages/askwell/tests/release.test.ts`).
-3. Tag exactly that commit, not whatever `master` has by now, and push the tag:
+3. Tag exactly that commit, not whatever `main` has by now, and push the tag:
    ```bash
    git tag v0.3.0 "$release_sha" && git push origin v0.3.0
    ```
 4. The **Release** workflow runs all of CI on the tagged commit (including real Postgres and the image smoke
-   tests), refuses a tag that is not on `master`, and checks that the tag matches every version. It then waits for
+   tests), refuses a tag that is not on `main`, and checks that the tag matches every version. It then waits for
    your approval in the `release` environment. After approval it publishes:
    - `askwell@0.3.0` to npm, with provenance (a prerelease such as `0.4.0-rc.1` goes to the `next` dist-tag)
    - `ghcr.io/<owner>/askwell-server:0.3.0` and `ghcr.io/<owner>/askwell-dashboard:0.3.0`
@@ -61,7 +61,7 @@ One version covers everything that ships (spec §12.3): the npm package `askwell
    it only then. If a job failed, open the run and use **Re-run failed jobs**: npm is skipped if that version is
    already published, and an image push of the same version is harmless.
 5. **Plugin**: the marketplace is this repository (`.claude-plugin/marketplace.json` at the root), so the plugin is
-   released when `master` has the new `plugin/.claude-plugin/plugin.json` version. Users get it with
+   released when `main` has the new `plugin/.claude-plugin/plugin.json` version. Users get it with
    `/plugin marketplace update askwell`.
 6. Create a GitHub release from the tag, with the changelog section as notes.
 
