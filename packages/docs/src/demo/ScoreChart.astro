@@ -1,0 +1,63 @@
+---
+// A static version of the dashboard's <app-score-chart>: same classes, same geometry.
+import { SCORES } from './data';
+const { compact = false } = Astro.props as { compact?: boolean };
+const PAD = { top: 16, right: 16, bottom: 32, left: 44 };
+const width = 640;
+const height = compact ? 220 : 280;
+const pts = SCORES;
+const maxY = 3;
+const x = (i: number) => PAD.left + ((width - PAD.left - PAD.right) * i) / (pts.length - 1);
+const y = (s: number) => {
+  const inner = height - PAD.top - PAD.bottom;
+  return PAD.top + inner - (inner * s) / maxY;
+};
+const segments: string[] = [];
+let cur: string[] = [];
+let curX: number[] = [];
+const areas: string[] = [];
+const close = () => {
+  if (cur.length > 1) {
+    const seg = cur.join(' ');
+    segments.push(seg);
+    areas.push(`${seg} L${curX[curX.length - 1].toFixed(1)},${y(0).toFixed(1)} L${curX[0].toFixed(1)},${y(0).toFixed(1)} Z`);
+  }
+  cur = [];
+  curX = [];
+};
+pts.forEach((p, i) => {
+  if (p.score === null) return close();
+  cur.push(`${cur.length ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.score).toFixed(1)}`);
+  curX.push(x(i));
+});
+close();
+const ticks = [0, 1.5, 3].map((v) => ({ v, y: y(v), label: String(v) }));
+const plotted = pts.flatMap((p, i) => (p.score === null ? [] : [{ ...p, x: x(i), y: y(p.score) }]));
+const first = plotted[0];
+const last = plotted[plotted.length - 1];
+const summary = `Average weakness score, lower is better. ${plotted.length} data points, from ${first.score} on ${first.day} to ${last.score} on ${last.day}.`;
+---
+<div class="score-chart">
+  <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary} preserveAspectRatio="xMidYMid meet">
+    <g class="grid">
+      {ticks.map((t) => (
+        <>
+          <line x1={PAD.left} x2={width - PAD.right} y1={t.y} y2={t.y} />
+          <text class="tick" x={PAD.left - 6} y={t.y} text-anchor="end" dominant-baseline="middle">{t.label}</text>
+        </>
+      ))}
+    </g>
+    {!compact && (
+      <text class="axis-label" x="12" y={height / 2} text-anchor="middle" transform={`rotate(-90 12 ${height / 2})`}>Score (lower is better)</text>
+    )}
+    {areas.map((d) => <path class="area" d={d} />)}
+    {segments.map((d) => <path class="line" d={d} />)}
+    {plotted.map((p) => (
+      <circle class="point" cx={p.x} cy={p.y} r={compact ? 3 : 4}>
+        <title>{p.day}: average {p.score} over {p.prompts} prompts</title>
+      </circle>
+    ))}
+    <text class="tick" x={x(0)} y={height - 10} text-anchor="start">{pts[0].day}</text>
+    <text class="tick" x={x(pts.length - 1)} y={height - 10} text-anchor="end">{pts[pts.length - 1].day}</text>
+  </svg>
+</div>

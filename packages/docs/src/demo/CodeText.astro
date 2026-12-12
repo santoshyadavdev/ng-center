@@ -1,0 +1,6 @@
+---
+// Renders `code` spans in sample text as <code>, like the dashboard's <app-code-text>.
+import { codeParts } from './data';
+const { text } = Astro.props as { text: string };
+---
+{codeParts(text).map((p) => (p.code ? <code>{p.text}</code> : p.text))}

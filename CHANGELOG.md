@@ -12,6 +12,8 @@ Renamed from ngcoach to askright. askright v2: capture in every repo, a dashboar
 Run `askright init` in each repo.
 
 ### Added
+- **New look** for the dashboard and the docs site: dark and light themes, the Geist typeface, nav icons and
+  colour-coded scores. The docs site has a dashboard demo with sample data at `/demo/`.
 - **Per-repo storage**:
   - Run `askright init` in each repo you want to capture.
   - Secrets are replaced with `[REDACTED]` before anything is stored.

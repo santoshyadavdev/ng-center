@@ -1,0 +1,69 @@
+---
+import DemoLayout from '../../demo/DemoLayout.astro';
+import ScoreChart from '../../demo/ScoreChart.astro';
+import CodeText from '../../demo/CodeText.astro';
+import { DIGEST, MISTAKES, OVERVIEW, REPO, REVIEW } from '../../demo/data';
+const o = OVERVIEW;
+---
+<DemoLayout title="Overview" active="">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Repo <code>{REPO}</code> · last prompt {o.lastPrompt}</p>
+      <h1>Overview</h1>
+    </div>
+  </div>
+  <section aria-labelledby="totals-h">
+    <h2 id="totals-h" class="visually-hidden">Totals</h2>
+    <dl class="stats">
+      <div class="stat"><dt>Prompts</dt><dd>{o.prompts}</dd></div>
+      <div class="stat stat-warn"><dt>To improve</dt><dd>{o.toImprove}</dd></div>
+      <div class="stat"><dt>Average score <small>(lower is better)</small></dt><dd>{o.averageScore}</dd></div>
+      <div class="stat"><dt>Deleted</dt><dd>{o.deleted}</dd></div>
+      <div class="stat">
+        <dt>By agent</dt>
+        <dd class="agent-bar" aria-hidden="true">{o.byAgent.map((a, i) => <span class={`a${i}`} style={`flex-grow: ${a.count}`}></span>)}</dd>
+        <dd class="agent-legend">{o.byAgent.map((a) => `${a.label} ${a.count}`).join(' · ')}</dd>
+      </div>
+    </dl>
+  </section>
+  <div class="overview-grid">
+    <div class="overview-main">
+      <section class="card" aria-labelledby="chart-h">
+        <div class="card-head">
+          <h2 id="chart-h">Score, last 30 days</h2>
+          <a href="/demo/scores/">Score over time →</a>
+        </div>
+        <p class="muted small card-sub">Average weakness score per day. Lower is better.</p>
+        <ScoreChart compact />
+      </section>
+      <section class="card" aria-labelledby="review-h">
+        <h2 id="review-h">Latest review</h2>
+        <p class="muted small">{REVIEW.date}</p>
+        <p>{REVIEW.summary}</p>
+        <ul class="plain-list">{REVIEW.hints.map((h) => <li>{h}</li>)}</ul>
+      </section>
+    </div>
+    <div class="overview-aside">
+      <section class="card" aria-labelledby="digest-h">
+        <h2 id="digest-h">Last 24 hours</h2>
+        <p class="trend trend-better"><strong>Getting better</strong></p>
+        <p>
+          {DIGEST.prompts} prompts, average {DIGEST.averageScore} (previous 24 hours: {DIGEST.previous.prompts}, average {DIGEST.previous.averageScore}).
+        </p>
+        <a href="/demo/digest/">Open the digest →</a>
+      </section>
+      <section class="card" aria-labelledby="top-h">
+        <h2 id="top-h">Top mistakes</h2>
+        <ol class="plain-list">
+          {MISTAKES.slice(0, 3).map((m) => (
+            <li>
+              <code>{m.ruleId}</code> <span class="muted">× {m.count}</span>
+              <p class="guidance"><CodeText text={m.guidance} /></p>
+            </li>
+          ))}
+        </ol>
+        <a href="/demo/mistakes/">All recurring mistakes →</a>
+      </section>
+    </div>
+  </div>
+</DemoLayout>

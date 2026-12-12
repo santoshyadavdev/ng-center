@@ -1,0 +1,30 @@
+---
+import DemoLayout from '../../demo/DemoLayout.astro';
+import { REPOS } from '../../demo/data';
+---
+<DemoLayout title="Repos" active="repos">
+  <h1>Repos</h1>
+  <p class="muted">Repos this machine has captured prompts for.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Repo</th>
+          <th scope="col">Initialized</th>
+          <th scope="col" class="num">Prompts</th>
+          <th scope="col" class="num">Average score <small>(lower is better)</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        {REPOS.map((r) => (
+          <tr class:list={{ current: r.current }} aria-current={r.current ? 'true' : undefined}>
+            <th scope="row"><code>{r.repo}</code>{r.current && <span class="tag tag-accent">current</span>}</th>
+            <td>{r.initialized ? 'Yes' : 'No'}</td>
+            <td class="num">{r.initialized ? r.prompts : '—'}</td>
+            <td class="num">{r.initialized ? r.averageScore : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</DemoLayout>

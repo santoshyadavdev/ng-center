@@ -1,0 +1,15 @@
+---
+import DemoLayout from '../../demo/DemoLayout.astro';
+import PromptCard from '../../demo/PromptCard.astro';
+import { PROMPTS } from '../../demo/data';
+const results = PROMPTS.filter((p) => /cart/i.test(p.text));
+---
+<DemoLayout title="Search" active="search">
+  <h1>Search</h1>
+  <form role="search" class="search">
+    <label for="search-input">Search your prompts and follow-ups</label>
+    <input id="search-input" type="search" autocomplete="off" placeholder="e.g. migrate signals" value="cart" />
+  </form>
+  <p class="muted">{results.length} matches</p>
+  <ul class="prompt-list">{results.map((p) => <li><PromptCard prompt={p} /></li>)}</ul>
+</DemoLayout>

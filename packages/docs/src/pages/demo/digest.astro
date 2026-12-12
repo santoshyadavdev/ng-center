@@ -1,0 +1,47 @@
+---
+import DemoLayout from '../../demo/DemoLayout.astro';
+import CodeText from '../../demo/CodeText.astro';
+import { DIGEST as d } from '../../demo/data';
+---
+<DemoLayout title="Digest" active="digest">
+  <h1>Digest</h1>
+  <div class="filters">
+    <fieldset class="segmented">
+      <legend>Window</legend>
+      <button type="button" aria-pressed="true">24 hours</button>
+      <button type="button" aria-pressed="false">7 days</button>
+      <button type="button" aria-pressed="false">30 days</button>
+    </fieldset>
+  </div>
+  <section class="card" aria-labelledby="trend-h">
+    <h2 id="trend-h">Trend</h2>
+    <p class="muted small">{d.from} to {d.to}</p>
+    <p class="trend trend-better"><strong>Getting better</strong></p>
+    <dl class="stats">
+      <div class="stat"><dt>Prompts</dt><dd>{d.prompts}</dd></div>
+      <div class="stat"><dt>Average score <small>(lower is better)</small></dt><dd>{d.averageScore}</dd></div>
+      <div class="stat"><dt>Previous period</dt><dd>{d.previous.prompts} <small>prompts, avg {d.previous.averageScore}</small></dd></div>
+    </dl>
+  </section>
+  <div class="grid-2">
+    <section class="card" aria-labelledby="dm-h">
+      <h2 id="dm-h">Top mistakes</h2>
+      <ol class="plain-list">
+        {d.topMistakes.map((m) => (
+          <li>
+            <code>{m.ruleId}</code> <span class="muted">× {m.count}</span>
+            <p class="guidance"><CodeText text={m.guidance} /></p>
+          </li>
+        ))}
+      </ol>
+    </section>
+    <section class="card" aria-labelledby="hints-h">
+      <h2 id="hints-h">Hints</h2>
+      <ul class="plain-list">{d.hints.map((h) => <li>{h.text} <span class="muted small">({h.date})</span></li>)}</ul>
+    </section>
+  </div>
+  <section class="card" aria-labelledby="sugg-h">
+    <h2 id="sugg-h">Pending suggestions</h2>
+    <p><a href="/demo/suggestions/">{d.pendingSuggestions} suggested <code>AGENTS.md</code> lines</a> are waiting for your approval.</p>
+  </section>
+</DemoLayout>

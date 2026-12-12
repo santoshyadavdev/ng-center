@@ -16,7 +16,7 @@ import { agentLabel, formatDate, formatScore } from '../core/format';
         <span class="tag">{{ agent() }}</span>
         <time [attr.datetime]="prompt().timestamp">{{ date() }}</time>
         <span class="tag outcome-{{ prompt().outcome }}">{{ prompt().outcome }}</span>
-        <span class="score" [class.score-zero]="prompt().score === 0">
+        <span class="score" [class.score-zero]="prompt().score === 0" [class.score-bad]="prompt().score >= 4">
           Score <strong>{{ score() }}</strong>
         </span>
       </header>
