@@ -4,7 +4,7 @@ import { defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {
-    name: 'askright-docs',
+    name: 'askright',
     compatibilityDate: '2026-12-10',
     // Astro writes dist/404.html; Cloudflare serves it with a 404 status for unknown paths.
     assets: { notFoundHandling: '404-page' },
