@@ -131,12 +131,8 @@ small, .small { font-size: 0.85em; }
   overflow-y: auto;
 }
 .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; margin: 0 0.4rem; }
-.brand-logo {
-  width: 28px; height: 28px; border-radius: 8px;
-  display: inline-grid; place-items: center;
-  background: var(--accent); color: var(--accent-text);
-  font-weight: 700; font-size: 0.95rem;
-}
+/* The mark keeps its own colours (dark tile, periwinkle tick) in both themes. */
+.brand-logo { width: 28px; height: 28px; flex: none; display: block; }
 .brand-mark { color: var(--accent); }
 .sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .sidebar nav a {

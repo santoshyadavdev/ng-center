@@ -14,6 +14,8 @@ Run `askright init` in each repo.
 ### Added
 - **New look** for the dashboard and the docs site: dark and light themes, the Geist typeface, nav icons and
   colour-coded scores. The docs site has a dashboard demo with sample data at `/demo/`.
+- **New logo**, a terminal caret followed by a tick, in the dashboard, the docs site and the README. The docs
+  site has a share image (`og:image`) for links posted on social sites and chat apps.
 - **Per-repo storage**:
   - Run `askright init` in each repo you want to capture.
   - Secrets are replaced with `[REDACTED]` before anything is stored.
