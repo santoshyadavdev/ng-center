@@ -1,5 +1,5 @@
 /*
- * askwell docs theme: navy ink on cool paper, with red pen kept for corrections.
+ * askright docs theme: navy ink on cool paper, with red pen kept for corrections.
  * Red only appears where something is being corrected (the home page sheet,
  * caution asides). Everyday links and highlights use the blue ink accent.
  */
@@ -167,7 +167,7 @@ nav.sidebar .group-label .large {
   .header .right-group .social-icons {
     display: none;
   }
-  .mobile-preferences askwell-theme-toggle {
+  .mobile-preferences askright-theme-toggle {
     display: none;
   }
 }

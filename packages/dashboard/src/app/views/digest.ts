@@ -70,7 +70,7 @@ export const DIGEST_WINDOWS = [
             </ul>
           } @else {
             <p class="notice notice-empty">
-              No hints yet. Run <code>/askwell:review</code> in Claude Code to get personal hints from your recent prompts.
+              No hints yet. Run <code>/askright:review</code> in Claude Code to get personal hints from your recent prompts.
             </p>
           }
         </section>
@@ -84,7 +84,7 @@ export const DIGEST_WINDOWS = [
             </p>
           } @else {
             <p class="notice notice-empty">
-              No suggestions waiting. <code>/askwell:review</code> proposes <code>AGENTS.md</code> lines when it spots a pattern.
+              No suggestions waiting. <code>/askright:review</code> proposes <code>AGENTS.md</code> lines when it spots a pattern.
               <a routerLink="/suggestions">See all suggestions</a>.
             </p>
           }

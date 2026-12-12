@@ -1,6 +1,6 @@
 ---
 title: Rules
-description: What askwell checks in each prompt.
+description: What askright checks in each prompt.
 sidebar:
   order: 2
 ---

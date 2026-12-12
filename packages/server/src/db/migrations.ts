@@ -12,7 +12,7 @@ export const MIGRATIONS: Array<{ id: number; name: string; sql: string }> = [
     id: 1,
     name: 'initial',
     sql: `
-CREATE FUNCTION askwell_iso(timestamptz) RETURNS text LANGUAGE sql IMMUTABLE AS
+CREATE FUNCTION askright_iso(timestamptz) RETURNS text LANGUAGE sql IMMUTABLE AS
   $$ SELECT to_char($1 AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') $$;
 
 CREATE TABLE day_summaries (

@@ -1,5 +1,5 @@
 {
-  "name": "askwell-workspace",
+  "name": "askright-workspace",
   "private": true,
   "version": "0.3.0",
   "type": "module",
@@ -9,11 +9,11 @@
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
-    "build": "pnpm --filter ./packages/dashboard build && pnpm --filter askwell build && pnpm --filter @askwell/server build",
+    "build": "pnpm --filter ./packages/dashboard build && pnpm --filter askright build && pnpm --filter @askright/server build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "docs:dev": "pnpm --filter @askwell/docs dev",
-    "docs:build": "pnpm --filter @askwell/docs build",
-    "docs:deploy": "pnpm --filter @askwell/docs run deploy"
+    "docs:dev": "pnpm --filter @askright/docs dev",
+    "docs:build": "pnpm --filter @askright/docs build",
+    "docs:deploy": "pnpm --filter @askright/docs run deploy"
   }
 }

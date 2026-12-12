@@ -41,7 +41,7 @@ export class App {
     const server = this.settings.config()?.apiBase.replace(/\/+$/, '') || this.doc.location.origin;
     return (
       'No repos on this team server yet. Each developer starts syncing from their clone of the repo with ' +
-      `\`askwell init --team ${server}\`, then signs in with \`askwell login\`.`
+      `\`askright init --team ${server}\`, then signs in with \`askright login\`.`
     );
   });
 }

@@ -84,7 +84,7 @@ import { ViewState } from '../shared/view-state';
             }
           } @else {
             <p class="notice notice-empty">
-              No review yet. Run <code>/askwell:review</code> in Claude Code for a summary and personal hints.
+              No review yet. Run <code>/askright:review</code> in Claude Code for a summary and personal hints.
             </p>
           }
         </app-view-state>

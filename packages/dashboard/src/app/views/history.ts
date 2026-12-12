@@ -95,7 +95,7 @@ export class HistoryView {
   protected readonly team = inject(ConfigService).isTeam;
   protected readonly sharedNote = TEAM_SHARED_NOTE;
   protected readonly deleteNote = TEAM_DELETE_NOTE;
-  protected readonly localEmpty = 'No prompts match these filters. Prompts appear here once the askwell plugin captures them.';
+  protected readonly localEmpty = 'No prompts match these filters. Prompts appear here once the askright plugin captures them.';
   protected readonly teamEmpty = 'No shared prompts match these filters.';
 
   protected readonly agents = Object.entries(AGENT_LABELS).map(([value, label]) => ({ value, label }));
@@ -130,7 +130,7 @@ export class HistoryView {
   protected readonly rangeText = computed(() => `${this.offset() + 1}–${this.offset() + this.items().length}`);
 
   constructor() {
-    // A later page can come back empty when prompts were deleted elsewhere (another tab, `askwell delete`).
+    // A later page can come back empty when prompts were deleted elsewhere (another tab, `askright delete`).
     // Move to the last page that still has prompts instead of showing an empty list with no pager.
     effect(() => {
       if (!this.prompts.hasValue() || this.prompts.isLoading()) return;

@@ -11,7 +11,7 @@ async function main(): Promise<void> {
     config = loadConfig(process.env, SERVER_VERSION);
   } catch (err) {
     if (err instanceof ConfigError) {
-      console.error(`askwell-server: ${err.message}`);
+      console.error(`askright-server: ${err.message}`);
       process.exit(1);
     }
     throw err;
@@ -19,19 +19,19 @@ async function main(): Promise<void> {
 
   const db = createPgDb(config.databaseUrl);
   const applied = await migrate(db);
-  if (applied.length) console.log(`askwell-server: applied migrations ${applied.join(', ')}`);
+  if (applied.length) console.log(`askright-server: applied migrations ${applied.join(', ')}`);
 
   const github = new FetchGitHub({ clientId: config.githubClientId, clientSecret: config.githubClientSecret });
   const { server } = createApp({ config, db, github, version: SERVER_VERSION, log: (line) => console.log(line) });
   server.listen(config.port, config.host, () => {
-    console.log(`askwell-server ${SERVER_VERSION} listening on ${config.host}:${config.port} for ${config.orgs.join(', ')}`);
+    console.log(`askright-server ${SERVER_VERSION} listening on ${config.host}:${config.port} for ${config.orgs.join(', ')}`);
   });
 
   let stopping = false;
   const stop = (signal: string) => {
     if (stopping) return;
     stopping = true;
-    console.log(`askwell-server: ${signal}, shutting down`);
+    console.log(`askright-server: ${signal}, shutting down`);
     const force = setTimeout(() => process.exit(1), 10_000);
     force.unref();
     server.close(() => {
@@ -47,6 +47,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: unknown) => {
-  console.error(`askwell-server: failed to start: ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`askright-server: failed to start: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 });

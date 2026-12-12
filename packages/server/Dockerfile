@@ -1,17 +1,17 @@
-# askwell team server. Build from the repo root:
-#   docker build -f packages/server/Dockerfile -t askwell-server .
+# askright team server. Build from the repo root:
+#   docker build -f packages/server/Dockerfile -t askright-server .
 FROM node:24-slim AS build
 RUN npm install -g pnpm@12
 WORKDIR /repo
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
-COPY packages/askwell/package.json packages/askwell/
+COPY packages/askright/package.json packages/askright/
 COPY packages/server/package.json packages/server/
-RUN pnpm install --frozen-lockfile --filter @askwell/server...
-COPY packages/askwell packages/askwell
+RUN pnpm install --frozen-lockfile --filter @askright/server...
+COPY packages/askright packages/askright
 COPY packages/server packages/server
-# askwell's build also copies the dashboard UI when it exists; the server doesn't need it.
-RUN pnpm --filter askwell build && pnpm --filter @askwell/server build \
- && pnpm --filter @askwell/server deploy --prod /out
+# askright's build also copies the dashboard UI when it exists; the server doesn't need it.
+RUN pnpm --filter askright build && pnpm --filter @askright/server build \
+ && pnpm --filter @askright/server deploy --prod /out
 
 FROM node:24-slim
 # Inside the container the server must listen on all interfaces for the port mapping to reach it;

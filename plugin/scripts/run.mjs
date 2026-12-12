@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Hook entry point. Reads the hook JSON from stdin, hands it to the installed askwell CLI, and prints only what
-// askwell prints. If askwell is not installed or fails, it stays silent and exits 0 so the prompt is never blocked.
+// Hook entry point. Reads the hook JSON from stdin, hands it to the installed askright CLI, and prints only what
+// askright prints. If askright is not installed or fails, it stays silent and exits 0 so the prompt is never blocked.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { locateAskwell } from './locate.mjs';
+import { locateAskright } from './locate.mjs';
 
 const event = process.argv[2];
 let input = '';
@@ -18,7 +18,7 @@ try {
 } catch {
   process.exit(0);
 }
-const found = locateAskwell(cwd);
+const found = locateAskright(cwd);
 if (!found || (event !== 'user-prompt' && event !== 'stop')) process.exit(0);
 // npm's Windows shims (.cmd) only run through the shell, which splits an unquoted path at spaces
 // (C:\Users\Jane Doe\...). Quote it; the other arguments are fixed words.

@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 export const VERSIONED_FILES = [
   'package.json',
-  'packages/askwell/package.json',
+  'packages/askright/package.json',
   'packages/server/package.json',
   'packages/dashboard/package.json',
   'plugin/.claude-plugin/plugin.json',

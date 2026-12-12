@@ -4,13 +4,13 @@ import starlight from '@astrojs/starlight';
 
 export default defineConfig({
   // Set to the docs site's public URL once it has one (used for the sitemap and canonical links).
-  // site: 'https://askwell-docs.example.com',
+  // site: 'https://askright-docs.example.com',
   integrations: [
     starlight({
-      title: 'askwell',
+      title: 'askright',
       description: 'A coach for the prompts you give AI coding agents, with extra checks for Angular projects.',
-      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/santoshyadavdev/askwell' }],
-      editLink: { baseUrl: 'https://github.com/santoshyadavdev/askwell/edit/main/packages/docs/' },
+      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/santoshyadavdev/askright' }],
+      editLink: { baseUrl: 'https://github.com/santoshyadavdev/askright/edit/main/packages/docs/' },
       lastUpdated: true,
       customCss: [
         '@fontsource-variable/schibsted-grotesk',

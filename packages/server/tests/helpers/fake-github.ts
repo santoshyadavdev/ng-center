@@ -1,4 +1,4 @@
-import { appendLineToText } from 'askwell/team';
+import { appendLineToText } from 'askright/team';
 import { GitHubError, type AgentsPrResult, type GitHubClient, type GitHubUser, type OAuthTokens } from '../../src/github.js';
 
 export interface FakeUser {

@@ -53,7 +53,7 @@ import { ViewState } from '../shared/view-state';
 export class ReposView {
   private readonly api = inject(ApiService);
   protected readonly team = inject(ConfigService).isTeam;
-  protected readonly localEmpty = 'No repos yet. Run `askwell init` in a repo to start.';
+  protected readonly localEmpty = 'No repos yet. Run `askright init` in a repo to start.';
   protected readonly teamEmpty = 'No repos on this team server yet.';
   protected readonly repos = httpResource<Repos>(() => this.api.request('repos'));
   protected readonly items = computed(() => (this.repos.hasValue() ? this.repos.value().items : []));

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { ApiErrorBody } from 'askwell/team';
+import type { ApiErrorBody } from 'askright/team';
 
 export const MAX_BODY_BYTES = 5 * 1024 * 1024;
 

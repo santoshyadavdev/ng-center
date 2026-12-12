@@ -169,7 +169,7 @@ importers:
 
   .: {}
 
-  packages/askwell:
+  packages/askright:
     dependencies:
       semver:
         specifier: ^7
@@ -270,9 +270,9 @@ importers:
 
   packages/server:
     dependencies:
-      askwell:
+      askright:
         specifier: workspace:*
-        version: link:../askwell
+        version: link:../askright
       pg:
         specifier: ^8.23.1
         version: 8.23.1

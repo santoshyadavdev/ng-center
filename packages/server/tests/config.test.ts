@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../src/config.js';
 
 const good = {
-  DATABASE_URL: 'postgres://u:p@db/askwell',
+  DATABASE_URL: 'postgres://u:p@db/askright',
   GITHUB_CLIENT_ID: 'id',
   GITHUB_CLIENT_SECRET: 'secret',
-  ASKWELL_GITHUB_ORGS: 'Acme, other-org',
-  ASKWELL_SECRET: 's'.repeat(32),
+  ASKRIGHT_GITHUB_ORGS: 'Acme, other-org',
+  ASKRIGHT_SECRET: 's'.repeat(32),
 };
 
 const problems = (env: Record<string, string>) => {
@@ -37,10 +37,10 @@ describe('loadConfig', () => {
     const c = loadConfig(
       {
         ...good,
-        ASKWELL_PUBLIC_URL: 'https://coach.example.com/',
-        ASKWELL_ALLOWED_ORIGINS: 'https://a.example.com, http://localhost:4200',
-        ASKWELL_STORE_UPLOADER: 'false',
-        ASKWELL_MIN_CLI_VERSION: '0.3.1',
+        ASKRIGHT_PUBLIC_URL: 'https://coach.example.com/',
+        ASKRIGHT_ALLOWED_ORIGINS: 'https://a.example.com, http://localhost:4200',
+        ASKRIGHT_STORE_UPLOADER: 'false',
+        ASKRIGHT_MIN_CLI_VERSION: '0.3.1',
         PORT: '9000',
         HOST: '127.0.0.1',
       },
@@ -57,7 +57,7 @@ describe('loadConfig', () => {
   });
 
   it('accepts ordinary database URLs, with or without a password and query', () => {
-    for (const DATABASE_URL of ['postgres://db/askwell?sslmode=require', 'postgresql://u:p%23ss@db:5432/askwell', 'postgres://u:abc123@db/askwell?sslmode=require', 'postgres://u:p@db/askwell?application_name=a@b', 'postgres:///askwell?host=/var/run/postgresql']) {
+    for (const DATABASE_URL of ['postgres://db/askright?sslmode=require', 'postgresql://u:p%23ss@db:5432/askright', 'postgres://u:abc123@db/askright?sslmode=require', 'postgres://u:p@db/askright?application_name=a@b', 'postgres:///askright?host=/var/run/postgresql']) {
       expect(problems({ DATABASE_URL }).join('\n'), DATABASE_URL).not.toMatch(/DATABASE_URL/);
     }
   });
@@ -72,24 +72,24 @@ describe('loadConfig', () => {
     expect(p.join('\n')).toMatch(/DATABASE_URL is required/);
     expect(p.join('\n')).toMatch(/GITHUB_CLIENT_ID is required/);
     expect(p.join('\n')).toMatch(/GITHUB_CLIENT_SECRET is required/);
-    expect(p.join('\n')).toMatch(/ASKWELL_GITHUB_ORGS is required/);
-    expect(p.join('\n')).toMatch(/ASKWELL_SECRET is required/);
+    expect(p.join('\n')).toMatch(/ASKRIGHT_GITHUB_ORGS is required/);
+    expect(p.join('\n')).toMatch(/ASKRIGHT_SECRET is required/);
     expect(p).toHaveLength(5);
   });
 
   it.each([
-    [{ DATABASE_URL: 'postgres://u:pa/ss@db/askwell' }, /DATABASE_URL is not a valid postgres:\/\/ URL/],
-    [{ DATABASE_URL: 'postgres://u:pa#ss@db/askwell' }, /Percent-encode/],
-    [{ DATABASE_URL: 'postgres://u:pa?ss@db/askwell' }, /Percent-encode/],
-    [{ DATABASE_URL: 'mysql://u:p@db/askwell' }, /DATABASE_URL is not a valid/],
-    [{ ASKWELL_SECRET: 'short' }, /at least 32 characters/],
-    [{ ASKWELL_GITHUB_ORGS: 'acme,bad org' }, /not a valid GitHub organization/],
-    [{ ASKWELL_ALLOWED_ORIGINS: 'https://a.example.com/path' }, /not an exact origin/],
-    [{ ASKWELL_ALLOWED_ORIGINS: 'nope' }, /not an exact origin/],
-    [{ ASKWELL_STORE_UPLOADER: 'maybe' }, /must be true or false/],
-    [{ ASKWELL_MIN_CLI_VERSION: 'one' }, /not a version/],
+    [{ DATABASE_URL: 'postgres://u:pa/ss@db/askright' }, /DATABASE_URL is not a valid postgres:\/\/ URL/],
+    [{ DATABASE_URL: 'postgres://u:pa#ss@db/askright' }, /Percent-encode/],
+    [{ DATABASE_URL: 'postgres://u:pa?ss@db/askright' }, /Percent-encode/],
+    [{ DATABASE_URL: 'mysql://u:p@db/askright' }, /DATABASE_URL is not a valid/],
+    [{ ASKRIGHT_SECRET: 'short' }, /at least 32 characters/],
+    [{ ASKRIGHT_GITHUB_ORGS: 'acme,bad org' }, /not a valid GitHub organization/],
+    [{ ASKRIGHT_ALLOWED_ORIGINS: 'https://a.example.com/path' }, /not an exact origin/],
+    [{ ASKRIGHT_ALLOWED_ORIGINS: 'nope' }, /not an exact origin/],
+    [{ ASKRIGHT_STORE_UPLOADER: 'maybe' }, /must be true or false/],
+    [{ ASKRIGHT_MIN_CLI_VERSION: 'one' }, /not a version/],
     [{ PORT: '70000' }, /PORT must be/],
-    [{ ASKWELL_PUBLIC_URL: 'ftp://x' }, /not an http\(s\) URL/],
+    [{ ASKRIGHT_PUBLIC_URL: 'ftp://x' }, /not an http\(s\) URL/],
   ])('rejects %o', (bad, message) => {
     const p = problems({ ...good, ...bad });
     expect(p).toHaveLength(1);

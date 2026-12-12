@@ -16,13 +16,13 @@ needed. (Checked against Cloudflare's docs on 2026-12-11, with `cf` 1.1.)
 
 ```bash
 pnpm install && pnpm --filter ./packages/dashboard build
-mkdir -p askwell-dashboard && cp -R packages/dashboard/dist/dashboard/browser/. askwell-dashboard/public/
+mkdir -p askright-dashboard && cp -R packages/dashboard/dist/dashboard/browser/. askright-dashboard/public/
 ```
 
 ## 2. Add `config.json`
 
 ```bash
-echo '{"mode":"team","apiBase":"https://askwell-api.example.com"}' > askwell-dashboard/public/config.json
+echo '{"mode":"team","apiBase":"https://askright-api.example.com"}' > askright-dashboard/public/config.json
 ```
 
 `apiBase` is the team server's public HTTPS URL. The app checks `config.json` again on every load, so changing
@@ -33,20 +33,20 @@ it only needs a redeploy, not a rebuild.
 The deploy uses the Cloudflare CLI, [`cf`](https://developers.cloudflare.com/cf/). Its configuration file is TypeScript,
 so install `cf` next to it:
 
-`askwell-dashboard/package.json`:
+`askright-dashboard/package.json`:
 
 ```json
 { "private": true, "type": "module", "devDependencies": { "cf": "^1.1.0" } }
 ```
 
-`askwell-dashboard/cloudflare.config.ts`:
+`askright-dashboard/cloudflare.config.ts`:
 
 ```ts
 import { defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {
-    name: 'askwell-dashboard',
+    name: 'askright-dashboard',
     compatibilityDate: '2026-12-10',
     // Unknown paths (/history, /auth/callback, ...) get index.html; real files such as config.json are served as is.
     assets: { notFoundHandling: 'single-page-application' },
@@ -55,13 +55,13 @@ export default defineConfig({
 ```
 
 ```bash
-cd askwell-dashboard && npm install
+cd askright-dashboard && npm install
 npx cf auth login           # once; in CI set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID instead
 npx cf deploy ./public
 ```
 
 `cf` keeps its own sign-in and does not reuse a Wrangler login. The dashboard is then at
-`https://askwell-dashboard.<your-subdomain>.workers.dev`. `npx cf deploy ./public --dry-run` checks everything
+`https://askright-dashboard.<your-subdomain>.workers.dev`. `npx cf deploy ./public --dry-run` checks everything
 without uploading or signing in.
 
 ## 4. Custom domain (optional)
@@ -70,15 +70,15 @@ The hostname must be in a zone on your Cloudflare account, with no existing DNS 
 `worker` section of `cloudflare.config.ts` and deploy again; Cloudflare creates the DNS record and the certificate:
 
 ```ts
-    domains: ['askwell.example.com'],
+    domains: ['askright.example.com'],
 ```
 
-Or use the Cloudflare dashboard: **Workers & Pages → askwell-dashboard → Settings → Domains & Routes → Add → Custom Domain**.
+Or use the Cloudflare dashboard: **Workers & Pages → askright-dashboard → Settings → Domains & Routes → Add → Custom Domain**.
 
 ## 5. Tell the server and GitHub about the dashboard
 
-1. Add the dashboard's origin to the server's `ASKWELL_ALLOWED_ORIGINS`, for example
-   `https://askwell.example.com` or the `workers.dev` address. Restart the server.
+1. Add the dashboard's origin to the server's `ASKRIGHT_ALLOWED_ORIGINS`, for example
+   `https://askright.example.com` or the `workers.dev` address. Restart the server.
 2. Add `<dashboard URL>/auth/callback` to the GitHub OAuth app's authorization callback URLs.
 
 Then open the dashboard and sign in with GitHub.

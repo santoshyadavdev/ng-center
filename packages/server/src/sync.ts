@@ -1,4 +1,4 @@
-import { normalizeLine, SyncRequest, type SyncResponse } from 'askwell/team';
+import { normalizeLine, SyncRequest, type SyncResponse } from 'askright/team';
 import type { Db, Queryable } from './db/db.js';
 import { HttpError } from './http.js';
 
@@ -24,8 +24,8 @@ export function parseSync(body: unknown): Parsed {
 }
 
 /**
- * Store one developer's sync in one transaction (see SyncRequest in askwell/team for the rules).
- * `uploader` is the GitHub login to store, or null when ASKWELL_STORE_UPLOADER=false.
+ * Store one developer's sync in one transaction (see SyncRequest in askright/team for the rules).
+ * `uploader` is the GitHub login to store, or null when ASKRIGHT_STORE_UPLOADER=false.
  * Deletes only touch rows of this developer id and, when uploaders are stored, of the same uploader or none.
  */
 export async function applySync(db: Db, s: Parsed, uploader: string | null): Promise<SyncResponse> {
@@ -40,7 +40,7 @@ export async function applySync(db: Db, s: Parsed, uploader: string | null): Pro
     const [owner] = await tx.query<{ uploader_login: string | null; private_at: string | null }>(
       `INSERT INTO developers (repo, developer_id, uploader_login) VALUES ($1, $2, $3)
        ON CONFLICT (repo, developer_id) DO UPDATE SET uploader_login = coalesce(developers.uploader_login, excluded.uploader_login)
-       RETURNING uploader_login, askwell_iso(private_at) AS private_at`,
+       RETURNING uploader_login, askright_iso(private_at) AS private_at`,
       [...dev, uploader],
     );
     // A developer id's data belongs to the account that sent it. Another account (a second GitHub login in the same
@@ -50,7 +50,7 @@ export async function applySync(db: Db, s: Parsed, uploader: string | null): Pro
     }
     // A share request built before a private one that was already applied must not bring prompt text back.
     if (s.snapshotAt && owner?.private_at && s.mode === 'share' && Date.parse(s.snapshotAt) < Date.parse(owner.private_at)) {
-      throw new HttpError(409, 'This sync is older than a private-mode sync already received. Run `askwell sync` again.');
+      throw new HttpError(409, 'This sync is older than a private-mode sync already received. Run `askright sync` again.');
     }
     if (s.mode === 'private') {
       await tx.query(

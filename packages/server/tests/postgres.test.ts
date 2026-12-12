@@ -26,7 +26,7 @@ test.skipIf(!db)('sync, search and rollback on real Postgres', async () => {
   try {
     const res = await app.request('POST', '/api/v1/sync', {
       token: 'tok',
-      headers: { 'x-askwell-version': '0.2.0' },
+      headers: { 'x-askright-version': '0.2.0' },
       body: syncBody({ prompts: [prompt('pg1', { text: 'refactor the router guards' })], days: [{ day: '2026-12-08', prompts: 1, scoreSum: 0, toImprove: 0, findings: {}, agents: { 'claude-code': 1 } }] }),
     });
     expect(res.status).toBe(200);
