@@ -163,6 +163,38 @@ describe('GET /api/digest', () => {
   });
 });
 
+describe('token usage', () => {
+  const tu = (input: number) => ({ input, output: 0, cacheWrite: 0, cacheRead: 0 });
+  const usageDay = { usagePrompts: 2, tokens: 3_000_000_000, correctionTokens: 1_000 };
+
+  it('sums the synced day totals into the local Overview.usage shape; older clients add nothing', async () => {
+    expect((await get('/api/overview?repo=acme/web')).body).not.toHaveProperty('usage');
+    await sync('tok-alice', { developerId: DEV_A, days: [day('2026-12-10', { prompts: 2, ...usageDay }), day('2026-12-09')] });
+    // Bob's days come from an older client: no usage fields.
+    const rows = await db.query<{ tokens: string }>(`SELECT tokens::text FROM day_summaries WHERE repo = 'acme/web' AND day = '2026-12-10' ORDER BY developer_id`);
+    expect(rows).toEqual([{ tokens: '3000000000' }, { tokens: '0' }]);
+    await sync('tok-bob', { developerId: DEV_B, days: [day('2026-12-08', { usagePrompts: 1, tokens: 500, correctionTokens: 0 })] });
+    expect((await get('/api/overview?repo=acme/web')).body.usage).toEqual({
+      prompts: 3,
+      tokens: 3_000_000_500,
+      correctionTokens: 1_000,
+    });
+  });
+
+  it('rejects negative or fractional token counts', async () => {
+    expect((await sync('tok-alice', { developerId: DEV_A, days: [day('2026-12-10', { tokens: -1 })] })).status).toBe(400);
+    expect((await sync('tok-alice', { developerId: DEV_A, days: [day('2026-12-10', { tokens: 1.5 })] })).status).toBe(400);
+  });
+
+  it('shared prompts carry their usage numbers', async () => {
+    const usage = { first: tu(100), corrections: tu(40) };
+    await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('p9usage00000', { timestamp: '2026-12-10T11:00:00.000Z', usage })] });
+    const items = (await get('/api/prompts?repo=acme/web')).body.items as Array<{ id: string; usage?: unknown }>;
+    expect(items.find((i) => i.id === 'p9usage00000')!.usage).toEqual(usage);
+    expect(items.find((i) => i.id === 'p1aaaaaaaaaa')).not.toHaveProperty('usage');
+  });
+});
+
 describe('GET /api/prompts', () => {
   const ids = (body: { items: Array<{ id: string }> }) => body.items.map((i) => i.id.slice(0, 2));
 

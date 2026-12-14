@@ -219,7 +219,7 @@ git pull && docker compose up -d --build
 
 ## Privacy, in short
 
-- Developers are in private mode by default: only daily summaries (counts, scores, findings per rule) are sent.
+- Developers are in private mode by default: only daily summaries (counts, scores, findings per rule, token totals) are sent.
 - Prompt text is only sent by developers who run `askright privacy share`. It is redacted, and names are replaced
   with `[NAME]`.
 - The dashboard never shows who wrote a prompt.

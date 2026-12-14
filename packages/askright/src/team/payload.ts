@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { totalTokens, type TokenUsage } from '../core/index.js';
 import { weaknessScore } from '../report/score.js';
 import type { StoredEvent, Store } from '../store/index.js';
 import type { DaySummary, SharedPrompt, SyncRequest } from './protocol.js';
@@ -37,8 +38,17 @@ export function daySummaries(events: StoredEvent[]): DaySummary[] {
     if (score > 0) d.toImprove++;
     d.agents[e.agent] = (d.agents[e.agent] ?? 0) + 1;
     for (const f of e.findings) d.findings[f.ruleId] = (d.findings[f.ruleId] ?? 0) + 1;
+    if (e.usage) addDayUsage(d, e.usage);
   }
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Same totals as the local Overview.usage (dashboard/data.ts usageTotals), for one day. */
+function addDayUsage(d: DaySummary, u: NonNullable<StoredEvent['usage']>): void {
+  const corrections = totalTokens(u.corrections);
+  d.usagePrompts = (d.usagePrompts ?? 0) + 1;
+  d.tokens = (d.tokens ?? 0) + totalTokens(u.first) + corrections;
+  d.correctionTokens = (d.correctionTokens ?? 0) + corrections;
 }
 
 export function sharedPrompt(e: StoredEvent, names: string[]): SharedPrompt {
@@ -52,8 +62,13 @@ export function sharedPrompt(e: StoredEvent, names: string[]): SharedPrompt {
     outcome: e.outcome,
     score: weaknessScore(e),
     findings: e.findings.slice(0, 50).map((f) => ({ ruleId: f.ruleId, severity: f.severity, message: removeNames(f.message, names), evidence: removeNames(f.evidence, names) })),
+    // Numbers only. Left out when there is none, so prompts without usage keep the hash they were synced with.
+    ...(e.usage ? { usage: { first: tokenNumbers(e.usage.first), corrections: tokenNumbers(e.usage.corrections) } } : {}),
   };
 }
+
+/** Only the known number fields, whatever else the stored JSON holds. */
+const tokenNumbers = (u: TokenUsage): TokenUsage => ({ input: u.input, output: u.output, cacheWrite: u.cacheWrite, cacheRead: u.cacheRead });
 
 const hash = (p: SharedPrompt) => createHash('sha256').update(JSON.stringify(p)).digest('hex').slice(0, 32);
 
