@@ -40,7 +40,7 @@ Commands:
   delete --all [--yes]    Permanently delete every prompt in this repo
     --repo <path>         Delete from another repo
   dashboard [options]     Open this repo's dashboard in your browser (127.0.0.1 only)
-    --port <n>            Port (default 4517)
+    --port <n>            Port (default 4517, or the next free one)
     --no-open             Print the URL without opening a browser
   digest [options]        Summary of the last 24 hours
     --since <when>        Window, e.g. 24h, 7d or an ISO date
