@@ -15,7 +15,7 @@ This is the same list `askright help` prints.
 | `scan [--rebuild]` | Import prompts from Claude Code, Copilot CLI, Grok Build desktop and Codex into the repos where askright is set up |
 | `report` | Show this repo's prompts most worth improving (options below) |
 | `delete <id>...` | Permanently delete prompts (ids from `report`; 6+ characters). `--all [--yes]` deletes every prompt in the repo, `--repo <path>` another repo |
-| `dashboard` | Open this repo's dashboard in your browser (127.0.0.1 only). `--port <n>` (default 4517), `--no-open` |
+| `dashboard` | Open this repo's dashboard in your browser (127.0.0.1 only). `--port <n>` (default 4517, or the next free port if 4517 is taken), `--no-open` |
 | `digest` | Summary of the last 24 hours. `--since <when>` (`24h`, `7d` or an ISO date), `--json` |
 | `review export\|save` | Used by `/askright:review` in Claude Code |
 | `suggest` | Approve or reject `AGENTS.md` suggestions one by one; also `suggest list`, `suggest approve <n>`, `suggest reject <n>` |
