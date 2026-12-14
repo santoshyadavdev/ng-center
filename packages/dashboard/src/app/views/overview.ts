@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Digest, LatestReview, Mistakes, Overview, ScoreSeries } from '../api.types';
 import { ApiService } from '../core/api.service';
 import { ConfigService } from '../core/config.service';
-import { TREND_TEXT, agentLabel, formatDate, formatScore, formatTokens, formatUsd } from '../core/format';
+import { TREND_TEXT, agentLabel, formatDate, formatScore, formatTokens } from '../core/format';
 import { ScoreChart } from '../shared/score-chart';
 import { ViewState } from '../shared/view-state';
 
@@ -43,18 +43,14 @@ import { ViewState } from '../shared/view-state';
               <div class="stat">
                 <dt>Tokens used</dt>
                 <dd>{{ tokens(u.tokens) }}</dd>
-                @if (u.prompts > u.unpriced) {
-                  <dd class="stat-hint">{{ usd(u.costUsd) }} at API prices</dd>
-                }
+                <dd class="stat-hint">across {{ u.prompts }} prompt{{ u.prompts === 1 ? '' : 's' }}</dd>
               </div>
               <div class="stat stat-warn">
                 <dt>
                   <a class="card-link" routerLink="/history" [queryParams]="{ improve: 1, sort: 'score' }">Spent on corrections</a>
                 </dt>
                 <dd>{{ tokens(u.correctionTokens) }}</dd>
-                <dd class="stat-hint">
-                  {{ pct(u.correctionTokens, u.tokens) }}% of tokens@if (u.prompts > u.unpriced) { · {{ usd(u.correctionCostUsd) }}}
-                </dd>
+                <dd class="stat-hint">{{ pct(u.correctionTokens, u.tokens) }}% of tokens</dd>
               </div>
             }
             @if (!team()) {
@@ -78,8 +74,7 @@ import { ViewState } from '../shared/view-state';
           </dl>
           @if (o.usage) {
             <p class="muted small stats-note">
-              Token usage comes from Claude Code and Codex logs; subagent work isn't counted. Dollar figures are estimates at API
-              prices, not what a subscription costs.
+              Token usage comes from Claude Code and Codex logs; subagent work isn't counted.
             </p>
           }
         }
@@ -184,7 +179,6 @@ export class OverviewView {
 
   protected readonly fmt = formatScore;
   protected readonly tokens = formatTokens;
-  protected readonly usd = formatUsd;
   protected pct(part: number, total: number): number {
     return total ? Math.round((part / total) * 100) : 0;
   }

@@ -68,20 +68,18 @@ describe('PromptCard', () => {
   });
 
   const usage = {
-    first: { input: 0, output: 32_000, cacheWrite: 0, cacheRead: 0, costUsd: 0.15 },
-    corrections: { input: 0, output: 52_000, cacheWrite: 0, cacheRead: 0, costUsd: 0.26 },
+    first: { input: 0, output: 32_000, cacheWrite: 0, cacheRead: 0 },
+    corrections: { input: 0, output: 52_000, cacheWrite: 0, cacheRead: 0 },
   };
   const text = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim();
 
-  it('shows tokens and dollars used, split into first answer and corrections', async () => {
+  it('shows tokens used, split into first answer and corrections, and no dollars', async () => {
     const { el } = await setup({ usage });
     const section = el.querySelector('section.usage')!;
-    expect(text(section.querySelector('.usage-line'))).toBe('84k tokens · ~$0.41 at API prices 52k on corrections');
+    expect(text(section.querySelector('.usage-line'))).toBe('84k tokens 52k on corrections');
     expect(text(section.querySelector('.usage-legend'))).toBe('First answer 32k Corrections 52k');
     expect(section.querySelector('.usage-bar')?.getAttribute('aria-hidden')).toBe('true');
-
-    const unpriced = await setup({ usage: { ...usage, first: { ...usage.first, costUsd: null } } });
-    expect(text(unpriced.el.querySelector('.usage-line'))).toBe('84k tokens 52k on corrections');
+    expect(el.textContent).not.toContain('$');
 
     const none = await setup();
     expect(none.el.querySelector('section.usage')).toBeNull();
@@ -94,14 +92,13 @@ describe('PromptCard', () => {
     const before = el.querySelector('.ba-before')!;
     expect([...before.querySelectorAll('.ba-follow-ups li')].map(text)).toEqual(['still broken', 'try again']);
     expect(text(before.querySelector('.ba-figure'))).toBe('84k tokens');
-    expect(text(before.querySelector('.ba-cost'))).toBe('~$0.41 at API prices');
     const after = el.querySelector('.ba-after')!;
     expect(text(after.querySelector('.rewrite-text'))).toBe('Fix the failing test in src/app/auth.guard.spec.ts.');
     expect(text(after.querySelector('.ba-figure'))).toBe('~32k tokens');
-    expect(text(after.querySelector('.ba-cost'))).toBe('~$0.15 at API prices');
-    expect(text(after.querySelector('.ba-save'))).toBe('Could save ~52k tokens (62%), ~$0.26: what the corrections used');
+    expect(text(after.querySelector('.ba-save'))).toBe('Could save ~52k tokens (62%): what the corrections used');
+    expect(el.textContent).not.toContain('$');
 
-    const noCorrections = await setup({ followUps: [], usage: { ...usage, corrections: { ...usage.corrections, output: 0, costUsd: 0 } }, rewrite: 'x' });
+    const noCorrections = await setup({ followUps: [], usage: { ...usage, corrections: { ...usage.corrections, output: 0 } }, rewrite: 'x' });
     expect(noCorrections.el.querySelector('.ba-save')).toBeNull();
     expect(noCorrections.el.textContent).toContain("no measured saving");
   });

@@ -55,12 +55,6 @@ export function formatTokens(n: number): string {
   return `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0)}M`;
 }
 
-/** ~$0.41, ~$18, <$0.01. Always an estimate at API prices, so always "~". */
-export function formatUsd(usd: number): string {
-  if (usd > 0 && usd < 0.01) return '<$0.01';
-  return `~$${usd < 10 ? usd.toFixed(2) : Math.round(usd).toLocaleString()}`;
-}
-
 export const tokensOf = (u: ApiTokenUsage) => u.input + u.output + u.cacheWrite + u.cacheRead;
 
 export function formatDate(iso: string | null): string {

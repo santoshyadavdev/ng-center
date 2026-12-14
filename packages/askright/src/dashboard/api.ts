@@ -48,13 +48,12 @@ export interface ApiPrompt {
   usage?: ApiPromptUsage;
 }
 
-/** Token counts plus their cost in US dollars at API prices (null: the model has no known price, e.g. Codex). */
+/** Token counts as the agent's logs record them. */
 export interface ApiTokenUsage {
   input: number;
   output: number;
   cacheWrite: number;
   cacheRead: number;
-  costUsd: number | null;
 }
 
 export interface ApiPromptUsage {
@@ -62,15 +61,12 @@ export interface ApiPromptUsage {
   corrections: ApiTokenUsage;
 }
 
-/** Usage summed over prompts. `costUsd` adds up the prompts that have a price; `unpriced` counts the rest. */
+/** Tokens summed over the prompts that have recorded usage. */
 export interface ApiUsageTotals {
   /** Prompts with recorded usage. */
   prompts: number;
   tokens: number;
-  costUsd: number;
   correctionTokens: number;
-  correctionCostUsd: number;
-  unpriced: number;
 }
 
 /** GET /api/overview */

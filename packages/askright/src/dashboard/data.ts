@@ -28,20 +28,14 @@ export function toApiPrompt(e: StoredEvent, rewrite?: string): ApiPrompt {
 }
 
 export function usageTotals(events: StoredEvent[]): ApiUsageTotals | undefined {
-  const t: ApiUsageTotals = { prompts: 0, tokens: 0, costUsd: 0, correctionTokens: 0, correctionCostUsd: 0, unpriced: 0 };
+  const t: ApiUsageTotals = { prompts: 0, tokens: 0, correctionTokens: 0 };
   for (const e of events) {
     if (!e.usage) continue;
-    const { first, corrections } = e.usage;
     t.prompts++;
-    t.tokens += totalTokens(first) + totalTokens(corrections);
-    t.correctionTokens += totalTokens(corrections);
-    if (first.costUsd === null || corrections.costUsd === null) t.unpriced++;
-    else {
-      t.costUsd += first.costUsd + corrections.costUsd;
-      t.correctionCostUsd += corrections.costUsd;
-    }
+    t.tokens += totalTokens(e.usage.first) + totalTokens(e.usage.corrections);
+    t.correctionTokens += totalTokens(e.usage.corrections);
   }
-  return t.prompts ? { ...t, costUsd: round(t.costUsd), correctionCostUsd: round(t.correctionCostUsd) } : undefined;
+  return t.prompts ? t : undefined;
 }
 
 export function overview(repo: string, events: StoredEvent[], deleted: number): Overview {

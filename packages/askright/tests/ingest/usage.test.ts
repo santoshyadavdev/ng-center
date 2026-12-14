@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect, test } from 'vitest';
-import { priceOf, responseUsage, usageLines } from '../../src/core/index.js';
+import { formatTokens, usageLines } from '../../src/core/index.js';
+import { usageTotals } from '../../src/dashboard/data.js';
 import { readClaudeCode } from '../../src/ingest/claude-code.js';
 import { codex } from '../../src/ingest/codex.js';
 import { buildEvents } from '../../src/ingest/index.js';
-import { READER_VERSION, StateStore, Store } from '../../src/store/index.js';
+import { READER_VERSION, StateStore, Store, type StoredEvent } from '../../src/store/index.js';
 
 function jsonl(lines: object[]): string {
   const dir = mkdtempSync(join(tmpdir(), 'askright-usage-'));
@@ -18,11 +19,11 @@ function jsonl(lines: object[]): string {
 
 const base = { sessionId: 's1', cwd: '/work/shop' };
 const user = (text: string, ts: string) => ({ ...base, type: 'user', timestamp: ts, message: { content: text } });
-const reply = (id: string, ts: string, text: string, usage: object, model = 'claude-opus-5-5') => ({
+const reply = (id: string, ts: string, text: string, usage: object) => ({
   ...base,
   type: 'assistant',
   timestamp: ts,
-  message: { id, model, content: [{ type: 'text', text }], usage },
+  message: { id, model: 'claude-opus-5-5', content: [{ type: 'text', text }], usage },
 });
 const u = (input: number, output: number, cacheRead = 0, cacheWrite = 0) => ({
   input_tokens: input,
@@ -31,17 +32,8 @@ const u = (input: number, output: number, cacheRead = 0, cacheWrite = 0) => ({
   cache_creation_input_tokens: cacheWrite,
 });
 
-test('prices by the longest matching model prefix, with date suffixes and fast mode', () => {
-  expect(priceOf('claude-opus-5-5')).toMatchObject({ input: 4, output: 20 });
-  expect(priceOf('claude-opus-5')).toMatchObject({ input: 5 });
-  expect(priceOf('claude-haiku-4-5-20251001')).toMatchObject({ input: 1 });
-  expect(priceOf('gpt-5-codex')).toBeNull();
-  expect(priceOf(undefined)).toBeNull();
-  // 1M input at $4 + 1M output at $20 + 1M 1h writes at $8 + 1M cache reads at $0.20.
-  const counts = { input: 1e6, output: 1e6, cacheWrite5m: 0, cacheWrite1h: 1e6, cacheRead: 1e6 };
-  expect(responseUsage('claude-opus-5-5', counts).costUsd).toBeCloseTo(32.2);
-  expect(responseUsage('claude-opus-5-5', counts, true).costUsd).toBeCloseTo(64.4);
-  expect(responseUsage('gpt-5', counts).costUsd).toBeNull();
+test('formats token counts', () => {
+  expect([950, 84_400, 1_250_000, 18_000_000].map(formatTokens)).toEqual(['950', '84k', '1.3M', '18M']);
 });
 
 test('counts each Claude Code response once, with its last record, and splits first answer from corrections', () => {
@@ -60,12 +52,11 @@ test('counts each Claude Code response once, with its last record, and splits fi
 
   const [first, second] = buildEvents(turns);
   expect(first!.outcome).toBe('retried');
-  expect(first!.usage!.first).toMatchObject({ input: 10, output: 200, cacheRead: 1000, cacheWrite: 0 });
-  expect(first!.usage!.corrections).toMatchObject({ input: 5, output: 300, cacheRead: 2000, cacheWrite: 500 });
-  // 10 x $4 + 200 x $20 + 1000 x $0.20, per million tokens.
-  expect(first!.usage!.first.costUsd).toBeCloseTo((10 * 4 + 200 * 20 + 1000 * 0.2) / 1e6, 10);
-  expect(second!.usage!.first).toMatchObject({ input: 1, output: 50 });
-  expect(second!.usage!.corrections).toMatchObject({ input: 0, output: 0 });
+  expect(first!.usage).toEqual({
+    first: { input: 10, output: 200, cacheRead: 1000, cacheWrite: 0 },
+    corrections: { input: 5, output: 300, cacheRead: 2000, cacheWrite: 500 },
+  });
+  expect(second!.usage).toEqual({ first: { input: 1, output: 50, cacheRead: 0, cacheWrite: 0 }, corrections: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } });
   // A usage record is not a reply: it doesn't change the outcome.
   expect(second!.outcome).toBe('accepted');
 });
@@ -73,7 +64,7 @@ test('counts each Claude Code response once, with its last record, and splits fi
 test('a response with no text still counts as a reply, and its usage is kept', () => {
   const file = jsonl([
     user('refactor the store', '2026-12-01T10:00:00Z'),
-    { ...base, type: 'assistant', timestamp: '2026-12-01T10:00:01Z', message: { id: 'm', model: 'claude-opus-5-5', content: [], usage: u(1, 1) } },
+    { ...base, type: 'assistant', timestamp: '2026-12-01T10:00:01Z', message: { id: 'm', content: [], usage: u(1, 1) } },
   ]);
   const [event] = buildEvents(readClaudeCode(file).turns);
   expect(event!.outcome).toBe('accepted');
@@ -84,13 +75,13 @@ test('records without usage, or with zero tokens, leave usage missing', () => {
   const file = jsonl([
     user('hello there, explain the router', '2026-12-01T10:00:00Z'),
     { ...base, type: 'assistant', timestamp: '2026-12-01T10:00:01Z', message: { content: [{ type: 'text', text: 'Sure.' }] } },
-    reply('m2', '2026-12-01T10:00:02Z', 'More.', u(0, 0), '<synthetic>'),
+    reply('m2', '2026-12-01T10:00:02Z', 'More.', u(0, 0)),
   ]);
   const [event] = buildEvents(readClaudeCode(file).turns);
   expect(event!.usage).toBeUndefined();
 });
 
-test('Codex token counts become usage, with cached input split out and no price for its models', () => {
+test('Codex token counts become usage, with cached input split out', () => {
   const root = mkdtempSync(join(tmpdir(), 'askright-codex-usage-'));
   const folder = join(root, '.codex', 'sessions');
   mkdirSync(folder, { recursive: true });
@@ -106,7 +97,7 @@ test('Codex token counts become usage, with cached input split out and no price 
   ];
   writeFileSync(join(folder, 'rollout-2026-10-04T09-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
   const [event] = buildEvents(codex.read(codex.discover(root)[0]!).turns);
-  expect(event!.usage!.first).toEqual({ input: 6228, output: 41, cacheWrite: 0, cacheRead: 12288, costUsd: null });
+  expect(event!.usage!.first).toEqual({ input: 6228, output: 41, cacheWrite: 0, cacheRead: 12288 });
 });
 
 test('usage is stored and read back, and an older database gains the column', () => {
@@ -118,13 +109,21 @@ test('usage is stored and read back, and an older database gains the column', ()
   old.close();
 
   const store = new Store(path);
-  const usage = { first: { input: 1, output: 2, cacheWrite: 3, cacheRead: 4, costUsd: 0.5 }, corrections: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0, costUsd: 0 } };
+  const usage = { first: { input: 1, output: 2, cacheWrite: 3, cacheRead: 4 }, corrections: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 } };
   store.saveEvent({ id: 'a1b2c3d4e5f6', agent: 'claude-code', sessionId: 's', timestamp: '2026-12-01T10:00:00Z', repo: '/r', text: 'x', followUps: [], outcome: 'accepted', usage }, []);
   store.saveEvent({ id: 'b1b2c3d4e5f6', agent: 'copilot', sessionId: 's', timestamp: '2026-12-01T10:00:00Z', repo: '/r', text: 'y', followUps: [], outcome: 'accepted' }, []);
   const byId = Object.fromEntries(store.listEvents().map((e) => [e.id, e.usage]));
   expect(byId['a1b2c3d4e5f6']).toEqual(usage);
   expect(byId['b1b2c3d4e5f6']).toBeUndefined();
   store.close();
+
+  // A row written by a pre-release build that also stored a cost: only the token counts come back.
+  const raw = new DatabaseSync(path);
+  raw.prepare("update events set usage = ? where id = 'a1b2c3d4e5f6'").run(JSON.stringify({ first: { ...usage.first, costUsd: 0.5 }, corrections: { ...usage.corrections, costUsd: 0 } }));
+  raw.close();
+  const again = new Store(path);
+  expect(again.listEvents().find((e) => e.id === 'a1b2c3d4e5f6')!.usage).toEqual(usage);
+  again.close();
 });
 
 test('a newer reader forgets scan checkpoints once, so old logs are read again', () => {
@@ -143,26 +142,24 @@ test('a newer reader forgets scan checkpoints once, so old logs are read again',
   expect(READER_VERSION).toBeGreaterThanOrEqual(1);
 });
 
-test('report lines show usage, and the likely saving when there is a rewrite', () => {
+test('report lines show tokens, and the likely saving when there is a rewrite', () => {
   const usage = {
-    first: { input: 0, output: 32_000, cacheWrite: 0, cacheRead: 0, costUsd: 0.15 },
-    corrections: { input: 0, output: 52_000, cacheWrite: 0, cacheRead: 0, costUsd: 0.26 },
+    first: { input: 0, output: 32_000, cacheWrite: 0, cacheRead: 0 },
+    corrections: { input: 0, output: 52_000, cacheWrite: 0, cacheRead: 0 },
   };
-  expect(usageLines(usage, false)).toEqual(['Used 84k tokens (~$0.41), 52k (~$0.26) on corrections']);
-  expect(usageLines(usage, true)[1]).toBe('With the rewrite: likely ~32k tokens (~$0.15), saving ~52k (62%)');
-  const unpriced = { first: { ...usage.first, costUsd: null }, corrections: usage.corrections };
-  expect(usageLines(unpriced, false)).toEqual(['Used 84k tokens, 52k on corrections']);
+  expect(usageLines(usage, false)).toEqual(['Used 84k tokens, 52k on corrections']);
+  expect(usageLines(usage, true)[1]).toBe('With the rewrite: likely ~32k tokens, saving ~52k (62%)');
+  const clean = { first: usage.first, corrections: { ...usage.corrections, output: 0 } };
+  expect(usageLines(clean, true)).toEqual(['Used 32k tokens', 'With the rewrite: no measured saving, this prompt needed no corrections']);
 });
 
-test('overview totals add up priced prompts and count unpriced ones', async () => {
-  const { usageTotals } = await import('../../src/dashboard/data.js');
-  const z = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0, costUsd: 0 };
-  const ev = (id: string, usage?: object) => ({ id, agent: 'claude-code' as const, sessionId: 's', timestamp: '2026-12-01T10:00:00Z', repo: null, text: 'x', followUps: [], outcome: 'accepted' as const, findings: [], ...(usage ? { usage } : {}) });
-  const t = usageTotals([
-    ev('a', { first: { ...z, output: 100, costUsd: 1 }, corrections: { ...z, output: 50, costUsd: 0.5 } }),
-    ev('b', { first: { ...z, output: 10, costUsd: null }, corrections: z }),
-    ev('c'),
-  ] as never);
-  expect(t).toEqual({ prompts: 2, tokens: 160, costUsd: 1.5, correctionTokens: 50, correctionCostUsd: 0.5, unpriced: 1 });
-  expect(usageTotals([ev('c')] as never)).toBeUndefined();
+test('overview totals add up tokens over the prompts that have usage', () => {
+  const z = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
+  const ev = (id: string, usage?: StoredEvent['usage']): StoredEvent => ({
+    id, agent: 'claude-code', sessionId: 's', timestamp: '2026-12-01T10:00:00Z', repo: null, text: 'x', followUps: [], outcome: 'accepted', findings: [],
+    ...(usage ? { usage } : {}),
+  });
+  const t = usageTotals([ev('a', { first: { ...z, output: 100 }, corrections: { ...z, output: 50 } }), ev('b', { first: { ...z, output: 10 }, corrections: z }), ev('c')]);
+  expect(t).toEqual({ prompts: 2, tokens: 160, correctionTokens: 50 });
+  expect(usageTotals([ev('c')])).toBeUndefined();
 });

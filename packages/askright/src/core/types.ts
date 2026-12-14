@@ -21,15 +21,13 @@ export interface RawTurn {
   usage?: TokenUsage;
 }
 
-/** Tokens used by one or more agent responses, and what they would cost at API prices. */
+/** Tokens used by one or more agent responses, as the agent's logs record them. */
 export interface TokenUsage {
   /** Uncached input tokens. */
   input: number;
   output: number;
   cacheWrite: number;
   cacheRead: number;
-  /** US dollars at the model's API price; null when a response's model has no known price. */
-  costUsd: number | null;
 }
 
 /** Usage for one prompt: the first answer, then everything after the first correction or interruption. */

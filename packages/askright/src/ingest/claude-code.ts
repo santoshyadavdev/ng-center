@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { z } from 'zod';
-import { responseUsage, type RawTurn, type TokenUsage } from '../core/index.js';
+import { totalTokens, type RawTurn, type TokenUsage } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 import { listFiles } from '../util/fs.js';
@@ -19,7 +19,6 @@ const MessageRecord = z.object({
   message: z.object({
     content: z.union([z.string(), z.array(Part)]),
     id: z.string().optional(),
-    model: z.string().optional(),
     usage: z.unknown().optional(),
   }),
 });
@@ -30,19 +29,15 @@ const Usage = z.object({
   output_tokens: Count,
   cache_creation_input_tokens: Count,
   cache_read_input_tokens: Count,
-  cache_creation: z.object({ ephemeral_5m_input_tokens: Count, ephemeral_1h_input_tokens: Count }).optional().catch(undefined),
-  speed: z.string().optional().catch(undefined),
 });
 
-/** One response's usage. Writes not split by lifetime are priced as 5-minute writes. */
-function usageOf(model: string | undefined, raw: unknown): TokenUsage | null {
+/** One response's token counts; null when the record has none. */
+function usageOf(raw: unknown): TokenUsage | null {
   const u = Usage.safeParse(raw);
   if (!u.success) return null;
   const d = u.data;
-  const oneHour = Math.min(d.cache_creation?.ephemeral_1h_input_tokens ?? 0, d.cache_creation_input_tokens);
-  const counts = { input: d.input_tokens, output: d.output_tokens, cacheWrite5m: d.cache_creation_input_tokens - oneHour, cacheWrite1h: oneHour, cacheRead: d.cache_read_input_tokens };
-  if (counts.input + counts.output + counts.cacheWrite5m + counts.cacheWrite1h + counts.cacheRead === 0) return null;
-  return responseUsage(model, counts, d.speed === 'fast');
+  const usage = { input: d.input_tokens, output: d.output_tokens, cacheWrite: d.cache_creation_input_tokens, cacheRead: d.cache_read_input_tokens };
+  return totalTokens(usage) > 0 ? usage : null;
 }
 
 /** Claude Code's marker when the developer presses Esc, or rejects an action (`… for tool use`). */
@@ -89,7 +84,7 @@ export function readClaudeCode(source: string): ReadResult {
     const content = rec.message.content;
     const base = { agent: 'claude-code' as const, sessionId: rec.sessionId, index, timestamp: rec.timestamp, cwd: rec.cwd ?? null };
     if (rec.type === 'assistant' && rec.message.usage !== undefined) {
-      const usage = usageOf(rec.message.model, rec.message.usage);
+      const usage = usageOf(rec.message.usage);
       const key = rec.message.id ? `${rec.sessionId}\u0000${rec.message.id}` : null;
       const seen = key ? usageTurns.get(key) : undefined;
       if (seen) {

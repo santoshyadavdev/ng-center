@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { AgentId, Finding, Outcome, PromptEvent, PromptUsage, Severity } from '../core/index.js';
+import type { AgentId, Finding, Outcome, PromptEvent, PromptUsage, Severity, TokenUsage } from '../core/index.js';
 
 export interface StoredEvent extends PromptEvent {
   findings: Finding[];
@@ -110,6 +110,18 @@ interface EventRow {
   usage: string | null;
 }
 
+/** Stored usage JSON, keeping only the token counts (rows written by a pre-release build also carry a cost). */
+function readUsage(json: string): PromptUsage {
+  const raw = JSON.parse(json) as Record<'first' | 'corrections', Partial<TokenUsage> | undefined>;
+  const pick = (u: Partial<TokenUsage> | undefined): TokenUsage => ({
+    input: u?.input ?? 0,
+    output: u?.output ?? 0,
+    cacheWrite: u?.cacheWrite ?? 0,
+    cacheRead: u?.cacheRead ?? 0,
+  });
+  return { first: pick(raw.first), corrections: pick(raw.corrections) };
+}
+
 /** Turn free text into a safe FTS5 query: each word quoted, the last one as a prefix. Null for no words. */
 export function ftsQuery(q: string): string | null {
   const words = q.match(/[\p{L}\p{N}_]+/gu);
@@ -193,7 +205,7 @@ export class Store {
       followUps: JSON.parse(r.follow_ups) as string[],
       outcome: r.outcome,
       ...(r.interruptions > 0 ? { interruptions: r.interruptions } : {}),
-      ...(r.usage ? { usage: JSON.parse(r.usage) as PromptUsage } : {}),
+      ...(r.usage ? { usage: readUsage(r.usage) } : {}),
       findings: (
         findingsStmt.all(r.id) as unknown as Array<{ rule_id: string; severity: Severity; message: string; evidence: string }>
       ).map((f) => ({ ruleId: f.rule_id, severity: f.severity, message: f.message, evidence: f.evidence })),

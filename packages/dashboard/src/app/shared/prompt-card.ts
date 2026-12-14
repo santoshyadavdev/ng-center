@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { ApiPrompt } from '../api.types';
-import { agentLabel, formatDate, formatScore, formatTokens, formatUsd, tokensOf } from '../core/format';
+import { agentLabel, formatDate, formatScore, formatTokens, tokensOf } from '../core/format';
 
 /**
  * One prompt with its findings. Delete needs a second click to confirm, then emits the prompt id.
@@ -68,9 +68,6 @@ import { agentLabel, formatDate, formatScore, formatTokens, formatUsd, tokensOf 
               <div class="ba-foot">
                 <p class="ba-sub">Actually used</p>
                 <p class="ba-figure">{{ u.tokens }} tokens</p>
-                @if (u.cost) {
-                  <p class="ba-cost">{{ u.cost }} at API prices</p>
-                }
               </div>
             </div>
             <div class="ba-after">
@@ -79,13 +76,8 @@ import { agentLabel, formatDate, formatScore, formatTokens, formatUsd, tokensOf 
               <div class="ba-foot">
                 <p class="ba-sub">Likely needed</p>
                 <p class="ba-figure">~{{ u.firstTokens }} tokens</p>
-                @if (u.firstCost) {
-                  <p class="ba-cost">{{ u.firstCost }} at API prices</p>
-                }
                 @if (u.hasCorrections) {
-                  <p class="ba-save">
-                    Could save ~{{ u.corrTokens }} tokens ({{ u.savePct }}%)@if (u.corrCost) {, {{ u.corrCost }}}: what the corrections used
-                  </p>
+                  <p class="ba-save">Could save ~{{ u.corrTokens }} tokens ({{ u.savePct }}%): what the corrections used</p>
                 } @else {
                   <p class="ba-sub">This prompt needed no corrections, so there's no measured saving.</p>
                 }
@@ -104,9 +96,6 @@ import { agentLabel, formatDate, formatScore, formatTokens, formatUsd, tokensOf 
           <h4 class="visually-hidden" [id]="'u-' + prompt().id">Tokens used</h4>
           <p class="usage-line">
             <span [title]="u.breakdown">{{ u.tokens }} tokens</span>
-            @if (u.cost) {
-              &ngsp;<span class="muted">· {{ u.cost }} at API prices</span>
-            }
             @if (u.hasCorrections) {
               &ngsp;<span class="usage-corr">{{ u.corrTokens }} on corrections</span>
             }
@@ -162,25 +151,20 @@ export class PromptCard {
   protected readonly agent = computed(() => agentLabel(this.prompt().agent));
   protected readonly date = computed(() => formatDate(this.prompt().timestamp));
   protected readonly score = computed(() => formatScore(this.prompt().score));
-  /** Usage, ready to show. `cost` fields are '' when the model has no known price. */
+  /** Token usage, ready to show. */
   protected readonly use = computed(() => {
     const u = this.prompt().usage;
     if (!u) return null;
     const firstRaw = tokensOf(u.first);
     const corrRaw = tokensOf(u.corrections);
     const total = firstRaw + corrRaw;
-    const priced = u.first.costUsd !== null && u.corrections.costUsd !== null;
-    const usd = (n: number | null) => (priced && n !== null ? formatUsd(n) : '');
     const sum = (k: 'input' | 'output' | 'cacheWrite' | 'cacheRead') => u.first[k] + u.corrections[k];
     return {
       tokens: formatTokens(total),
-      cost: usd(priced ? u.first.costUsd! + u.corrections.costUsd! : null),
       firstRaw,
       corrRaw,
       firstTokens: formatTokens(firstRaw),
-      firstCost: usd(u.first.costUsd),
       corrTokens: formatTokens(corrRaw),
-      corrCost: usd(u.corrections.costUsd),
       hasCorrections: corrRaw > 0,
       savePct: total ? Math.round((corrRaw / total) * 100) : 0,
       breakdown: `Input ${formatTokens(sum('input'))} · output ${formatTokens(sum('output'))} · cache writes ${formatTokens(sum('cacheWrite'))} · cache reads ${formatTokens(sum('cacheRead'))}`,
