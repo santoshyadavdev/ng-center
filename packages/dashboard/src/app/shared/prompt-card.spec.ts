@@ -100,6 +100,11 @@ describe('PromptCard', () => {
 
     const noCorrections = await setup({ followUps: [], usage: { ...usage, corrections: { ...usage.corrections, output: 0 } }, rewrite: 'x' });
     expect(noCorrections.el.querySelector('.ba-save')).toBeNull();
-    expect(noCorrections.el.textContent).toContain("no measured saving");
+    expect(noCorrections.el.textContent).toContain('This prompt needed no corrections');
+
+    // Corrections whose responses recorded no tokens are not "no corrections".
+    const unrecorded = await setup({ usage: { ...usage, corrections: { ...usage.corrections, output: 0 } }, rewrite: 'x' });
+    expect(unrecorded.el.querySelector('.ba-save')).toBeNull();
+    expect(unrecorded.el.textContent).toContain('No tokens were recorded for its corrections');
   });
 });

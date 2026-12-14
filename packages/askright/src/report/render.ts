@@ -44,7 +44,7 @@ export function renderText(ranked: Ranked[], opts: RenderOptions = {}): string {
       lines.push('   Try instead:');
       for (const line of rewrite.split('\n')) lines.push(`   + ${terminalSafe(line)}`);
     }
-    if (e.usage) for (const line of usageLines(e.usage, Boolean(rewrite))) lines.push(`   ${line}`);
+    if (e.usage) for (const line of usageLines(e.usage, Boolean(rewrite), e.followUps.length > 0)) lines.push(`   ${line}`);
     lines.push('');
   });
   return lines.join('\n');
@@ -73,7 +73,7 @@ export function renderHtml(ranked: Ranked[], opts: RenderOptions = {}): string {
           ? `<p class="meta">${esc(plural(e.followUps.length, 'follow-up correction'))}: ${e.followUps.map(esc).join(' · ')}</p>`
           : '') + (e.interruptions ? `<p class="meta">Stopped ${esc(plural(e.interruptions, 'time'))}</p>` : '');
       const rewrite = opts.rewrites?.get(e.id);
-      const used = e.usage ? usageLines(e.usage, Boolean(rewrite)).map((l) => `<p class="meta">${esc(l)}</p>`).join('') : '';
+      const used = e.usage ? usageLines(e.usage, Boolean(rewrite), e.followUps.length > 0).map((l) => `<p class="meta">${esc(l)}</p>`).join('') : '';
       const better = (rewrite ? `<p class="meta">Try instead:</p><pre class="rewrite">${esc(rewrite)}</pre>` : '') + used;
       return `<section><p class="meta">${esc(e.agent)} · ${esc(e.timestamp.slice(0, 10))} · ${esc(e.repo ?? '(no repo)')} · score ${score} · id ${esc(shortId(e.id))}</p><pre>${esc(e.text)}</pre>${follow}<ol>${findings}</ol>${better}</section>`;
     })

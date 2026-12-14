@@ -22,6 +22,7 @@ const TokenCount = z.object({
   info: z
     .object({
       last_token_usage: z.object({ input_tokens: Count, cached_input_tokens: Count, cache_write_input_tokens: Count, output_tokens: Count }).optional(),
+      total_token_usage: z.object({ total_tokens: z.number() }).optional().catch(undefined),
     })
     .nullish()
     .catch(null),
@@ -79,6 +80,7 @@ export function readCodex(source: string): ReadResult {
   const turns: RawTurn[] = [];
   let skipped = 0;
   let subagent = false;
+  let runningTotal: number | null = null;
 
   readFileSync(source, 'utf8')
     .split('\n')
@@ -119,8 +121,15 @@ export function readCodex(source: string): ReadResult {
       }
       const kind = (payload as { type?: unknown } | null)?.type;
       // Tokens of the response just finished. OpenAI's input count includes cached tokens; split them out.
+      // Codex repeats the last snapshot on rate-limit updates: the session's running total then hasn't moved, so skip it.
       if (type === 'event_msg' && kind === 'token_count') {
-        const last = TokenCount.safeParse(payload).data?.info?.last_token_usage;
+        const info = TokenCount.safeParse(payload).data?.info;
+        const last = info?.last_token_usage;
+        const total = info?.total_token_usage?.total_tokens;
+        if (total !== undefined) {
+          if (total === runningTotal) return;
+          runningTotal = total;
+        }
         const ms = timestamp ? Date.parse(timestamp) : NaN;
         if (last && !Number.isNaN(ms)) {
           const cacheRead = Math.min(last.cached_input_tokens, last.input_tokens);

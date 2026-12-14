@@ -35,7 +35,8 @@ import { ViewState } from '../shared/view-state';
               </dt>
               <dd>{{ o.toImprove }}</dd>
               @if (o.toImprove) {
-                <dd class="stat-hint" aria-hidden="true">Show them →</dd>
+                <!-- On a team, private-mode members add to the count but share no prompts, so the list can be shorter. -->
+                <dd class="stat-hint" aria-hidden="true">{{ team() ? 'Show the shared ones →' : 'Show them →' }}</dd>
               }
             </div>
             <div class="stat"><dt>Average score <small>(lower is better)</small></dt><dd>{{ fmt(o.averageScore) }}</dd></div>

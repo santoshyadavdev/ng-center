@@ -32,8 +32,9 @@ export function formatTokens(n: number): string {
 /**
  * Plain-text lines about a prompt's usage for reports: what it used, what the corrections used, and, when there is a
  * rewrite, what a clear first prompt would likely have needed (the first answer's usage; the rewrite was never run).
+ * `corrected`: the prompt had follow-up corrections, even if none of them recorded tokens.
  */
-export function usageLines(u: PromptUsage, hasRewrite: boolean): string[] {
+export function usageLines(u: PromptUsage, hasRewrite: boolean, corrected = false): string[] {
   const all = totalTokens(promptTotal(u));
   const corr = totalTokens(u.corrections);
   const lines = [`Used ${formatTokens(all)} tokens${corr ? `, ${formatTokens(corr)} on corrections` : ''}`];
@@ -41,7 +42,9 @@ export function usageLines(u: PromptUsage, hasRewrite: boolean): string[] {
     lines.push(
       corr
         ? `With the rewrite: likely ~${formatTokens(totalTokens(u.first))} tokens, saving ~${formatTokens(corr)} (${Math.round((corr / all) * 100)}%)`
-        : 'With the rewrite: no measured saving, this prompt needed no corrections',
+        : corrected
+          ? 'With the rewrite: no measured saving, no tokens were recorded for its corrections'
+          : 'With the rewrite: no measured saving, this prompt needed no corrections',
     );
   }
   return lines;

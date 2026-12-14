@@ -100,6 +100,38 @@ test('Codex token counts become usage, with cached input split out', () => {
   expect(event!.usage!.first).toEqual({ input: 6228, output: 41, cacheWrite: 0, cacheRead: 12288 });
 });
 
+test('a repeated Codex snapshot is counted once, but two equal responses count twice', () => {
+  const root = mkdtempSync(join(tmpdir(), 'askright-codex-repeat-'));
+  const folder = join(root, '.codex', 'sessions');
+  mkdirSync(folder, { recursive: true });
+  const count = (ts: string, total: number) => ({
+    timestamp: ts,
+    type: 'event_msg',
+    payload: { type: 'token_count', info: { last_token_usage: { input_tokens: 0, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 100 }, total_token_usage: { total_tokens: total } } },
+  });
+  const say = (ts: string, role: 'user' | 'assistant', text: string) => ({
+    timestamp: ts,
+    type: 'response_item',
+    payload: { type: 'message', role, content: [{ type: role === 'user' ? 'input_text' : 'output_text', text }] },
+  });
+  const lines = [
+    { timestamp: '2026-10-04T09:00:00.000Z', type: 'turn_context', payload: { cwd: '/work/shop' } },
+    say('2026-10-04T09:00:01.000Z', 'user', 'add a cart badge'),
+    say('2026-10-04T09:00:05.000Z', 'assistant', 'Added.'),
+    count('2026-10-04T09:00:06.000Z', 100),
+    // A different response with the same counts: the running total moves, so it counts.
+    count('2026-10-04T09:00:07.000Z', 200),
+    say('2026-10-04T09:01:00.000Z', 'user', 'now write the changelog entry for it'),
+    // A rate-limit update repeats the last snapshot after the next prompt: the total hasn't moved, so it's skipped.
+    count('2026-10-04T09:01:01.000Z', 200),
+    say('2026-10-04T09:01:05.000Z', 'assistant', 'Written.'),
+  ];
+  writeFileSync(join(folder, 'rollout-2026-10-04T09-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+  const [first, second] = buildEvents(codex.read(codex.discover(root)[0]!).turns);
+  expect(first!.usage!.first.output).toBe(200);
+  expect(second!.usage).toBeUndefined();
+});
+
 test('usage is stored and read back, and an older database gains the column', () => {
   const dir = mkdtempSync(join(tmpdir(), 'askright-usage-db-'));
   const path = join(dir, 'db.sqlite');
@@ -126,9 +158,10 @@ test('usage is stored and read back, and an older database gains the column', ()
   again.close();
 });
 
-test('a newer reader forgets scan checkpoints once, so old logs are read again', () => {
+test('only checkpoints from this reader count, so logs an older build reread are read again', () => {
   const dir = mkdtempSync(join(tmpdir(), 'askright-usage-state-'));
   const path = join(dir, 'state.sqlite');
+  // A build from before token usage wrote its checkpoint in the old table, and keeps doing so after this one runs.
   const before = new DatabaseSync(path);
   before.exec('create table checkpoints (source text primary key, adapter text not null, mtime_ms real not null)');
   before.exec("insert into checkpoints values ('/a.jsonl', 'claude-code', 1)");
@@ -137,8 +170,17 @@ test('a newer reader forgets scan checkpoints once, so old logs are read again',
   const state = new StateStore(path);
   expect(state.getCheckpoint('/a.jsonl')).toBeNull();
   state.setCheckpoint('/a.jsonl', 'claude-code', 2);
+  expect(new StateStore(path).getCheckpoint('/a.jsonl')).toBe(2);
+
+  // The older build rereads a changed log (its events lose usage) and records the new time in its own table only.
+  const old = new DatabaseSync(path);
+  old.exec("update checkpoints set mtime_ms = 3 where source = '/a.jsonl'");
+  // A checkpoint from another reader version doesn't count either.
+  old.exec("insert into reader_checkpoints values ('/b.jsonl', 'codex', 5, 0)");
+  old.close();
   const again = new StateStore(path);
-  expect(again.getCheckpoint('/a.jsonl')).toBe(2);
+  expect(again.getCheckpoint('/a.jsonl')).not.toBe(3);
+  expect(again.getCheckpoint('/b.jsonl')).toBeNull();
   expect(READER_VERSION).toBeGreaterThanOrEqual(1);
 });
 
@@ -151,6 +193,8 @@ test('report lines show tokens, and the likely saving when there is a rewrite', 
   expect(usageLines(usage, true)[1]).toBe('With the rewrite: likely ~32k tokens, saving ~52k (62%)');
   const clean = { first: usage.first, corrections: { ...usage.corrections, output: 0 } };
   expect(usageLines(clean, true)).toEqual(['Used 32k tokens', 'With the rewrite: no measured saving, this prompt needed no corrections']);
+  // Corrections that recorded no tokens are not "no corrections".
+  expect(usageLines(clean, true, true)[1]).toBe('With the rewrite: no measured saving, no tokens were recorded for its corrections');
 });
 
 test('overview totals add up tokens over the prompts that have usage', () => {

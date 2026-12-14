@@ -78,6 +78,8 @@ import { agentLabel, formatDate, formatScore, formatTokens, tokensOf } from '../
                 <p class="ba-figure">~{{ u.firstTokens }} tokens</p>
                 @if (u.hasCorrections) {
                   <p class="ba-save">Could save ~{{ u.corrTokens }} tokens ({{ u.savePct }}%): what the corrections used</p>
+                } @else if (prompt().followUps.length) {
+                  <p class="ba-sub">No tokens were recorded for its corrections, so there's no measured saving.</p>
                 } @else {
                   <p class="ba-sub">This prompt needed no corrections, so there's no measured saving.</p>
                 }
