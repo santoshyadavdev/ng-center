@@ -12,13 +12,14 @@ One version covers everything that ships (spec §12.3): the npm package `askrigh
 
 1. **Environment `release`** (Settings → Environments): add yourself as a required reviewer. Every publishing job
    waits for your approval.
-2. **npm**: check that the name is free first (`npm view askright`). Create a **granular access token** for an npm
-   account that may publish `askright`, with read and write access to that package and "bypass two-factor
-   authentication" enabled, so the workflow can publish. Add it as the secret `NPM_TOKEN` **of the `release`
-   environment**, not of the repository: then only the approved publishing jobs can read it.
-   - npm is moving publishing away from long-lived tokens. After the first release, when the package exists, set up
-     **trusted publishing** for this repository and the `release.yml` workflow in the package settings on npmjs.com,
-     then delete the token. Check npm's current deadline for token publishing and plan the switch before it.
+2. **npm**: publishing uses **trusted publishing** (OIDC), so there is no npm token in the repository. On
+   npmjs.com, in the `askright` package's **Settings → Trusted publishing**, add GitHub Actions with owner
+   `santoshyadavdev`, repository `askright`, workflow `release.yml` and environment `release`. Then, under
+   **Publishing access**, choose "Require two-factor authentication and disallow tokens", so only that workflow (or
+   a maintainer with 2FA) can publish. The CLI equivalent is
+   `npm trust github askright --repo santoshyadavdev/askright --file release.yml --env release`.
+   Trusted publishing only works for a package that already exists: `askright@0.3.0` was published by hand for
+   that reason.
 3. **GHCR**: nothing to set up. Images go to `ghcr.io/<owner>/askright-server` and `askright-dashboard` with the
    workflow's `GITHUB_TOKEN`. After the first push:
    - make the packages public in their package settings if teams should pull them without signing in;
