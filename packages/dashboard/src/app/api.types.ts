@@ -47,6 +47,29 @@ export interface ApiPrompt {
   findings: ApiFinding[];
   /** A better way to write this prompt, from the latest `/askright:review` that suggested one. Local dashboard only. */
   rewrite?: string;
+  /** Tokens the agent used on this prompt: its first answer, then corrections. Missing when the logs have none. */
+  usage?: ApiPromptUsage;
+}
+
+/** Token counts as the agent's logs record them. */
+export interface ApiTokenUsage {
+  input: number;
+  output: number;
+  cacheWrite: number;
+  cacheRead: number;
+}
+
+export interface ApiPromptUsage {
+  first: ApiTokenUsage;
+  corrections: ApiTokenUsage;
+}
+
+/** Tokens summed over the prompts that have recorded usage. */
+export interface ApiUsageTotals {
+  /** Prompts with recorded usage. */
+  prompts: number;
+  tokens: number;
+  correctionTokens: number;
 }
 
 /** GET /api/overview */
@@ -59,6 +82,8 @@ export interface Overview {
   averageScore: number;
   lastPromptAt: string | null;
   byAgent: Record<string, number>;
+  /** Missing when no prompt has recorded usage. The team server sums the usage developers synced. */
+  usage?: ApiUsageTotals;
 }
 
 /**

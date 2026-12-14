@@ -66,4 +66,45 @@ describe('PromptCard', () => {
     await fixture.whenStable();
     expect(emitted).toEqual([prompt.id]);
   });
+
+  const usage = {
+    first: { input: 0, output: 32_000, cacheWrite: 0, cacheRead: 0 },
+    corrections: { input: 0, output: 52_000, cacheWrite: 0, cacheRead: 0 },
+  };
+  const text = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim();
+
+  it('shows tokens used, split into first answer and corrections, and no dollars', async () => {
+    const { el } = await setup({ usage });
+    const section = el.querySelector('section.usage')!;
+    expect(text(section.querySelector('.usage-line'))).toBe('84k tokens 52k on corrections');
+    expect(text(section.querySelector('.usage-legend'))).toBe('First answer 32k Corrections 52k');
+    expect(section.querySelector('.usage-bar')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.textContent).not.toContain('$');
+
+    const none = await setup();
+    expect(none.el.querySelector('section.usage')).toBeNull();
+  });
+
+  it('puts the prompt as asked next to the rewrite, with what it used and the likely saving', async () => {
+    const { el } = await setup({ usage, rewrite: 'Fix the failing test in src/app/auth.guard.spec.ts.' });
+    expect(el.querySelector('section.usage')).toBeNull();
+    expect(el.querySelector('details.follow-ups')).toBeNull();
+    const before = el.querySelector('.ba-before')!;
+    expect([...before.querySelectorAll('.ba-follow-ups li')].map(text)).toEqual(['still broken', 'try again']);
+    expect(text(before.querySelector('.ba-figure'))).toBe('84k tokens');
+    const after = el.querySelector('.ba-after')!;
+    expect(text(after.querySelector('.rewrite-text'))).toBe('Fix the failing test in src/app/auth.guard.spec.ts.');
+    expect(text(after.querySelector('.ba-figure'))).toBe('~32k tokens');
+    expect(text(after.querySelector('.ba-save'))).toBe('Could save ~52k tokens (62%): what the corrections used');
+    expect(el.textContent).not.toContain('$');
+
+    const noCorrections = await setup({ followUps: [], usage: { ...usage, corrections: { ...usage.corrections, output: 0 } }, rewrite: 'x' });
+    expect(noCorrections.el.querySelector('.ba-save')).toBeNull();
+    expect(noCorrections.el.textContent).toContain('This prompt needed no corrections');
+
+    // Corrections whose responses recorded no tokens are not "no corrections".
+    const unrecorded = await setup({ usage: { ...usage, corrections: { ...usage.corrections, output: 0 } }, rewrite: 'x' });
+    expect(unrecorded.el.querySelector('.ba-save')).toBeNull();
+    expect(unrecorded.el.textContent).toContain('No tokens were recorded for its corrections');
+  });
 });

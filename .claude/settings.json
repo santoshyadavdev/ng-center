@@ -1,0 +1,6 @@
+{
+  "extraKnownMarketplaces": {
+    "askright": { "source": { "source": "github", "repo": "santoshyadavdev/askright" } }
+  },
+  "enabledPlugins": { "askright@askright": true }
+}

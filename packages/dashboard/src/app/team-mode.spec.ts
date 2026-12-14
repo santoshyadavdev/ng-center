@@ -377,6 +377,40 @@ describe('Team mode', () => {
       expect(text(fixture.nativeElement)).not.toContain('Latest review');
     });
 
+    it('Overview: shows the token usage cards the team server sends', async () => {
+      setup();
+      const fixture = TestBed.createComponent(OverviewView);
+      await flushRepos();
+      http.expectOne((r) => r.url === `${BASE}/api/overview`).flush({
+        repo: 'acme/web', prompts: 4, deleted: 0, toImprove: 1, averageScore: 1, lastPromptAt: null, byAgent: {},
+        usage: { prompts: 3, tokens: 1_200_000, correctionTokens: 300_000 },
+      });
+      http.expectOne((r) => r.url === `${BASE}/api/scores`).flush({ bucket: 'day', points: [] });
+      http.expectOne((r) => r.url === `${BASE}/api/mistakes`).flush({ items: [] });
+      http.expectOne((r) => r.url === `${BASE}/api/digest`).flush({
+        from: '2026-12-08T10:00:00Z', to: '2026-12-09T10:00:00Z', prompts: 0, averageScore: 0, previous: { prompts: 0, averageScore: 0 },
+        trend: 'no-data', topMistakes: [], hints: [], pendingSuggestions: 0,
+      });
+      await fixture.whenStable();
+      const o = text(fixture.nativeElement);
+      expect(o).toContain('Tokens used1.2M');
+      expect(o).toContain('Spent on corrections300k');
+      expect(o).toContain('25% of tokens');
+      expect(o).not.toContain('$');
+    });
+
+    it('History: shared prompts show their usage line', async () => {
+      setup();
+      const fixture = TestBed.createComponent(HistoryView);
+      await flushRepos();
+      const tu = (input: number) => ({ input, output: 0, cacheWrite: 0, cacheRead: 0 });
+      http
+        .expectOne((r) => r.url === `${BASE}/api/prompts`)
+        .flush({ total: 1, items: [{ ...prompt('aaaaaaaa1'), usage: { first: tu(32_000), corrections: tu(52_000) } }] });
+      await fixture.whenStable();
+      expect(text((fixture.nativeElement as HTMLElement).querySelector('.usage-line')!)).toContain('84k tokens');
+    });
+
     it('Suggestions: approving opens a pull request and links to it', async () => {
       setup();
       const fixture = TestBed.createComponent(SuggestionsView);

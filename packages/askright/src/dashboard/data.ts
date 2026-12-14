@@ -1,7 +1,8 @@
 import { weaknessScore } from '../report/score.js';
 import { ruleById } from '../rules/index.js';
 import type { StoredEvent } from '../store/index.js';
-import type { ApiPrompt, Digest, Mistakes, Overview, ScoreSeries } from './api.js';
+import { totalTokens } from '../core/index.js';
+import type { ApiPrompt, ApiUsageTotals, Digest, Mistakes, Overview, ScoreSeries } from './api.js';
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const average = (events: StoredEvent[]) => (events.length ? round(events.reduce((s, e) => s + weaknessScore(e), 0) / events.length) : 0);
@@ -22,12 +23,25 @@ export function toApiPrompt(e: StoredEvent, rewrite?: string): ApiPrompt {
     score: weaknessScore(e),
     findings: e.findings.map((f) => ({ ...f, guidance: ruleById(f.ruleId)?.guidance ?? '' })),
     ...(rewrite ? { rewrite } : {}),
+    ...(e.usage ? { usage: e.usage } : {}),
   };
+}
+
+export function usageTotals(events: StoredEvent[]): ApiUsageTotals | undefined {
+  const t: ApiUsageTotals = { prompts: 0, tokens: 0, correctionTokens: 0 };
+  for (const e of events) {
+    if (!e.usage) continue;
+    t.prompts++;
+    t.tokens += totalTokens(e.usage.first) + totalTokens(e.usage.corrections);
+    t.correctionTokens += totalTokens(e.usage.corrections);
+  }
+  return t.prompts ? t : undefined;
 }
 
 export function overview(repo: string, events: StoredEvent[], deleted: number): Overview {
   const byAgent: Record<string, number> = {};
   for (const e of events) byAgent[e.agent] = (byAgent[e.agent] ?? 0) + 1;
+  const usage = usageTotals(events);
   return {
     repo,
     prompts: events.length,
@@ -36,6 +50,7 @@ export function overview(repo: string, events: StoredEvent[], deleted: number): 
     averageScore: average(events),
     lastPromptAt: events.reduce<string | null>((max, e) => (max === null || e.timestamp > max ? e.timestamp : max), null),
     byAgent,
+    ...(usage ? { usage } : {}),
   };
 }
 

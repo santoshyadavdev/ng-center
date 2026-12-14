@@ -68,6 +68,29 @@ test('day summaries group by UTC day', () => {
   store.close();
 });
 
+test('day summaries carry token usage totals as numbers; days without usage leave them out', () => {
+  const tu = (input: number, output: number) => ({ input, output, cacheWrite: 0, cacheRead: 0 });
+  const store = new Store(':memory:');
+  store.saveEvent(ev('a', '2026-12-09T10:00:00.000Z'), []);
+  store.saveEvent(ev('b', '2026-12-10T10:00:00.000Z', { usage: { first: tu(100, 50), corrections: tu(30, 20) } }), []);
+  store.saveEvent(ev('c', '2026-12-10T11:00:00.000Z', { usage: { first: tu(10, 0), corrections: tu(0, 0) } }), []);
+  store.saveEvent(ev('d', '2026-12-10T12:00:00.000Z', { agent: 'codex', usage: { first: tu(1000, 0), corrections: tu(5, 0) } }), []);
+  const [quiet, busy] = daySummaries(store.listEvents());
+  expect(quiet).not.toHaveProperty('tokens');
+  expect(busy).toEqual(expect.objectContaining({ usagePrompts: 3, tokens: 1215, correctionTokens: 55 }));
+  expect(Object.keys(busy!).some((k) => /cost|price/i.test(k))).toBe(false);
+
+  const batch = nextBatch(store, { repo: 'acme/web', developerId: 'dev-12345678', mode: 'share', names: [] });
+  expect(() => SyncRequest.parse(batch.request)).not.toThrow();
+  expect(batch.request.prompts.find((p) => p.id === 'a')).not.toHaveProperty('usage');
+  expect(batch.request.prompts.find((p) => p.id === 'b')!.usage).toEqual({ first: tu(100, 50), corrections: tu(30, 20) });
+  // Private mode still sends the day totals: numbers only.
+  expect(nextBatch(store, { repo: 'acme/web', developerId: 'dev-12345678', mode: 'private', names: [] }).request.days[1]!.tokens).toBe(1215);
+  // Older clients send days without usage; they still validate.
+  expect(() => SyncRequest.parse({ ...batch.request, days: [{ day: '2026-12-09', prompts: 1, scoreSum: 0, toImprove: 0, findings: {}, agents: {} }] })).not.toThrow();
+  store.close();
+});
+
 test('batches: share sends only new or changed prompts with names removed, deletions follow, private sends none', () => {
   const store = new Store(':memory:');
   store.saveEvent(ev('a', '2026-12-10T10:00:00.000Z'), [warn]);

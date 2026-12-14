@@ -20,6 +20,9 @@ export interface AdapterStats {
 // change times and counts. A test checks the column names to keep it that way.
 const SCHEMA = `
   create table if not exists checkpoints (source text primary key, adapter text not null, mtime_ms real not null);
+  create table if not exists reader_checkpoints (
+    source text primary key, adapter text not null, mtime_ms real not null, reader integer not null
+  );
   create table if not exists source_repos (source text not null, repo text not null, primary key (source, repo));
   create index if not exists source_repos_repo on source_repos(repo);
   create table if not exists adapter_stats (
@@ -34,6 +37,15 @@ const SCHEMA = `
   );
 `;
 
+/**
+ * Raise when the readers learn to take something new from logs they have already read (v1: token usage). Each
+ * checkpoint records the reader that wrote it and only this version's checkpoints count, so every log is read again once.
+ * Checkpoints live in `reader_checkpoints`: builds before v1 write the old `checkpoints` table, so a log one of them
+ * rereads (dropping usage) still has no current checkpoint and the next scan here reads it again. Prompts are replaced
+ * by id, so deleted prompts stay deleted and rewrites stay attached.
+ */
+export const READER_VERSION = 1;
+
 export class StateStore {
   private readonly db: DatabaseSync;
 
@@ -45,7 +57,7 @@ export class StateStore {
   }
 
   getCheckpoint(source: string): number | null {
-    const row = this.db.prepare('select mtime_ms from checkpoints where source = ?').get(source) as
+    const row = this.db.prepare('select mtime_ms from reader_checkpoints where source = ? and reader = ?').get(source, READER_VERSION) as
       | { mtime_ms: number }
       | undefined;
     return row ? row.mtime_ms : null;
@@ -54,14 +66,14 @@ export class StateStore {
   setCheckpoint(source: string, adapter: AgentId, mtimeMs: number): void {
     this.db
       .prepare(
-        `insert into checkpoints (source, adapter, mtime_ms) values (?, ?, ?)
-         on conflict(source) do update set adapter = excluded.adapter, mtime_ms = excluded.mtime_ms`,
+        `insert into reader_checkpoints (source, adapter, mtime_ms, reader) values (?, ?, ?, ?)
+         on conflict(source) do update set adapter = excluded.adapter, mtime_ms = excluded.mtime_ms, reader = excluded.reader`,
       )
-      .run(source, adapter, mtimeMs);
+      .run(source, adapter, mtimeMs, READER_VERSION);
   }
 
   clearCheckpoints(): void {
-    this.db.exec('delete from checkpoints;');
+    this.db.exec('delete from checkpoints; delete from reader_checkpoints;');
   }
 
   reposForSource(source: string): string[] {
@@ -100,8 +112,9 @@ export class StateStore {
   /** Forget the checkpoints of every log file that fed `repo`, so the next scan re-reads them. */
   resetCheckpointsForRepo(repo: string): number {
     const result = this.db
-      .prepare('delete from checkpoints where source in (select source from source_repos where repo = ?)')
+      .prepare('delete from reader_checkpoints where source in (select source from source_repos where repo = ?)')
       .run(repo);
+    this.db.prepare('delete from checkpoints where source in (select source from source_repos where repo = ?)').run(repo);
     return Number(result.changes);
   }
 

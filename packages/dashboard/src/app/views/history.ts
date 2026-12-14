@@ -1,5 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { PromptPage } from '../api.types';
 import { ApiService } from '../core/api.service';
 import { ConfigService } from '../core/config.service';
@@ -56,6 +57,11 @@ export const SINCE_OPTIONS = [
         </select>
       </label>
       <fieldset class="segmented">
+        <legend>Show</legend>
+        <button type="button" [attr.aria-pressed]="!improve()" (click)="improve.set(false)">All prompts</button>
+        <button type="button" [attr.aria-pressed]="improve()" (click)="improve.set(true)">To improve</button>
+      </fieldset>
+      <fieldset class="segmented">
         <legend>Sort by</legend>
         <button type="button" [attr.aria-pressed]="sort() === 'recent'" (click)="sort.set('recent')">Most recent</button>
         <button type="button" [attr.aria-pressed]="sort() === 'score'" (click)="sort.set('score')">Highest score</button>
@@ -102,13 +108,19 @@ export class HistoryView {
   protected readonly sinceOptions = SINCE_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
 
+  /** `/history?improve=1&sort=score` (the Overview "To improve" card) opens with those filters set. */
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+
   readonly agent = signal('');
   readonly since = signal('');
-  readonly sort = signal<'recent' | 'score'>('recent');
+  /** Only prompts with a score above 0: the ones Overview counts as "To improve". */
+  readonly improve = signal(this.query.get('improve') === '1');
+  readonly sort = signal<'recent' | 'score'>(this.query.get('sort') === 'score' ? 'score' : 'recent');
   /** Back to the first page whenever a filter changes. */
   readonly offset = linkedSignal(() => {
     this.agent();
     this.since();
+    this.improve();
     this.sort();
     return 0;
   });
@@ -117,6 +129,7 @@ export class HistoryView {
     this.api.request('prompts', {
       agent: this.agent(),
       since: this.since(),
+      improve: this.improve() ? 1 : undefined,
       sort: this.sort(),
       limit: PAGE_SIZE,
       offset: this.offset(),

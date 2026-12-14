@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Digest, LatestReview, Mistakes, Overview, ScoreSeries } from '../api.types';
 import { ApiService } from '../core/api.service';
 import { ConfigService } from '../core/config.service';
-import { TREND_TEXT, agentLabel, formatDate, formatScore } from '../core/format';
+import { TREND_TEXT, agentLabel, formatDate, formatScore, formatTokens } from '../core/format';
 import { ScoreChart } from '../shared/score-chart';
 import { ViewState } from '../shared/view-state';
 
@@ -29,8 +29,31 @@ import { ViewState } from '../shared/view-state';
           @let o = overview.value();
           <dl class="stats">
             <div class="stat"><dt>Prompts</dt><dd>{{ o.prompts }}</dd></div>
-            <div class="stat stat-warn"><dt>To improve</dt><dd>{{ o.toImprove }}</dd></div>
+            <div class="stat stat-warn">
+              <dt>
+                <a class="card-link" routerLink="/history" [queryParams]="{ improve: 1, sort: 'score' }">To improve</a>
+              </dt>
+              <dd>{{ o.toImprove }}</dd>
+              @if (o.toImprove) {
+                <!-- On a team, private-mode members add to the count but share no prompts, so the list can be shorter. -->
+                <dd class="stat-hint" aria-hidden="true">{{ team() ? 'Show the shared ones →' : 'Show them →' }}</dd>
+              }
+            </div>
             <div class="stat"><dt>Average score <small>(lower is better)</small></dt><dd>{{ fmt(o.averageScore) }}</dd></div>
+            @if (o.usage; as u) {
+              <div class="stat">
+                <dt>Tokens used</dt>
+                <dd>{{ tokens(u.tokens) }}</dd>
+                <dd class="stat-hint">across {{ u.prompts }} prompt{{ u.prompts === 1 ? '' : 's' }}</dd>
+              </div>
+              <div class="stat stat-warn">
+                <dt>
+                  <a class="card-link" routerLink="/history" [queryParams]="{ improve: 1, sort: 'score' }">Spent on corrections</a>
+                </dt>
+                <dd>{{ tokens(u.correctionTokens) }}</dd>
+                <dd class="stat-hint">{{ pct(u.correctionTokens, u.tokens) }}% of tokens</dd>
+              </div>
+            }
             @if (!team()) {
               <div class="stat"><dt>Deleted</dt><dd>{{ o.deleted }}</dd></div>
             }
@@ -50,6 +73,11 @@ import { ViewState } from '../shared/view-state';
               </div>
             }
           </dl>
+          @if (o.usage) {
+            <p class="muted small stats-note">
+              Token usage comes from Claude Code and Codex logs; subagent work isn't counted.
+            </p>
+          }
         }
       </app-view-state>
     </section>
@@ -151,6 +179,10 @@ export class OverviewView {
   );
 
   protected readonly fmt = formatScore;
+  protected readonly tokens = formatTokens;
+  protected pct(part: number, total: number): number {
+    return total ? Math.round((part / total) * 100) : 0;
+  }
   protected readonly fmtDate = formatDate;
   protected trendText(d: Digest): string {
     return TREND_TEXT[d.trend];

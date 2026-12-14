@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
-import type { RawTurn } from '../core/index.js';
+import { totalTokens, type RawTurn } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 import { listFiles } from '../util/fs.js';
@@ -17,6 +17,16 @@ const SessionMeta = z
   .object({ id: z.string().optional(), cwd: z.string().optional(), source: z.unknown().optional() })
   .passthrough();
 const TurnContext = z.object({ cwd: z.string().optional() }).passthrough();
+const Count = z.number().int().nonnegative().catch(0).default(0);
+const TokenCount = z.object({
+  info: z
+    .object({
+      last_token_usage: z.object({ input_tokens: Count, cached_input_tokens: Count, cache_write_input_tokens: Count, output_tokens: Count }).optional(),
+      total_token_usage: z.object({ total_tokens: z.number() }).optional().catch(undefined),
+    })
+    .nullish()
+    .catch(null),
+});
 const Message = z.object({
   type: z.literal('message'),
   role: z.string(),
@@ -70,6 +80,7 @@ export function readCodex(source: string): ReadResult {
   const turns: RawTurn[] = [];
   let skipped = 0;
   let subagent = false;
+  let runningTotal: number | null = null;
 
   readFileSync(source, 'utf8')
     .split('\n')
@@ -109,6 +120,26 @@ export function readCodex(source: string): ReadResult {
         return;
       }
       const kind = (payload as { type?: unknown } | null)?.type;
+      // Tokens of the response just finished. OpenAI's input count includes cached tokens; split them out.
+      // Codex repeats the last snapshot on rate-limit updates: the session's running total then hasn't moved, so skip it.
+      if (type === 'event_msg' && kind === 'token_count') {
+        const info = TokenCount.safeParse(payload).data?.info;
+        const last = info?.last_token_usage;
+        const total = info?.total_token_usage?.total_tokens;
+        if (total !== undefined) {
+          if (total === runningTotal) return;
+          runningTotal = total;
+        }
+        const ms = timestamp ? Date.parse(timestamp) : NaN;
+        if (last && !Number.isNaN(ms)) {
+          const cacheRead = Math.min(last.cached_input_tokens, last.input_tokens);
+          const usage = { input: last.input_tokens - cacheRead, output: last.output_tokens, cacheWrite: last.cache_write_input_tokens, cacheRead };
+          if (totalTokens(usage) > 0) {
+            turns.push({ agent: 'codex', sessionId, index, timestamp: new Date(ms).toISOString(), role: 'assistant', text: '', cwd, signal: 'usage', usage });
+          }
+        }
+        return;
+      }
       // The developer stopped the turn (Esc / Ctrl+C). Other abort reasons are not the developer's doing.
       if (type === 'event_msg' && kind === 'turn_aborted') {
         const ms = timestamp ? Date.parse(timestamp) : NaN;

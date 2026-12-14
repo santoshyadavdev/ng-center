@@ -69,6 +69,22 @@ async function counts(db: Queryable, repo: string, column: 'findings' | 'agents'
   );
 }
 
+/** Token usage over every developer's summaries, in the local Overview.usage shape. Undefined when none was synced. */
+async function usageTotals(db: Queryable, repo: string) {
+  const [row] = await db.query<{ prompts: number; tokens: number; correction_tokens: number }>(
+    `SELECT coalesce(sum(usage_prompts), 0)::int AS prompts, coalesce(sum(tokens), 0)::float8 AS tokens,
+            coalesce(sum(correction_tokens), 0)::float8 AS correction_tokens
+     FROM day_summaries WHERE repo = $1`,
+    [repo],
+  );
+  if (!row?.prompts) return undefined;
+  return {
+    prompts: row.prompts,
+    tokens: Number(row.tokens),
+    correctionTokens: Number(row.correction_tokens),
+  };
+}
+
 export async function teamOverview(db: Queryable, repo: string) {
   const t = await totals(db, repo);
   const byAgent: Record<string, number> = {};
@@ -77,6 +93,7 @@ export async function teamOverview(db: Queryable, repo: string) {
   const [latest] = await db.query<{ ts: string | null }>('SELECT askright_iso(max(timestamp)) AS ts FROM prompts WHERE repo = $1', [repo]);
   let lastPromptAt = t.last_day ? `${t.last_day}T00:00:00.000Z` : null;
   if (latest?.ts && (lastPromptAt === null || latest.ts > lastPromptAt)) lastPromptAt = latest.ts;
+  const usage = await usageTotals(db, repo);
   return {
     repo,
     prompts: t.prompts,
@@ -85,6 +102,7 @@ export async function teamOverview(db: Queryable, repo: string) {
     averageScore: avg(t.score_sum, t.prompts),
     lastPromptAt,
     byAgent,
+    ...(usage ? { usage } : {}),
   };
 }
 
@@ -179,6 +197,8 @@ export interface PromptQuery {
   q?: string;
   agent?: string;
   since?: string;
+  /** Only prompts with a score above 0. */
+  improve?: boolean;
   sort: 'recent' | 'score';
   limit: number;
   offset: number;
@@ -196,14 +216,15 @@ export async function teamPrompts(db: Queryable, repo: string, query: PromptQuer
   let where = 'repo = $1';
   if (query.agent) where += ` AND agent = $${params.push(query.agent)}`;
   if (query.since) where += ` AND timestamp >= $${params.push(query.since)}::timestamptz`;
+  if (query.improve) where += ' AND score > 0';
   if (query.q !== undefined) {
     const ts = toTsQuery(query.q);
     if (ts) where += ` AND search @@ to_tsquery('simple', $${params.push(ts)})`;
   }
   const [count] = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM prompts WHERE ${where}`, params);
   const order = query.sort === 'score' ? 'score DESC, timestamp DESC, id' : 'timestamp DESC, id';
-  const rows = await db.query<{ id: string; ts: string; agent: string; text: string; follow_ups: string[]; outcome: string; score: number; findings: Array<Record<string, string>> }>(
-    `SELECT id, askright_iso(timestamp) AS ts, agent, text, follow_ups, outcome, score, findings
+  const rows = await db.query<{ id: string; ts: string; agent: string; text: string; follow_ups: string[]; outcome: string; score: number; findings: Array<Record<string, string>>; usage: unknown }>(
+    `SELECT id, askright_iso(timestamp) AS ts, agent, text, follow_ups, outcome, score, findings, usage
      FROM prompts WHERE ${where} ORDER BY ${order} LIMIT $${params.push(query.limit)} OFFSET $${params.push(query.offset)}`,
     params,
   );
@@ -222,6 +243,7 @@ export async function teamPrompts(db: Queryable, repo: string, query: PromptQuer
       outcome: r.outcome,
       score: r.score,
       findings: r.findings.map((f) => ({ ruleId: f.ruleId ?? '', severity: f.severity ?? 'info', message: f.message ?? '', evidence: f.evidence ?? '', guidance: RULE_INFO[f.ruleId ?? '']?.guidance ?? '' })),
+      ...(r.usage ? { usage: r.usage } : {}),
     })),
   };
 }

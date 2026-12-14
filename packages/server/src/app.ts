@@ -253,8 +253,10 @@ export function createApp(opts: AppOptions): { server: Server; handle: (req: Inc
         const limit = intParam(q.get('limit'), 50, 500);
         const offset = intParam(q.get('offset'), 0, 1_000_000);
         const since = q.get('since') ? parseSince(q.get('since')!, now()).toISOString() : undefined;
+        const improve = q.get('improve') || '0';
+        if (improve !== '0' && improve !== '1') throw new HttpError(400, `Invalid flag "${improve}"`);
         const { repo } = await withRepo(req, url);
-        return ok(await teamPrompts(db, repo, { q: q.get('q') ?? undefined, agent, since, sort, limit, offset }));
+        return ok(await teamPrompts(db, repo, { q: q.get('q') ?? undefined, agent, since, improve: improve === '1', sort, limit, offset }));
       }
       if (method === 'GET' && sub === '/scores') {
         const bucket = q.get('bucket') || 'day';

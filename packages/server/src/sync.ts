@@ -79,9 +79,13 @@ export async function applySync(db: Db, s: Parsed, uploader: string | null): Pro
     await tx.query('DELETE FROM day_summaries WHERE repo = $1 AND developer_id = $2', dev);
     if (s.days.length) {
       await tx.query(
-        `INSERT INTO day_summaries (repo, developer_id, day, prompts, score_sum, to_improve, findings, agents, uploader_login)
-         SELECT $1, $2, x.day, x.prompts, x."scoreSum", x."toImprove", x.findings, x.agents, $3
-         FROM jsonb_to_recordset($4::jsonb) AS x(day date, prompts int, "scoreSum" int, "toImprove" int, findings jsonb, agents jsonb)`,
+        // Usage fields are optional (older clients); a missing one is 0.
+        `INSERT INTO day_summaries (repo, developer_id, day, prompts, score_sum, to_improve, findings, agents, uploader_login,
+                                    usage_prompts, tokens, correction_tokens)
+         SELECT $1, $2, x.day, x.prompts, x."scoreSum", x."toImprove", x.findings, x.agents, $3,
+                coalesce(x."usagePrompts", 0), coalesce(x.tokens, 0), coalesce(x."correctionTokens", 0)
+         FROM jsonb_to_recordset($4::jsonb) AS x(day date, prompts int, "scoreSum" int, "toImprove" int, findings jsonb, agents jsonb,
+                                                 "usagePrompts" int, tokens bigint, "correctionTokens" bigint)`,
         [...dev, uploader, JSON.stringify(s.days)],
       );
     }
@@ -94,12 +98,12 @@ export async function applySync(db: Db, s: Parsed, uploader: string | null): Pro
       if (s.prompts.length) {
         // A prompt id held by another developer (or another uploader) is left alone.
         const rows = await tx.query(
-          `INSERT INTO prompts AS p (repo, id, developer_id, timestamp, agent, text, follow_ups, outcome, score, findings, uploader_login)
-           SELECT $1, x.id, $2, x.timestamp, x.agent, x.text, x."followUps", x.outcome, x.score, x.findings, $3
-           FROM jsonb_to_recordset($4::jsonb) AS x(id text, timestamp timestamptz, agent text, text text, "followUps" jsonb, outcome text, score int, findings jsonb)
+          `INSERT INTO prompts AS p (repo, id, developer_id, timestamp, agent, text, follow_ups, outcome, score, findings, usage, uploader_login)
+           SELECT $1, x.id, $2, x.timestamp, x.agent, x.text, x."followUps", x.outcome, x.score, x.findings, x.usage, $3
+           FROM jsonb_to_recordset($4::jsonb) AS x(id text, timestamp timestamptz, agent text, text text, "followUps" jsonb, outcome text, score int, findings jsonb, usage jsonb)
            ON CONFLICT (repo, id) DO UPDATE SET
              timestamp = excluded.timestamp, agent = excluded.agent, text = excluded.text, follow_ups = excluded.follow_ups,
-             outcome = excluded.outcome, score = excluded.score, findings = excluded.findings,
+             outcome = excluded.outcome, score = excluded.score, findings = excluded.findings, usage = excluded.usage,
              uploader_login = excluded.uploader_login, received_at = now()
            WHERE p.developer_id = excluded.developer_id
              AND ($3::text IS NULL OR p.uploader_login IS NULL OR p.uploader_login = $3)

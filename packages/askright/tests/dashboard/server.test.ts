@@ -72,6 +72,10 @@ test('overview, prompts with search, sort, filters and paging', async () => {
   const page = await (await api('/api/prompts?sort=score&limit=2')).json();
   expect(page.total).toBe(3);
   expect(page.items.map((p: { shortId: string }) => p.shortId)).toEqual(['cccccccc', 'aaaaaaaa']);
+  const toImprove = await (await api('/api/prompts?improve=1&sort=score')).json();
+  expect(toImprove.total).toBe(2);
+  expect(toImprove.items.map((p: { score: number }) => p.score > 0)).toEqual([true, true]);
+  expect((await api('/api/prompts?improve=yes')).status).toBe(400);
   const found = await (await api('/api/prompts?q=rout')).json();
   expect(found.items.map((p: { text: string }) => p.text)).toEqual(['fix the router guards', 'fix the router again']);
   const recent = await (await api('/api/prompts?since=36h')).json();
