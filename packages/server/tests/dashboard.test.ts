@@ -189,6 +189,13 @@ describe('GET /api/prompts', () => {
     expect(ids((await get('/api/prompts?repo=acme/web&sort=score')).body)).toEqual(['p3', 'p1', 'p2']);
   });
 
+  it('keeps only prompts to improve (score above 0)', async () => {
+    const page = (await get('/api/prompts?repo=acme/web&improve=1&sort=score')).body;
+    expect(ids(page)).toEqual(['p3', 'p1']);
+    expect(page.total).toBe(2);
+    expect((await get('/api/prompts?repo=acme/web&improve=yes')).status).toBe(400);
+  });
+
   it('searches text and follow-ups, prefix on the last word', async () => {
     expect(ids((await get('/api/prompts?repo=acme/web&q=signal')).body)).toEqual(['p1', 'p3']);
     expect(ids((await get('/api/prompts?repo=acme/web&q=rout')).body)).toEqual(['p1']);

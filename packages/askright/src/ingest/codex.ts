@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
-import type { RawTurn } from '../core/index.js';
+import { responseUsage, totalTokens, type RawTurn } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 import { listFiles } from '../util/fs.js';
@@ -16,7 +16,16 @@ const Line = z.object({ timestamp: z.string().optional(), type: z.string(), payl
 const SessionMeta = z
   .object({ id: z.string().optional(), cwd: z.string().optional(), source: z.unknown().optional() })
   .passthrough();
-const TurnContext = z.object({ cwd: z.string().optional() }).passthrough();
+const TurnContext = z.object({ cwd: z.string().optional(), model: z.string().optional().catch(undefined) }).passthrough();
+const Count = z.number().int().nonnegative().catch(0).default(0);
+const TokenCount = z.object({
+  info: z
+    .object({
+      last_token_usage: z.object({ input_tokens: Count, cached_input_tokens: Count, cache_write_input_tokens: Count, output_tokens: Count }).optional(),
+    })
+    .nullish()
+    .catch(null),
+});
 const Message = z.object({
   type: z.literal('message'),
   role: z.string(),
@@ -67,6 +76,7 @@ function isSubagentSource(source: unknown): boolean {
 export function readCodex(source: string): ReadResult {
   let sessionId = FILE_ID.exec(basename(source))?.[1] ?? basename(source, '.jsonl');
   let cwd: string | null = null;
+  let model: string | undefined;
   const turns: RawTurn[] = [];
   let skipped = 0;
   let subagent = false;
@@ -106,9 +116,29 @@ export function readCodex(source: string): ReadResult {
       if (type === 'turn_context') {
         const ctx = TurnContext.safeParse(payload);
         if (ctx.success && ctx.data.cwd) cwd = ctx.data.cwd;
+        if (ctx.success && ctx.data.model) model = ctx.data.model;
         return;
       }
       const kind = (payload as { type?: unknown } | null)?.type;
+      // Tokens of the response just finished. OpenAI's input count includes cached tokens; split them out.
+      if (type === 'event_msg' && kind === 'token_count') {
+        const last = TokenCount.safeParse(payload).data?.info?.last_token_usage;
+        const ms = timestamp ? Date.parse(timestamp) : NaN;
+        if (last && !Number.isNaN(ms)) {
+          const cacheRead = Math.min(last.cached_input_tokens, last.input_tokens);
+          const usage = responseUsage(model, {
+            input: last.input_tokens - cacheRead,
+            output: last.output_tokens,
+            cacheWrite5m: last.cache_write_input_tokens,
+            cacheWrite1h: 0,
+            cacheRead,
+          });
+          if (totalTokens(usage) > 0) {
+            turns.push({ agent: 'codex', sessionId, index, timestamp: new Date(ms).toISOString(), role: 'assistant', text: '', cwd, signal: 'usage', usage });
+          }
+        }
+        return;
+      }
       // The developer stopped the turn (Esc / Ctrl+C). Other abort reasons are not the developer's doing.
       if (type === 'event_msg' && kind === 'turn_aborted') {
         const ms = timestamp ? Date.parse(timestamp) : NaN;

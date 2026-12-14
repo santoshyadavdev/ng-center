@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { AgentId, Finding, Outcome, PromptEvent, Severity } from '../core/index.js';
+import type { AgentId, Finding, Outcome, PromptEvent, PromptUsage, Severity } from '../core/index.js';
 
 export interface StoredEvent extends PromptEvent {
   findings: Finding[];
@@ -47,7 +47,8 @@ const SCHEMA = `
     follow_ups text not null,
     outcome text not null,
     source text,
-    interruptions integer not null default 0
+    interruptions integer not null default 0,
+    usage text
   );
   create table if not exists findings (
     event_id text not null references events(id) on delete cascade,
@@ -106,6 +107,7 @@ interface EventRow {
   follow_ups: string;
   outcome: Outcome;
   interruptions: number;
+  usage: string | null;
 }
 
 /** Turn free text into a safe FTS5 query: each word quoted, the last one as a prefix. Null for no words. */
@@ -143,6 +145,8 @@ export class Store {
       if (!columns.some((c) => c.name === 'interruptions')) {
         this.db.exec('alter table events add column interruptions integer not null default 0');
       }
+      // Databases from before token usage was recorded. Scans fill it in as session logs are read again.
+      if (!columns.some((c) => c.name === 'usage')) this.db.exec('alter table events add column usage text');
       // A rewrites table from a pre-release build, without prompt_text: its rows can't be checked, so start over.
       const rewriteColumns = this.db.prepare('pragma table_info(rewrites)').all() as Array<{ name: string }>;
       if (!rewriteColumns.some((c) => c.name === 'prompt_text')) {
@@ -189,6 +193,7 @@ export class Store {
       followUps: JSON.parse(r.follow_ups) as string[],
       outcome: r.outcome,
       ...(r.interruptions > 0 ? { interruptions: r.interruptions } : {}),
+      ...(r.usage ? { usage: JSON.parse(r.usage) as PromptUsage } : {}),
       findings: (
         findingsStmt.all(r.id) as unknown as Array<{ rule_id: string; severity: Severity; message: string; evidence: string }>
       ).map((f) => ({ ruleId: f.rule_id, severity: f.severity, message: f.message, evidence: f.evidence })),
@@ -456,14 +461,14 @@ export class Store {
     }
     this.db
       .prepare(
-        `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source, interruptions)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `insert into events (id, agent, session_id, timestamp, repo, text, follow_ups, outcome, source, interruptions, usage)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          on conflict(id) do update set agent = excluded.agent, session_id = excluded.session_id,
            timestamp = excluded.timestamp, repo = excluded.repo, text = excluded.text,
            follow_ups = excluded.follow_ups, outcome = excluded.outcome, source = excluded.source,
-           interruptions = excluded.interruptions`,
+           interruptions = excluded.interruptions, usage = excluded.usage`,
       )
-      .run(e.id, e.agent, e.sessionId, e.timestamp, e.repo, e.text, JSON.stringify(e.followUps), e.outcome, source, e.interruptions ?? 0);
+      .run(e.id, e.agent, e.sessionId, e.timestamp, e.repo, e.text, JSON.stringify(e.followUps), e.outcome, source, e.interruptions ?? 0, e.usage ? JSON.stringify(e.usage) : null);
     this.db.prepare('delete from findings where event_id = ?').run(e.id);
     const insert = this.db.prepare(
       'insert into findings (event_id, rule_id, severity, message, evidence) values (?, ?, ?, ?, ?)',

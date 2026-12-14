@@ -202,6 +202,15 @@ small, .small { font-size: 0.85em; }
 .stat dd { margin: 0.3rem 0 0; font-size: 1.85rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .stat dd small { font-size: 0.8rem; font-weight: 400; color: var(--muted); letter-spacing: 0; }
 .stat-warn dd { color: var(--warn); }
+/* A stat that opens a filtered list: the dt link's hit area stretches over the whole card. */
+.stat:has(a.card-link) { position: relative; transition: border-color 120ms ease; }
+.stat:has(a.card-link):hover, .stat:has(a.card-link:focus-visible) { border-color: var(--border-strong); }
+.stat a.card-link { color: inherit; text-decoration: none; }
+.stat a.card-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.stat a.card-link:focus-visible { outline: none; }
+.stat:has(a.card-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.stat dd.stat-hint { margin-top: 0.35rem; font-size: 0.8rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.stat:has(a.card-link):hover dd.stat-hint { color: var(--text); }
 
 .stat .agent-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; margin: 0.7rem 0 0.6rem; }
 .agent-bar span { display: block; }
@@ -304,6 +313,33 @@ select, input[type='text'], input[type='search'] {
 .rewrite { margin: 0.75rem 0 0.25rem; padding: 0.6rem 0.8rem; border-inline-start: 3px solid var(--good); border-radius: var(--radius-sm); background: var(--good-soft); }
 .rewrite-label { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--good); }
 .rewrite-text { margin: 0; font-family: var(--mono); font-size: 0.875rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+/* Token usage: total, then first answer vs corrections. The bar is decorative; the legend carries the numbers. */
+.usage { margin: 0.75rem 0 0.25rem; padding-top: 0.65rem; border-top: 1px solid var(--border); font-size: 0.85rem; }
+.usage-line { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; font-variant-numeric: tabular-nums; }
+.usage-corr { margin-inline-start: auto; color: var(--warn); }
+.usage-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 0.5rem 0 0.4rem; gap: 2px; }
+.u-first { background: var(--accent); }
+.u-corr { background: var(--warn); }
+.usage-legend { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.78rem; color: var(--muted); }
+.swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; vertical-align: 0; }
+
+/* Before and after a rewrite: side by side when the card is wide enough, stacked otherwise. */
+.prompt-card { container-type: inline-size; }
+.before-after { display: grid; gap: 0.6rem; margin: 0.75rem 0 0.25rem; }
+@container (min-width: 34rem) { .before-after { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ba-note { grid-column: 1 / -1; } }
+.ba-before, .ba-after { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--inset); }
+.ba-after { border-color: color-mix(in srgb, var(--good) 45%, transparent); background: var(--good-soft); }
+.ba-label { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--text-2); }
+.ba-after .ba-label { color: var(--good); }
+.ba-sub { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.ba-follow-ups { margin: 0; padding-inline-start: 1.1rem; font-family: var(--mono); font-size: 0.82rem; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ba-foot { margin-top: auto; padding-top: 0.5rem; border-top: 1px solid var(--border); display: grid; gap: 0.1rem; }
+.ba-figure { margin: 0; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ba-cost { margin: 0; font-size: 0.85rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ba-save { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--good); font-weight: 500; }
+.ba-note { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.stats-note { margin: -0.6rem 0 1.25rem; }
+
 .follow-ups { margin: 0.6rem 0 0.25rem; }
 .follow-ups summary { cursor: pointer; color: var(--text-2); }
 .follow-ups ol { margin: 0.5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-2); }

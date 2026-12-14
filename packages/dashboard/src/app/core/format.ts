@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiError, ApiPrompt, Digest, Mode } from '../api.types';
+import { ApiError, ApiPrompt, ApiTokenUsage, Digest, Mode } from '../api.types';
 
 export const EXPIRED_MESSAGE = 'This page needs the link `askright dashboard` prints, which changes on every run. Run `askright dashboard` again and open its link.';
 /** Team mode 401 (the shell also drops the session and shows sign-in). */
@@ -47,6 +47,21 @@ export function codeParts(text: string): Array<{ code: boolean; text: string }> 
 export function formatScore(score: number): string {
   return Number.isInteger(score) ? String(score) : score.toFixed(1);
 }
+
+/** 950, 84k, 1.2M. */
+export function formatTokens(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 1_000_000) return `${Math.round(n / 1000)}k`;
+  return `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0)}M`;
+}
+
+/** ~$0.41, ~$18, <$0.01. Always an estimate at API prices, so always "~". */
+export function formatUsd(usd: number): string {
+  if (usd > 0 && usd < 0.01) return '<$0.01';
+  return `~$${usd < 10 ? usd.toFixed(2) : Math.round(usd).toLocaleString()}`;
+}
+
+export const tokensOf = (u: ApiTokenUsage) => u.input + u.output + u.cacheWrite + u.cacheRead;
 
 export function formatDate(iso: string | null): string {
   if (!iso) return 'never';

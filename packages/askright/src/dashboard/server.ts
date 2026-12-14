@@ -102,6 +102,13 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
     return Math.min(n, max);
   };
 
+  /** `1` = on; absent, empty or `0` = off. */
+  const flagParam = (value: string | null): boolean => {
+    if (value === null || value === '' || value === '0') return false;
+    if (value === '1') return true;
+    throw new HttpError(400, `Invalid flag "${value}"`);
+  };
+
   function api(req: IncomingMessage, url: URL): unknown {
     const path = url.pathname.replace(/^\/api/, '');
     const q = url.searchParams;
@@ -113,10 +120,12 @@ export function createDashboardServer(opts: DashboardOptions): { server: Server;
       if (agent && !AGENTS.has(agent)) throw new HttpError(400, `Unknown agent "${agent}"`);
       const sort = q.get('sort') ?? 'recent';
       if (sort !== 'recent' && sort !== 'score') throw new HttpError(400, `Unknown sort "${sort}"`);
+      const improve = flagParam(q.get('improve'));
       const limit = intParam(q.get('limit'), 50, 500);
       const offset = intParam(q.get('offset'), 0, Number.MAX_SAFE_INTEGER);
       return withStore((s): PromptPage => {
-        const events = s.listEvents({ agent: agent as AgentId | undefined, since: since(q.get('since')), q: q.get('q') ?? undefined });
+        let events = s.listEvents({ agent: agent as AgentId | undefined, since: since(q.get('since')), q: q.get('q') ?? undefined });
+        if (improve) events = events.filter((e) => weaknessScore(e) > 0);
         if (sort === 'score') events.sort((a, b) => weaknessScore(b) - weaknessScore(a) || b.timestamp.localeCompare(a.timestamp));
         const rewrites = s.rewrites();
         return { total: events.length, items: events.slice(offset, offset + limit).map((e) => toApiPrompt(e, rewrites.get(e.id))) };

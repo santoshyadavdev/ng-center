@@ -1,4 +1,4 @@
-import { stableId, type Outcome, type PromptEvent, type RawTurn } from '../core/index.js';
+import { addUsage, emptyUsage, stableId, type Outcome, type PromptEvent, type PromptUsage, type RawTurn } from '../core/index.js';
 
 const CORRECTION =
   /^\s*(no\b|nope\b|don['’]?t\b|do not\b|instead\b|actually\b|wrong\b|still\b|stop\b|that['’]?s (not|wrong)|it (didn['’]?t|doesn['’]?t|still)|not (what|like)|why did you)|\buse .+ instead\b|\bthat (broke|failed)\b/i;
@@ -18,6 +18,7 @@ interface Draft {
   followUps: string[];
   replied: boolean;
   interruptions: number;
+  usage: PromptUsage | null;
 }
 
 /** Whether two working directories belong to the same repo. Default: the same directory. */
@@ -44,6 +45,16 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
     const drafts: Draft[] = [];
 
     for (const t of list) {
+      if (t.signal === 'usage') {
+        // Tokens count on the prompt being answered: its first answer until a correction or interruption, then
+        // corrections. Usage before any prompt (a resumed session) belongs to no prompt.
+        if (current && t.usage) {
+          const u = (current.usage ??= { first: emptyUsage(), corrections: emptyUsage() });
+          if (current.followUps.length || current.interruptions) u.corrections = addUsage(u.corrections, t.usage);
+          else u.first = addUsage(u.first, t.usage);
+        }
+        continue;
+      }
       if (t.signal === 'interrupt') {
         if (current) current.interruptions++;
         // The agent was working on it, so a correction typed right after counts as a follow-up.
@@ -58,7 +69,7 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
       if (current && repliedSinceUser && isCorrection(t.text) && sameRepo(current.first.cwd, t.cwd)) {
         current.followUps.push(t.text);
       } else {
-        current = { first: t, followUps: [], replied: false, interruptions: 0 };
+        current = { first: t, followUps: [], replied: false, interruptions: 0, usage: null };
         drafts.push(current);
       }
       repliedSinceUser = false;
@@ -76,6 +87,7 @@ export function buildEvents(turns: RawTurn[], sameRepo: SameRepo = (a, b) => a =
         followUps: d.followUps,
         outcome,
         ...(d.interruptions > 0 ? { interruptions: d.interruptions } : {}),
+        ...(d.usage ? { usage: d.usage } : {}),
       });
     }
   }

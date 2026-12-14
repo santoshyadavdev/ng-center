@@ -34,6 +34,8 @@ const SCHEMA = `
   );
 `;
 
+export const READER_VERSION = 1;
+
 export class StateStore {
   private readonly db: DatabaseSync;
 
@@ -42,6 +44,14 @@ export class StateStore {
     this.db = new DatabaseSync(path);
     this.db.exec('pragma journal_mode = wal; pragma busy_timeout = 5000;');
     this.db.exec(SCHEMA);
+    // Raise READER_VERSION when the readers learn to take something new from logs they have already read (v1: token
+    // usage). Forgetting the checkpoints makes the next scan read every log again; prompts are replaced by id, so
+    // deleted prompts stay deleted and rewrites stay attached.
+    const { user_version: version } = this.db.prepare('pragma user_version').get() as { user_version: number };
+    if (version < READER_VERSION) {
+      this.clearCheckpoints();
+      this.db.exec(`pragma user_version = ${READER_VERSION}`);
+    }
   }
 
   getCheckpoint(source: string): number | null {

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
 import { ApiPrompt, PromptPage } from '../api.types';
 import { TOKEN_HEADER } from '../core/api.service';
 import { ConfigService } from '../core/config.service';
@@ -18,7 +19,7 @@ describe('HistoryView', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     TestBed.inject(ConfigService).config.set({ mode: 'local', apiBase: 'http://api', token: 'tok' });
     http = TestBed.inject(HttpTestingController);
   });
@@ -54,6 +55,21 @@ describe('HistoryView', () => {
     next.flush({ total: 0, items: [] });
     await fixture.whenStable();
     expect(el.textContent).toContain('No prompts match these filters');
+  });
+
+  it('filters to prompts to improve, and opens with that filter from the URL', async () => {
+    await TestBed.inject(Router).navigateByUrl('/?improve=1&sort=score');
+    const { fixture, el } = await setup();
+    const req = http.expectOne((r) => r.url === 'http://api/api/prompts');
+    expect(req.request.params.get('improve')).toBe('1');
+    expect(req.request.params.get('sort')).toBe('score');
+    req.flush({ total: 0, items: [] });
+    await fixture.whenStable();
+    expect(el.querySelector('button[aria-pressed="true"]')?.textContent).toBe('To improve');
+
+    ([...el.querySelectorAll('button')].find((b) => b.textContent === 'All prompts') as HTMLButtonElement).click();
+    TestBed.tick();
+    expect(http.expectOne((r) => r.url === 'http://api/api/prompts').request.params.has('improve')).toBe(false);
   });
 
   it('shows the expired-link message on 401', async () => {

@@ -44,6 +44,33 @@ export interface ApiPrompt {
   findings: ApiFinding[];
   /** A better way to write this prompt, from the latest `/askright:review` that suggested one. Local dashboard only. */
   rewrite?: string;
+  /** Tokens the agent used on this prompt: its first answer, then corrections. Missing when the logs have none. */
+  usage?: ApiPromptUsage;
+}
+
+/** Token counts plus their cost in US dollars at API prices (null: the model has no known price, e.g. Codex). */
+export interface ApiTokenUsage {
+  input: number;
+  output: number;
+  cacheWrite: number;
+  cacheRead: number;
+  costUsd: number | null;
+}
+
+export interface ApiPromptUsage {
+  first: ApiTokenUsage;
+  corrections: ApiTokenUsage;
+}
+
+/** Usage summed over prompts. `costUsd` adds up the prompts that have a price; `unpriced` counts the rest. */
+export interface ApiUsageTotals {
+  /** Prompts with recorded usage. */
+  prompts: number;
+  tokens: number;
+  costUsd: number;
+  correctionTokens: number;
+  correctionCostUsd: number;
+  unpriced: number;
 }
 
 /** GET /api/overview */
@@ -56,11 +83,14 @@ export interface Overview {
   averageScore: number;
   lastPromptAt: string | null;
   byAgent: Record<string, number>;
+  /** Missing when no prompt has recorded usage (and on the team server). */
+  usage?: ApiUsageTotals;
 }
 
 /**
- * GET /api/prompts?q=&agent=&since=&sort=recent|score&limit=50&offset=0
+ * GET /api/prompts?q=&agent=&since=&improve=1&sort=recent|score&limit=50&offset=0
  * `q` is full-text search over prompt and follow-up text (prefix match on the last word).
+ * `improve=1` keeps only prompts with a score above 0 (the ones Overview.toImprove counts).
  * `since` is an ISO date or Nd / Nh.
  */
 export interface PromptPage {

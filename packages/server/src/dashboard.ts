@@ -179,6 +179,8 @@ export interface PromptQuery {
   q?: string;
   agent?: string;
   since?: string;
+  /** Only prompts with a score above 0. */
+  improve?: boolean;
   sort: 'recent' | 'score';
   limit: number;
   offset: number;
@@ -196,6 +198,7 @@ export async function teamPrompts(db: Queryable, repo: string, query: PromptQuer
   let where = 'repo = $1';
   if (query.agent) where += ` AND agent = $${params.push(query.agent)}`;
   if (query.since) where += ` AND timestamp >= $${params.push(query.since)}::timestamptz`;
+  if (query.improve) where += ' AND score > 0';
   if (query.q !== undefined) {
     const ts = toTsQuery(query.q);
     if (ts) where += ` AND search @@ to_tsquery('simple', $${params.push(ts)})`;
