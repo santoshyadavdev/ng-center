@@ -100,6 +100,20 @@ CREATE TABLE developers (
 );
 `,
   },
+  {
+    id: 3,
+    name: 'usage',
+    sql: `
+-- Token usage per day (numbers only; DaySummary in askright/team). Rows from older clients keep 0.
+-- Tokens are bigint: cache reads alone can pass 2^31 in a busy day.
+ALTER TABLE day_summaries
+  ADD COLUMN usage_prompts integer NOT NULL DEFAULT 0,
+  ADD COLUMN tokens bigint NOT NULL DEFAULT 0,
+  ADD COLUMN correction_tokens bigint NOT NULL DEFAULT 0;
+-- A shared prompt's usage: { first, corrections }, each with token counts. NULL when the client sent none.
+ALTER TABLE prompts ADD COLUMN usage jsonb;
+`,
+  },
 ];
 
 /** Arbitrary constant for pg_advisory_xact_lock, so replicas starting together take turns. */

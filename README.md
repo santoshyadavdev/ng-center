@@ -141,7 +141,7 @@ askright sync                                      # send now (otherwise automat
 askright suggest --team                            # team AGENTS.md suggestions; y opens a pull request as you
 ```
 
-- **What is sent.** In private mode, the default, only daily summaries are sent: counts, scores, and findings per rule. In sharing mode, prompts are also sent, with secrets already redacted and names replaced by `[NAME]`, along with your pending and approved `AGENTS.md` suggestion lines (without their reasons). Name removal is approximate: names are replaced only where they are found, which can miss some. It looks for:
+- **What is sent.** In private mode, the default, only daily summaries are sent: counts, scores, findings per rule, and token totals. In sharing mode, prompts are also sent (each with its token counts), with secrets already redacted and names replaced by `[NAME]`, along with your pending and approved `AGENTS.md` suggestion lines (without their reasons). Name removal is approximate: names are replaced only where they are found, which can miss some. It looks for:
   - your git name and email
   - your GitHub login, also as an `@` mention
   - the names of your organization's members

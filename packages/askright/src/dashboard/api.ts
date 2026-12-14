@@ -79,7 +79,7 @@ export interface Overview {
   averageScore: number;
   lastPromptAt: string | null;
   byAgent: Record<string, number>;
-  /** Missing when no prompt has recorded usage (and on the team server). */
+  /** Missing when no prompt has recorded usage. The team server sums the usage developers synced. */
   usage?: ApiUsageTotals;
 }
 

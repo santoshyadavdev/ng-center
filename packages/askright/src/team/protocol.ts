@@ -53,8 +53,22 @@ export const DaySummary = z.object({
   findings: Counts,
   /** Prompt counts by agent. */
   agents: Counts,
+  /**
+   * Token usage, counts only (the local Overview.usage, per day). Left out when no prompt that day has recorded usage,
+   * and by older clients. `usagePrompts` counts the prompts with usage.
+   */
+  usagePrompts: z.number().int().nonnegative().optional(),
+  tokens: z.number().int().nonnegative().optional(),
+  correctionTokens: z.number().int().nonnegative().optional(),
 });
 export type DaySummary = z.infer<typeof DaySummary>;
+
+const TokenUsage = z.object({
+  input: z.number().int().nonnegative(),
+  output: z.number().int().nonnegative(),
+  cacheWrite: z.number().int().nonnegative(),
+  cacheRead: z.number().int().nonnegative(),
+});
 
 /** A prompt shared in `share` mode: redacted, names removed (§8.3). */
 export const SharedPrompt = z.object({
@@ -68,6 +82,8 @@ export const SharedPrompt = z.object({
   findings: z
     .array(z.object({ ruleId: z.string().max(100), severity: z.string().max(10), message: z.string().max(1000), evidence: z.string().max(1000) }))
     .max(50),
+  /** Tokens the agent used: first answer, then corrections. Numbers only; older clients leave it out. */
+  usage: z.object({ first: TokenUsage, corrections: TokenUsage }).optional(),
 });
 export type SharedPrompt = z.infer<typeof SharedPrompt>;
 
