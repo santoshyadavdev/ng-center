@@ -3,3 +3,4 @@ dist
 *.db
 .angular
 .env
+.askright/data/
