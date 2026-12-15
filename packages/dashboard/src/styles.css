@@ -392,7 +392,7 @@ details table { margin-top: 0.75rem; }
 .score-chart .plot { position: relative; border-radius: var(--radius-sm); cursor: crosshair; }
 .score-chart .chart-tip {
   position: absolute;
-  pointer-events: none;
+  cursor: default;
   display: grid;
   gap: 0.125rem;
   padding: 0.5rem 0.625rem;
@@ -405,6 +405,8 @@ details table { margin-top: 0.75rem; }
   white-space: nowrap;
   translate: -50% calc(-100% - 0.75rem);
 }
+/* Invisible bridge over the gap down to the point, so the pointer can move onto the readout without losing it. */
+.score-chart .chart-tip::after { content: ''; position: absolute; inset: 100% 0 auto; height: calc(0.75rem + 1px); }
 .score-chart .chart-tip.edge-start { translate: 0 calc(-100% - 0.75rem); }
 .score-chart .chart-tip.edge-end { translate: -100% calc(-100% - 0.75rem); }
 .score-chart .tip-day { color: var(--muted); }

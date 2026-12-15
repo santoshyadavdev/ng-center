@@ -67,6 +67,35 @@ describe('ScoreChart', () => {
     expect(el.querySelector('.chart-tip')).toBeNull();
   });
 
+  it('opens on hover, holds while the pointer is on the readout, and closes on Escape from anywhere', async () => {
+    const fixture = TestBed.createComponent(ScoreChart);
+    fixture.componentRef.setInput('points', [
+      { start: '2026-12-01T00:00:00Z', prompts: 3, averageScore: 0.2 },
+      { start: '2026-12-02T00:00:00Z', prompts: 1, averageScore: 0.7 },
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const plot = el.querySelector<HTMLElement>('.plot')!;
+    // The plot is drawn 1:1 with the 640-wide viewBox.
+    plot.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 220 }) as DOMRect;
+    const move = async (target: Element, clientX: number) => {
+      target.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX }));
+      await fixture.whenStable();
+    };
+
+    await move(plot, 40); // nearest the first day
+    expect(el.querySelector('.chart-tip')?.textContent).toContain('Dec 1');
+
+    // Moving across the readout (here far to the right) keeps the same day.
+    await move(el.querySelector('.chart-tip')!, 630);
+    expect(el.querySelector('.chart-tip')?.textContent).toContain('Dec 1');
+
+    // Escape anywhere closes it, even though the chart never had focus.
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(el.querySelector('.chart-tip')).toBeNull();
+  });
+
   it('describes a change in score, where up is worse', () => {
     expect(describeChange(0.7, 0.2, 'Dec 1')).toEqual({ direction: 'up', text: '↑ 0.5 from 0.2 (Dec 1)' });
     expect(describeChange(0.2, 0.7, 'Dec 1').direction).toBe('down');

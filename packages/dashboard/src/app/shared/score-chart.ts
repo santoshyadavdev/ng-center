@@ -13,7 +13,7 @@ const PAD = { top: 16, right: 16, bottom: 32, left: 44 };
 @Component({
   selector: 'app-score-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'score-chart' },
+  host: { class: 'score-chart', '(document:keydown.escape)': 'dismiss()' },
   template: `
     @if (hasData()) {
       <div
@@ -141,6 +141,8 @@ export class ScoreChart {
   });
 
   protected onPointerMove(event: PointerEvent): void {
+    // Over the readout (or the gap above the point): keep the day being read.
+    if ((event.target as Element | null)?.closest?.('.chart-tip')) return;
     const pts = this.plotted();
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
     if (!pts.length || !box.width) return;
@@ -158,6 +160,11 @@ export class ScoreChart {
     this.active.set(-1);
   }
 
+  /** Escape closes the readout from anywhere, whether hover or focus opened it (WCAG 1.4.13). */
+  protected dismiss(): void {
+    if (this.active() >= 0) this.active.set(-1);
+  }
+
   protected onFocus(): void {
     if (this.active() < 0) this.active.set(this.plotted().length - 1);
   }
@@ -166,10 +173,6 @@ export class ScoreChart {
     const last = this.plotted().length - 1;
     const from = this.active() < 0 ? last : this.active();
     const next: Record<string, number> = { ArrowLeft: from - 1, ArrowRight: from + 1, Home: 0, End: last };
-    if (event.key === 'Escape') {
-      this.active.set(-1);
-      return;
-    }
     if (!(event.key in next)) return;
     event.preventDefault();
     this.active.set(Math.max(0, Math.min(last, next[event.key])));
