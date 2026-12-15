@@ -1,0 +1,39 @@
+---
+title: Let your agent set it up
+description: Paste one line into Claude Code, Codex, Copilot CLI or Grok Build and it installs and sets up askright for you.
+sidebar:
+  order: 3
+---
+
+Your coding agent can do the whole setup. Open it in the repo you want to coach and paste:
+
+```text
+Read https://askright.dev/setup.md and follow it to set up askright in this repo.
+```
+
+The agent installs the CLI, runs `askright init`, installs the Claude Code plugin if you use Claude Code, checks the result with `askright doctor`, and tells you what changed. It commits nothing.
+
+It stops and asks you when:
+
+- Node.js is older than 22.13 (it won't change your Node version)
+- askright has to be built from source
+- the Claude Code plugin has to be installed with `/plugin` commands it can't run itself
+
+## Team mode
+
+If the repo already has `.askright/team.json`, the same line also connects it to your team server. Two steps stay with you:
+
+- **Signing in.** `askright login` opens GitHub in your browser; the agent asks you to run it.
+- **Sharing prompts.** The agent leaves privacy at `private` (only daily summaries are sent). Run `askright privacy share` yourself if you want to share redacted prompts.
+
+To connect a repo for the first time, give the agent your server's URL:
+
+```text
+Read https://askright.dev/setup.md and set up askright in this repo with the team server https://askright.example.com.
+```
+
+It runs `askright init --team <url>` and asks before committing `.askright/team.json` and `.claude/settings.json`.
+
+## What the agent reads
+
+[`setup.md`](https://askright.dev/setup.md) is plain Markdown written for agents. Read it first if you want to see exactly what will run.

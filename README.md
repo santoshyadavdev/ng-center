@@ -20,7 +20,15 @@ Building it from source needs more, because the Angular CLI that builds the dash
 
 ## Install
 
-From the first release (0.3.0) on:
+**Let your agent do it.** In Claude Code, Codex, Copilot CLI or Grok Build, open your repo and paste:
+
+```text
+Read https://askright.dev/setup.md and follow it to set up askright in this repo.
+```
+
+It installs the CLI, sets up the repo and the Claude Code plugin, and commits nothing. See [`setup.md`](packages/docs/public/setup.md) for exactly what it runs.
+
+To do it yourself: from the first release (0.3.0) on:
 
 ```bash
 npm install -g askright
