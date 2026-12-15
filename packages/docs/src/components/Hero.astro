@@ -28,20 +28,6 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
         </div>
       )
     }
-    <div class="ar-start" role="group" aria-labelledby="ar-start-title">
-      <p id="ar-start-title" class="ar-start__title">Two ways to start</p>
-      <div class="ar-start__row ar-start__row--agent">
-        <span class="ar-start__label">Ask your agent <span class="ar-start__new">New</span></span>
-        <code id="hero-agent-prompt" class="ar-start__code">Read https://askright.dev/setup.md and follow it to set up askright in this repo.</code>
-        <CopyButton for="hero-agent-prompt" label="Copy prompt" />
-      </div>
-      <div class="ar-start__row">
-        <span class="ar-start__label">Or install it yourself</span>
-        <code id="hero-install" class="ar-start__code">npm install -g askright</code>
-        <CopyButton for="hero-install" label="Copy command" />
-      </div>
-      <a class="ar-start__more" href="/getting-started/agent-setup/">What the agent does, and where it asks you first →</a>
-    </div>
   </div>
 
   <figure class="terminal" aria-labelledby="terminal-caption">
@@ -62,6 +48,21 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
          built-in control flow (@if/@for/@switch).</pre>
     <figcaption id="terminal-caption" class="terminal__caption">The prompts most worth improving, with the rule each one broke.</figcaption>
   </figure>
+
+  <div class="ar-start" role="group" aria-labelledby="ar-start-title">
+    <p id="ar-start-title" class="ar-start__title">Two ways to start</p>
+    <div class="ar-start__row ar-start__row--agent">
+      <span class="ar-start__label">Ask your agent <span class="ar-start__new">New</span></span>
+      <code id="hero-agent-prompt" class="ar-start__code">Read https://askright.dev/setup.md and follow it to set up askright in this repo.</code>
+      <CopyButton for="hero-agent-prompt" label="Copy prompt" />
+    </div>
+    <div class="ar-start__row">
+      <span class="ar-start__label">Or install it yourself</span>
+      <code id="hero-install" class="ar-start__code">npm install -g askright</code>
+      <CopyButton for="hero-install" label="Copy command" />
+    </div>
+    <a class="ar-start__more" href="/getting-started/agent-setup/">What the agent does, and where it asks you first →</a>
+  </div>
 </div>
 
 <!-- Copy buttons. A plain file, not a bundled script: Astro can't bundle scripts in overrides that also render the 404 page. -->
@@ -77,6 +78,7 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
   @media (min-width: 60rem) {
     .ar-hero {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      row-gap: 2.25rem;
     }
   }
 
@@ -131,10 +133,17 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
   }
   .ar-start {
     display: grid;
-    gap: 0.6rem;
-    inline-size: 100%;
-    max-inline-size: 36rem;
-    margin-top: 0.5rem;
+    gap: 0.6rem 1rem;
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 60rem) {
+    .ar-start {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+    .ar-start__title,
+    .ar-start__more {
+      grid-column: 1 / -1;
+    }
   }
   .ar-start__title {
     margin: 0;
