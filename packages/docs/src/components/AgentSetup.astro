@@ -1,0 +1,386 @@
+---
+// Home page: "let your agent set it up". The copy, a copyable prompt, and a sample conversation showing
+// what the agent does and where it stops to ask, matching packages/docs/public/setup.md.
+import CopyButton from './CopyButton.astro';
+
+const agents = ['Claude Code', 'Codex', 'Copilot CLI', 'Grok Build'];
+---
+
+<section class="agent" aria-labelledby="agent-setup">
+  <div class="agent__copy">
+    <p class="agent__eyebrow"><span aria-hidden="true"></span>New: hands-free setup</p>
+    <h2 id="agent-setup">Let your agent set it up</h2>
+    <p class="agent__lead">
+      You already have a coding agent open. Paste one line and it installs askright, sets up the project you work in, checks
+      the result and tells you what changed. It commits nothing.
+    </p>
+
+    <div class="agent__prompt">
+      <code id="agent-prompt">Read https://askright.dev/setup.md and follow it to set up askright in this repo.</code>
+      <CopyButton for="agent-prompt" label="Copy prompt" />
+    </div>
+
+    <ul class="agent__chips" aria-label="Works in">
+      {agents.map((a) => <li>{a}</li>)}
+    </ul>
+
+    <div class="agent__lists">
+      <div>
+        <h3>It does</h3>
+        <ul class="agent__list agent__list--do">
+          <li>Checks Node and installs the CLI</li>
+          <li>Runs <code>askright init</code> once, in the right package</li>
+          <li>Installs the Claude Code plugin</li>
+          <li>Checks with <code>askright doctor</code></li>
+        </ul>
+      </div>
+      <div>
+        <h3>It asks you first</h3>
+        <ul class="agent__list agent__list--ask">
+          <li>Before a scan that touches other repos</li>
+          <li>Before building from source</li>
+          <li>Before sending anything to a team server</li>
+          <li>Sign-in and sharing stay with you</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="agent__links">
+      <a href="/getting-started/agent-setup/">How it works</a>
+      <span aria-hidden="true">·</span>
+      <a href="/guides/team-mode/">Team setup</a>
+      <span aria-hidden="true">·</span>
+      <a href="/setup.md">Read what the agent reads</a>
+    </p>
+  </div>
+
+  <figure class="chat" aria-labelledby="chat-caption">
+    <div class="chat__bar" aria-hidden="true"><span></span><span></span><span></span><b>Claude Code · ~/acme/storefront</b></div>
+    <ol class="chat__log">
+      <li class="msg msg--you">
+        <span class="msg__who">You</span>
+        <p>Read https://askright.dev/setup.md and follow it to set up askright in this repo.</p>
+      </li>
+      <li class="msg msg--agent">
+        <span class="msg__who">Agent</span>
+        <ul class="steps">
+          <li class="ok">Node 24.15, new enough</li>
+          <li class="ok"><code>npm install -g askright</code></li>
+          <li class="ok">You work in <code>apps/web</code>, so I set up that package</li>
+          <li class="ok">Claude Code plugin installed</li>
+          <li class="ok"><code>askright doctor</code> found no problems</li>
+          <li class="ask"><code>askright scan</code> also updates 1 other repo where askright is set up. Run it?</li>
+        </ul>
+      </li>
+      <li class="msg msg--you msg--short">
+        <span class="msg__who">You</span>
+        <p>yes</p>
+      </li>
+      <li class="msg msg--agent">
+        <span class="msg__who">Agent</span>
+        <ul class="steps">
+          <li class="ok">Imported 214 prompts</li>
+        </ul>
+        <p>
+          Done. No team server, so nothing leaves your machine. <code>.gitignore</code> gained <code>.askright/data/</code>; I didn't
+          commit it. Try <code>askright report</code> next.
+        </p>
+      </li>
+    </ol>
+    <figcaption id="chat-caption" class="chat__caption">An example run. It stops at every question mark until you answer.</figcaption>
+  </figure>
+</section>
+
+<style>
+  .agent {
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+    align-items: start;
+    margin-top: 4.5rem;
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    background:
+      radial-gradient(60rem 30rem at 100% 0%, color-mix(in srgb, var(--sl-color-accent) 10%, transparent), transparent 60%),
+      var(--ar-card);
+    border: 1px solid var(--ar-line);
+    border-radius: 1.25rem;
+  }
+  @media (min-width: 60rem) {
+    .agent {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .agent__copy > :first-child {
+    margin-top: 0;
+  }
+  .agent__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sl-color-accent-high);
+  }
+  .agent__eyebrow span {
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background: var(--sl-color-accent);
+  }
+  .agent h2 {
+    margin-top: 0.5rem;
+    font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .agent__lead {
+    color: var(--sl-color-gray-2);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+
+  .agent__prompt {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.8rem 0.75rem 1rem;
+    background: var(--sl-color-black);
+    border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, var(--ar-line));
+    border-radius: 0.75rem;
+  }
+  @media (max-width: 30rem) {
+    .agent__prompt {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+  .agent__prompt code {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0;
+    background: none;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--sl-color-white);
+    overflow-wrap: anywhere;
+  }
+
+  .agent__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0;
+    list-style: none;
+  }
+  .agent__chips li {
+    margin: 0;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8125rem;
+    color: var(--sl-color-gray-2);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+  }
+
+  .agent__lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1rem 1.5rem;
+  }
+  .agent__lists > div {
+    margin: 0;
+  }
+  .agent h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--sl-color-gray-3);
+  }
+  .agent__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    color: var(--sl-color-gray-1);
+  }
+  .agent__list li {
+    position: relative;
+    margin: 0.35rem 0 0;
+    padding-inline-start: 1.5rem;
+  }
+  .agent__list li::before {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.1rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.05rem;
+    block-size: 1.05rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    border-radius: 50%;
+  }
+  .agent__list--do li::before {
+    content: '✓';
+    content: '✓' / '';
+    color: var(--ar-good);
+    background: color-mix(in srgb, var(--ar-good) 15%, transparent);
+  }
+  .agent__list--ask li::before {
+    content: '?';
+    content: '?' / '';
+    color: var(--ar-warn);
+    background: color-mix(in srgb, var(--ar-warn) 15%, transparent);
+  }
+  :global([data-theme='light']) .agent__list--do li::before {
+    color: #1a7f57;
+  }
+  :global([data-theme='light']) .agent__list--ask li::before {
+    color: #9a5b00;
+  }
+
+  .agent__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--sl-color-gray-4);
+  }
+  .agent__links a {
+    color: var(--sl-color-accent-high);
+  }
+
+  /* The sample conversation is dark in both themes, like the hero terminal. */
+  .chat {
+    margin: 0;
+    background: var(--ar-terminal, #0f1013);
+    border: 1px solid #1e2026;
+    border-radius: 0.875rem;
+    box-shadow: var(--ar-shadow);
+    overflow: hidden;
+    color: #c9cbd2;
+  }
+  .chat__bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid #1e2026;
+  }
+  .chat__bar span {
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: 50%;
+    background: #2c2f36;
+  }
+  .chat__bar b {
+    margin-inline-start: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #8c8f98;
+  }
+  .chat__log {
+    display: grid;
+    gap: 0.9rem;
+    margin: 0;
+    padding: 1.1rem;
+    list-style: none;
+  }
+  .msg {
+    margin: 0;
+    max-inline-size: 92%;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .msg p {
+    margin: 0.35rem 0 0;
+  }
+  .msg__who {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #8c8f98;
+  }
+  .msg--you {
+    justify-self: end;
+    padding: 0.6rem 0.8rem;
+    background: #1b2040;
+    border: 1px solid #2b3366;
+    border-radius: 0.75rem 0.75rem 0.25rem 0.75rem;
+    color: #e6e9ff;
+  }
+  .msg--you .msg__who {
+    color: #a3b1ff;
+  }
+  .msg--short {
+    min-inline-size: 5rem;
+  }
+  .msg--agent {
+    justify-self: start;
+  }
+  .msg code {
+    padding: 0.05em 0.35em;
+    font-size: 0.8125rem;
+    color: #ecedef;
+    background: #1e2026;
+    border-radius: 4px;
+  }
+  .steps {
+    margin: 0.35rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .steps li {
+    position: relative;
+    margin: 0.3rem 0 0;
+    padding-inline-start: 1.4rem;
+  }
+  .steps li::before {
+    position: absolute;
+    inset-inline-start: 0;
+    font-weight: 700;
+  }
+  .steps .ok::before {
+    content: '✓';
+    content: '✓' / 'Done: ';
+    color: #5fd4a0;
+  }
+  .steps .ask::before {
+    content: '?';
+    content: '?' / 'Question: ';
+    color: #f5b454;
+  }
+  .steps .ask {
+    color: #f3e3c4;
+  }
+  .chat__caption {
+    padding: 0.7rem 1.1rem;
+    border-top: 1px solid #1e2026;
+    font-size: 0.8125rem;
+    color: #9a9ca5;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .chat__log > li {
+      animation: msg-in 0.4s ease-out both;
+    }
+    .chat__log > li:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+    .chat__log > li:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+    .chat__log > li:nth-child(4) {
+      animation-delay: 0.45s;
+    }
+  }
+  @keyframes msg-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+</style>
