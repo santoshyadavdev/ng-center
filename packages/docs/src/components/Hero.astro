@@ -2,6 +2,7 @@
 // Replaces Starlight's hero on the home page: the headline and actions on the
 // left, and a terminal with a real-looking `askright report` on the right.
 import { LinkButton } from '@astrojs/starlight/components';
+import CopyButton from './CopyButton.astro';
 
 // Starlight's PAGE_TITLE_ID (not exported); the "Skip to content" link targets it.
 const PAGE_TITLE_ID = '_top';
@@ -27,7 +28,6 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
         </div>
       )
     }
-    <p class="ar-hero__install"><code>npm install -g askright</code></p>
   </div>
 
   <figure class="terminal" aria-labelledby="terminal-caption">
@@ -48,18 +48,37 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
          built-in control flow (@if/@for/@switch).</pre>
     <figcaption id="terminal-caption" class="terminal__caption">The prompts most worth improving, with the rule each one broke.</figcaption>
   </figure>
+
+  <div class="ar-start" role="group" aria-labelledby="ar-start-title">
+    <p id="ar-start-title" class="ar-start__title">Two ways to start</p>
+    <div class="ar-start__row ar-start__row--agent">
+      <span class="ar-start__label">Ask your agent <span class="ar-start__new">New</span></span>
+      <code id="hero-agent-prompt" class="ar-start__code">Read https://askright.dev/setup.md and follow it to set up askright in this repo.</code>
+      <CopyButton for="hero-agent-prompt" label="Copy prompt" />
+    </div>
+    <div class="ar-start__row">
+      <span class="ar-start__label">Or install it yourself</span>
+      <code id="hero-install" class="ar-start__code">npm install -g askright</code>
+      <CopyButton for="hero-install" label="Copy command" />
+    </div>
+    <a class="ar-start__more" href="/getting-started/agent-setup/">What the agent does, and where it asks you first →</a>
+  </div>
 </div>
+
+<!-- Copy buttons. A plain file, not a bundled script: Astro can't bundle scripts in overrides that also render the 404 page. -->
+<script is:inline src="/copy.js" defer></script>
 
 <style>
   .ar-hero {
     display: grid;
     gap: clamp(2.5rem, 6vw, 4rem);
     align-items: center;
-    padding-block: clamp(2.5rem, 7vw, 5rem) clamp(1.5rem, 4vw, 2.5rem);
+    padding-block: clamp(0.75rem, 2vw, 1.75rem) clamp(1.5rem, 4vw, 2.5rem);
   }
   @media (min-width: 60rem) {
     .ar-hero {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      row-gap: 2.25rem;
     }
   }
 
@@ -112,16 +131,88 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
     gap: 0.75rem 1.25rem;
     margin-top: 0.5rem;
   }
-  .ar-hero__install {
-    margin: 0;
+  .ar-start {
+    display: grid;
+    gap: 0.6rem 1rem;
+    grid-column: 1 / -1;
   }
-  .ar-hero__install code {
-    font-size: 0.875rem;
-    padding: 0.4rem 0.75rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--sl-color-gray-5);
+  @media (min-width: 60rem) {
+    .ar-start {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+    .ar-start__title,
+    .ar-start__more {
+      grid-column: 1 / -1;
+    }
+  }
+  .ar-start__title {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--sl-color-gray-3);
+  }
+  .ar-start__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label label' 'code copy';
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    padding: 0.7rem 0.8rem 0.8rem;
     background: var(--ar-card);
+    border: 1px solid var(--ar-line);
+    border-radius: 0.75rem;
+  }
+  .ar-start__row--agent {
+    border-color: color-mix(in srgb, var(--sl-color-accent) 55%, var(--ar-line));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--sl-color-accent) 9%, var(--ar-card)), var(--ar-card) 70%);
+  }
+  .ar-start__label {
+    grid-area: label;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .ar-start__new {
+    padding: 0.05rem 0.45rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--sl-color-accent-high);
+    background: var(--sl-color-accent-low);
+    border-radius: 999px;
+  }
+  .ar-start__code {
+    grid-area: code;
+    font-size: 0.8125rem;
+    line-height: 1.5;
     color: var(--sl-color-gray-1);
+    background: none;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .ar-start__row :global(.copy) {
+    grid-area: copy;
+  }
+  @media (max-width: 30rem) {
+    .ar-start__row {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'label' 'code' 'copy';
+    }
+    .ar-start__row :global(.copy) {
+      justify-self: start;
+    }
+  }
+  .ar-start__more {
+    font-size: 0.875rem;
+    color: var(--sl-color-accent-high);
+    text-decoration: none;
+  }
+  .ar-start__more:hover {
+    text-decoration: underline;
   }
 
   /* The terminal is dark in both themes. */
