@@ -8,7 +8,7 @@ askright reads the user's local prompt history from Claude Code, GitHub Copilot 
 
 - Work in the root of the user's git repo. If the current folder is not inside a git repo, stop and ask which repo to use. Note its path (`git rev-parse --show-toplevel`): every askright command below runs there, never in another folder.
 - Check Node.js: `node --version` must be 22.13 or newer. If it is older, stop and tell the user. Do not install or switch Node versions for them.
-- Find out if this is team mode: if `.askright/team.json` exists in the repo, or the user gave you a team server URL, also do the "Team mode" section at the end.
+- Find out if this is team mode: if `.askright/team.json` exists in the repo, or the user gave you a team server URL, also do the "Team mode" section at the end. In team mode, before you run `askright init` or install the plugin, show the user the server URL (from `.askright/team.json` or their message) and what will be sent to it (see step 5), and go on only if they agree. Setting up capture can start sending data to that server.
 
 ## 1. Install the CLI
 
@@ -37,7 +37,8 @@ If the user would rather keep it per repo, `pnpm add -D askright` (or the npm/ya
 
 Run `askright init` exactly once, with every option it needs in that one call. Running it again without `--no-history` throws away the user's "only new prompts" choice, and running it again with `--no-history` moves the starting point to now.
 
-- If `.askright/data/` already exists, the repo is already set up: skip this step. If it also needs a team server, ask the user before running `init` again (see Team mode).
+- If `.askright/data/askright.db` exists, the repo is already set up: skip this step. Do not run `init` again, not even to add a team server; see Team mode.
+- If `.askright/data/` exists but `askright.db` does not, an earlier `init` was interrupted. Ask the user whether they wanted earlier prompts imported before you run `init`.
 - Otherwise run:
 
 ```bash
@@ -75,7 +76,7 @@ askright doctor
 askright privacy
 ```
 
-`doctor` exits with code 1 if it found a problem. Read its output, fix what you can, and tell the user about the rest. `privacy` prints the sharing mode saved for this repo (it may have been set before you started); do not change it.
+`doctor` exits with code 1 if it found a problem. It can exit 0 even when the repo is not set up, so also check that its `repo:` line names the path you noted and shows a `database:` line, not "not set up". Read its output, fix what you can, and tell the user about the rest. `privacy` prints the sharing mode saved for this repo (it may have been set before you started); do not change it.
 
 Then import prompts:
 
@@ -90,7 +91,7 @@ askright scan
 Keep it short:
 
 - askright is installed and set up for this repo; prompts are stored in `.askright/data/`.
-- What leaves the machine, from the output of `askright privacy`: with no team server, nothing. With a team server in `private` mode, only summaries (counts, scores, findings) go to that server. In `share` mode, redacted prompt text with names removed also goes to it. Name the server from `.askright/team.json`.
+- What leaves the machine, from the output of `askright privacy`: with no team server, nothing. With a team server in `private` mode, only summaries (counts, scores, findings) go to that server. In `share` mode, redacted prompt text also goes to it, along with the user's pending and approved `AGENTS.md` suggestion lines (without their reasons). Name removal in shared text is best effort: askright replaces names it knows (the user's git name and email, GitHub login, organization members) and some patterns such as "ask Priya", so other names can still be sent. Name the server from `.askright/team.json`.
 - `.gitignore` gained `.askright/data/` (not committed by you).
 - Whether the Claude Code plugin is installed, or the two commands they still need to run.
 - What to try next: `askright report` for the prompts most worth improving, `askright dashboard` for the dashboard, `/askright:review` in Claude Code for hints and `AGENTS.md` suggestions, and `askright hints on` for a short hint after weak prompts.
@@ -103,7 +104,9 @@ Only do this if `.askright/team.json` exists or the user gave you a team server 
 
 ### If the repo is not connected yet (the person setting it up for the team)
 
-Use the URL the user gave you. Never guess one. Do this as part of step 2, in the same single `init` call (keep `--no-history` if the user asked for it):
+Use the URL the user gave you. Never guess one.
+
+If askright is not set up in this repo yet, connect it in the same single `init` call as step 2 (keep `--no-history` if the user asked for it):
 
 ```bash
 askright init --team <url>
@@ -111,11 +114,13 @@ askright init --team <url>
 
 This writes `.askright/team.json` and `.claude/settings.json` (which turns the plugin on for everyone who opens the repo in Claude Code). Show the user both files and ask before committing them.
 
+If askright is already set up here (`.askright/data/askright.db` exists), do not run `init --team`. Running `init` again replaces the saved history choice: without `--no-history` it imports all earlier prompts, and with it the starting point moves to now. Stop and tell the user that; let them decide whether to run `askright init --team <url>` themselves.
+
 ### Every developer
 
 1. Do steps 1 to 4 above, with plain `askright init` (plus `--no-history` if asked). It picks up the committed `.askright/team.json`.
 2. Sign-in needs the user: `askright login` opens GitHub in their browser. Tell them to run it themselves. Do not try to complete the sign-in for them.
-3. Do not change the privacy mode. Report what `askright privacy` printed: `private` (the default) sends only daily summaries; `share` also sends redacted prompt text. Only run `askright privacy share` or `askright privacy private` if the user explicitly asks.
+3. Do not change the privacy mode. Report what `askright privacy` printed: `private` (the default) sends only daily summaries; `share` also sends redacted prompt text and `AGENTS.md` suggestion lines, with name removal that is best effort. Only run `askright privacy share` or `askright privacy private` if the user explicitly asks.
 4. After they have signed in, `askright sync` sends data now. Otherwise it is sent automatically.
 
 Full docs: https://askright.dev

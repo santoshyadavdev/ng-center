@@ -22,10 +22,10 @@ It stops and asks you when:
 
 ## Team mode
 
-If the repo already has `.askright/team.json`, the same line also connects it to your team server. Two steps stay with you:
+If the repo already has `.askright/team.json`, the same line also connects it to your team server. The agent shows you the server and what will be sent before it sets anything up. Two steps stay with you:
 
 - **Signing in.** `askright login` opens GitHub in your browser; the agent asks you to run it.
-- **Sharing prompts.** The agent never changes your privacy mode; it tells you what `askright privacy` says. `private`, the default, sends only daily summaries. Run `askright privacy share` yourself if you want to share redacted prompts.
+- **Sharing prompts.** The agent never changes your privacy mode; it tells you what `askright privacy` says. `private`, the default, sends only daily summaries. `share` also sends redacted prompts and your `AGENTS.md` suggestion lines; names are removed where askright finds them, which can miss some. Run `askright privacy share` yourself if you want that.
 
 To connect a repo for the first time, give the agent your server's URL:
 
@@ -33,7 +33,7 @@ To connect a repo for the first time, give the agent your server's URL:
 Read https://askright.dev/setup.md and set up askright in this repo with the team server https://askright.example.com.
 ```
 
-It runs `askright init --team <url>` and asks before committing `.askright/team.json` and `.claude/settings.json`.
+It runs `askright init --team <url>` and asks before committing `.askright/team.json` and `.claude/settings.json`. If askright is already set up in the repo, the agent stops instead: running `init` again would replace your earlier choice about importing old prompts, so you decide.
 
 ## What the agent reads
 
