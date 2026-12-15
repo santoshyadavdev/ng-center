@@ -386,7 +386,31 @@ details table { margin-top: 0.75rem; }
 .score-chart .tick, .score-chart .axis-label { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
 .score-chart .area { fill: var(--chart-fill); stroke: none; }
 .score-chart .line { fill: none; stroke: var(--chart-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.score-chart .point { fill: var(--surface); stroke: var(--chart-line); stroke-width: 2; }
+.score-chart .point { fill: var(--surface); stroke: var(--chart-line); stroke-width: 2; transition: r 120ms ease-out; }
+.score-chart .point.active { fill: var(--chart-line); }
+.score-chart .crosshair { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+.score-chart .plot { position: relative; border-radius: var(--radius-sm); cursor: crosshair; }
+.score-chart .chart-tip {
+  position: absolute;
+  pointer-events: none;
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  translate: -50% calc(-100% - 0.75rem);
+}
+.score-chart .chart-tip.edge-start { translate: 0 calc(-100% - 0.75rem); }
+.score-chart .chart-tip.edge-end { translate: -100% calc(-100% - 0.75rem); }
+.score-chart .tip-day { color: var(--muted); }
+.score-chart .tip-change.worse { color: var(--bad); }
+.score-chart .tip-change.better { color: var(--good); }
+@media (prefers-reduced-motion: reduce) { .score-chart .point { transition: none; } }
 
 /* Dialog */
 .dialog {
