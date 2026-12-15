@@ -18,13 +18,14 @@ It stops and asks you when:
 - Node.js is older than 22.13 (it won't change your Node version)
 - askright has to be built from source
 - the Claude Code plugin has to be installed with `/plugin` commands it can't run itself
+- before `askright scan`, which also updates other repos on your machine where askright is set up
 
 ## Team mode
 
 If the repo already has `.askright/team.json`, the same line also connects it to your team server. Two steps stay with you:
 
 - **Signing in.** `askright login` opens GitHub in your browser; the agent asks you to run it.
-- **Sharing prompts.** The agent leaves privacy at `private` (only daily summaries are sent). Run `askright privacy share` yourself if you want to share redacted prompts.
+- **Sharing prompts.** The agent never changes your privacy mode; it tells you what `askright privacy` says. `private`, the default, sends only daily summaries. Run `askright privacy share` yourself if you want to share redacted prompts.
 
 To connect a repo for the first time, give the agent your server's URL:
 
