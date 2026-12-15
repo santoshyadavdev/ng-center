@@ -5,6 +5,10 @@ sidebar:
   order: 1
 ---
 
+:::tip
+Your coding agent can do all of this for you: see [Let your agent set it up](/getting-started/agent-setup/).
+:::
+
 ## Requirements
 
 Running askright needs Node.js 22.13 or newer (it uses the built-in `node:sqlite`).
