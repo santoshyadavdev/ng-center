@@ -6,7 +6,8 @@ askright reads the user's local prompt history from Claude Code, GitHub Copilot 
 
 ## Before you start
 
-- Work in the root of the user's git repo. If the current folder is not inside a git repo, stop and ask which repo to use. Note its path (`git rev-parse --show-toplevel`): every askright command below runs there, never in another folder.
+- Work in the folder the user opens their coding agent in (usually your current folder), not necessarily the git root. If it is not inside a git repo, stop and ask which repo to use. Note the folder (`pwd`): every askright command below runs there, never in another folder.
+- askright files prompts under the project that folder belongs to: the nearest Angular project or `package.json` folder between it and the git root, otherwise the git root. In a monorepo that can be a package such as `apps/web`, and prompts from a package that is not set up are skipped. If the user starts agents in more than one package, ask which ones to set up; each needs its own `askright init` run from inside it.
 - Check Node.js: `node --version` must be 22.13 or newer. If it is older, stop and tell the user. Do not install or switch Node versions for them.
 - Find out if this is team mode: if `.askright/team.json` exists in the repo, or the user gave you a team server URL, also do the "Team mode" section at the end. In team mode, before you run `askright init` or install the plugin, show the user the server URL (from `.askright/team.json` or their message) and what will be sent to it (see step 5), and go on only if they agree. Setting up capture can start sending data to that server.
 
@@ -27,7 +28,7 @@ git clone https://github.com/santoshyadavdev/askright ~/askright-src
 (cd ~/askright-src && pnpm install && pnpm build && cd packages/askright && pnpm link --global)
 ```
 
-The parentheses keep your shell in the user's repo. Before step 2, check that `git rev-parse --show-toplevel` still prints the path you noted.
+The parentheses keep your shell in the user's folder. Before step 2, check that `pwd` still prints the folder you noted.
 
 Building from source needs Node.js 22.22.3+, 24.15+ or 26+, and pnpm.
 
@@ -35,9 +36,11 @@ If the user would rather keep it per repo, `pnpm add -D askright` (or the npm/ya
 
 ## 2. Set up the repo
 
+First run `askright doctor`: its `repo:` line shows the project askright will set up from this folder. Tell the user that path, especially if it is not the git root. Paths below such as `.askright/data/` are inside that project.
+
 Run `askright init` exactly once, with every option it needs in that one call. Running it again without `--no-history` throws away the user's "only new prompts" choice, and running it again with `--no-history` moves the starting point to now.
 
-- If `.askright/data/askright.db` exists, the repo is already set up: skip this step. Do not run `init` again, not even to add a team server; see Team mode.
+- If `.askright/data/askright.db` exists, the repo is already set up: skip this step. Do not run `init` again, not even to add a team server; see Team mode. Exception: if `.askright/team.json` exists but `.claude/settings.json` does not enable `askright@askright`, an earlier team setup stopped halfway. Do not skip silently; stop and tell the user (see Team mode).
 - If `.askright/data/` exists but `askright.db` does not, an earlier `init` was interrupted. Ask the user whether they wanted earlier prompts imported before you run `init`.
 - Otherwise run:
 
@@ -48,6 +51,8 @@ askright init
 Add `--no-history` if the user said they only want prompts from now on. Add `--team <url>` if this is the first team setup (see Team mode). For example: `askright init --no-history --team <url>`.
 
 This creates `.askright/data/` (the local database) and adds it to `.gitignore`. Without `--no-history`, the next scan also imports prompts the user wrote in this repo before.
+
+If `init` prints an error, stop and report it. Do not run it again yourself: it may already have created the database (and `.askright/team.json`), and running it again replaces the history choice.
 
 Do not commit anything in this step. `.gitignore` changed; tell the user so they can commit it.
 
@@ -115,6 +120,8 @@ askright init --team <url>
 This writes `.askright/team.json` and `.claude/settings.json` (which turns the plugin on for everyone who opens the repo in Claude Code). Show the user both files and ask before committing them.
 
 If askright is already set up here (`.askright/data/askright.db` exists), do not run `init --team`. Running `init` again replaces the saved history choice: without `--no-history` it imports all earlier prompts, and with it the starting point moves to now. Stop and tell the user that; let them decide whether to run `askright init --team <url>` themselves.
+
+If `init --team` failed with `.claude/settings.json is not valid JSON`, the database and `.askright/team.json` were written but the plugin was not turned on for the team. Tell the user: they fix that file, then run `askright init --team <url>` again themselves, which replaces the saved history choice (add `--no-history` to start from now).
 
 ### Every developer
 
