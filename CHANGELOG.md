@@ -3,7 +3,7 @@
 The npm package `askright`, the Claude Code plugin `askright` and the Docker images `askright-server` and
 `askright-dashboard` share one version.
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-14)
 
 Renamed from ngcoach to askright. askright v2: capture in every repo, a dashboard, hints, and optional team mode. Spec:
 `docs/superpowers/specs/2026-12-09-ngcoach-v2-design.md`.

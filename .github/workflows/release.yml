@@ -1,6 +1,7 @@
 # Publishes a release. Runs only when a maintainer pushes a tag like v0.3.0 on main (see packages/docs/src/content/docs/contributing/releasing.md).
-# The publishing jobs use the "release" environment: add required reviewers to it, and keep NPM_TOKEN as a secret of
-# that environment (not of the repository), so neither publishing nor the token is reachable without an approval.
+# The publishing jobs use the "release" environment: add required reviewers to it, so nothing publishes without an approval.
+# npm publishes through trusted publishing (OIDC): npmjs.com trusts only this workflow in the "release" environment, so
+# there is no npm token to store or leak.
 name: Release
 
 on:
@@ -50,7 +51,7 @@ jobs:
     environment: release
     permissions:
       contents: read
-      id-token: write # npm provenance
+      id-token: write # npm trusted publishing (OIDC) and provenance
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
@@ -77,13 +78,16 @@ jobs:
       - if: steps.published.outputs.done != 'true'
         run: pnpm build
       - if: steps.published.outputs.done != 'true'
+        name: Publish (trusted publishing, no token)
+        working-directory: packages/askright
         env:
           V: ${{ needs.verify.outputs.version }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          # Trusted publishing needs npm 11.5.1 or later; npm exchanges the job's OIDC token and adds provenance.
+          npm install -g npm@^11.5.1
           # Prereleases go to the "next" dist-tag so `npm install askright` keeps the stable version.
           case "$V" in *-*) tag=next ;; *) tag=latest ;; esac
-          pnpm --filter askright publish --no-git-checks --tag "$tag"
+          npm publish --tag "$tag"
 
   images:
     needs: verify
