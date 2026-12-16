@@ -18,8 +18,10 @@ One version covers everything that ships (spec §12.3): the npm package `askrigh
    **Publishing access**, choose "Require two-factor authentication and disallow tokens", so only that workflow (or
    a maintainer with 2FA) can publish. The CLI equivalent is
    `npm trust github askright --repo santoshyadavdev/askright --file release.yml --env release`.
-   Trusted publishing only works for a package that already exists: `askright@0.3.0` was published by hand for
-   that reason.
+   Trusted publishing only works for a package that already exists, so `askright@0.3.0` was published by hand
+   (`npm publish` with the maintainer's passkey). npm stages a brand-new package's first publish behind a
+   `0.0.0-stage` placeholder version; leave that placeholder alone. Adding or changing a 2FA method suspends
+   publishing for about two days, so don't change 2FA right before a release.
 3. **GHCR**: nothing to set up. Images go to `ghcr.io/<owner>/askright-server` and `askright-dashboard` with the
    workflow's `GITHUB_TOKEN`. After the first push:
    - make the packages public in their package settings if teams should pull them without signing in;
