@@ -79,3 +79,24 @@ jobs:
           if docker run --rm -e ASKRIGHT_API_BASE=http://localhost.example.com askright-dashboard:ci; then echo "accepted http"; exit 1; fi
           # And a control character, which would break config.json.
           if docker run --rm -e ASKRIGHT_API_BASE="$(printf 'https://example.com/\001')" askright-dashboard:ci; then echo "accepted a control character"; exit 1; fi
+
+  # A reminder, not a gate: user-facing changes go under "## Unreleased" in CHANGELOG.md, which becomes the release
+  # notes when the Release button runs.
+  changelog:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: feat and fix pull requests note their change under Unreleased
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          case "$TITLE" in feat*|fix*) ;; *) echo "Not a feat or fix pull request."; exit 0 ;; esac
+          if gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename' | grep -qx CHANGELOG.md; then
+            echo "CHANGELOG.md is updated."
+          else
+            echo "::warning title=CHANGELOG.md::This looks like a user-facing change. Add a line under \"## Unreleased\" in CHANGELOG.md, or ignore this if users won't notice it."
+          fi

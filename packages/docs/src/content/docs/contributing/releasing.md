@@ -31,42 +31,49 @@ One version covers everything that ships (spec §12.3): the npm package `askrigh
 
 ## Each release
 
-1. Merge everything that goes into the release into `main`.
-2. Set the version everywhere and update the changelog, in a commit that ends up on `main`. Either commit it on
-   an up-to-date `main`:
-   ```bash
-   git switch main && git pull
-   node scripts/set-version.mjs 0.3.0
-   pnpm install          # refresh the lockfile
-   # CHANGELOG.md: rename "## 0.3.0 (unreleased)" to "## 0.3.0 (2026-12-20)", or, if there is no unreleased
-   # section, add "## 0.3.0 (2026-12-20)" at the top with this release's notes
-   pnpm typecheck && pnpm test && pnpm build
-   git commit -am "release: 0.3.0" && git push
-   release_sha=$(git rev-parse HEAD)
-   ```
-   or make the same commit on a branch, merge its pull request into `main` first, and take `release_sha` from
-   the merged commit (`git switch main && git pull && release_sha=$(git rev-parse HEAD)`, if nothing else was
-   merged since; otherwise copy the merge commit's SHA from the pull request).
-   CI fails if any version differs or the changelog has no section for it (`packages/askright/tests/release.test.ts`).
-3. Tag exactly that commit, not whatever `main` has by now, and push the tag:
-   ```bash
-   git tag v0.3.0 "$release_sha" && git push origin v0.3.0
-   ```
-4. The **Release** workflow runs all of CI on the tagged commit (including real Postgres and the image smoke
+Between releases, every pull request with a user-facing change adds a line under `## Unreleased` at the top of
+`CHANGELOG.md`. CI warns on `feat` and `fix` pull requests that don't.
+
+1. Merge everything that goes into the release into `main`, and check that `## Unreleased` describes it.
+2. In GitHub, open **Actions → Prepare release → Run workflow**, keep the branch `main`, type the version (for
+   example `0.3.2`, or `0.4.0-rc.1` for a prerelease) and run it. It:
+   - refuses a version that is already tagged or already on `main`, and an empty or missing `## Unreleased`;
+   - sets the version everywhere (`scripts/set-version.mjs`), renames `## Unreleased` to `## 0.3.2 (today's date)`
+     (`scripts/changelog.mjs`) and refreshes the lockfile;
+   - commits `release: 0.3.2` to `main`, tags it `v0.3.2` (both in one atomic push, so if `main` moved meanwhile,
+     nothing changes and you run it again) and starts the **Release** workflow on the tag.
+3. The **Release** workflow runs all of CI on the tagged commit (including real Postgres and the image smoke
    tests), refuses a tag that is not on `main`, and checks that the tag matches every version. It then waits for
    your approval in the `release` environment. After approval it publishes:
-   - `askright@0.3.0` to npm, with provenance (a prerelease such as `0.4.0-rc.1` goes to the `next` dist-tag)
-   - `ghcr.io/<owner>/askright-server:0.3.0` and `ghcr.io/<owner>/askright-dashboard:0.3.0`
+   - `askright@0.3.2` to npm, with provenance (a prerelease such as `0.4.0-rc.1` goes to the `next` dist-tag)
+   - `ghcr.io/<owner>/askright-server:0.3.2` and `ghcr.io/<owner>/askright-dashboard:0.3.2`
 
    Its last job, **promote**, runs once all three are published. Only then does it move the images' `:latest`
-   tag, and only if this is the highest stable version published to npm (a higher tag whose release failed doesn't
-   count). The release is complete when the whole run is green; announce
-   it only then. If a job failed, open the run and use **Re-run failed jobs**: npm is skipped if that version is
-   already published, and an image push of the same version is harmless.
-5. **Plugin**: the marketplace is this repository (`.claude-plugin/marketplace.json` at the root), so the plugin is
+   tag (only if this is the highest stable version published to npm; a higher tag whose release failed doesn't
+   count) and create the GitHub release, with the version's changelog section as its notes. The release is
+   complete when the whole run is green; announce it only then. If a job failed, open the run and use **Re-run
+   failed jobs**: npm is skipped if that version is already published, an image push of the same version is
+   harmless, and an existing GitHub release is left alone.
+4. **Plugin**: the marketplace is this repository (`.claude-plugin/marketplace.json` at the root), so the plugin is
    released when `main` has the new `plugin/.claude-plugin/plugin.json` version. Users get it with
    `/plugin marketplace update askright`.
-6. Create a GitHub release from the tag, with the changelog section as notes.
+
+### By hand
+
+Pushing a tag yourself still starts the Release workflow. The tagged commit must already have the version
+everywhere and a changelog section for it, or the run stops before publishing anything:
+
+```bash
+git switch main && git pull
+node scripts/set-version.mjs 0.3.2 && pnpm install
+node scripts/changelog.mjs release 0.3.2 "$(date -u +%F)"
+pnpm typecheck && pnpm test && pnpm build
+git commit -am "release: 0.3.2" && git push
+git tag v0.3.2 "$(git rev-parse HEAD)" && git push origin v0.3.2
+```
+
+If a tag went out on the wrong commit and nothing was published, delete it (`git tag -d v0.3.2 && git push origin
+:refs/tags/v0.3.2`) and start again.
 
 ## Order matters for team servers
 

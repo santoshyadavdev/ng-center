@@ -1,4 +1,5 @@
-# Publishes a release. Runs only when a maintainer pushes a tag like v0.3.0 on main (see packages/docs/src/content/docs/contributing/releasing.md).
+# Publishes a release from a tag like v0.3.0 on main. The Prepare release workflow (the Release button) makes the tag
+# and starts this on it; a maintainer can also push a tag by hand (see packages/docs/src/content/docs/contributing/releasing.md).
 # The publishing jobs use the "release" environment: add required reviewers to it, so nothing publishes without an approval.
 # npm publishes through trusted publishing (OIDC): npmjs.com trusts only this workflow in the "release" environment, so
 # there is no npm token to store or leak.
@@ -7,6 +8,7 @@ name: Release
 on:
   push:
     tags: ['v*.*.*']
+  workflow_dispatch: # started on the tag by prepare-release.yml; a run on a branch stops in verify
 
 permissions:
   contents: read
@@ -32,6 +34,7 @@ jobs:
           fetch-depth: 0 # main and every tag, for the checks below
       - name: The tag must be on main
         run: |
+          [[ "$GITHUB_REF" == refs/tags/v* ]] || { echo "::error::Run this on a release tag such as v0.3.2, not $GITHUB_REF. To release, use Prepare release."; exit 1; }
           git fetch --no-tags origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main. Merge the release into main and tag that commit."; exit 1; }
       - id: version
@@ -128,9 +131,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     permissions:
-      contents: read
+      contents: write # the GitHub release
       packages: write
     steps:
+      - uses: actions/checkout@v4 # CHANGELOG.md, for the GitHub release notes
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -162,3 +166,13 @@ jobs:
             repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/askright-$image"
             docker buildx imagetools create -t "$repo:latest" "$repo:$V"
           done
+      - name: GitHub release (notes from CHANGELOG.md)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.verify.outputs.version }}
+          LATEST: ${{ steps.newest.outputs.latest }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then echo "Release v$V already exists."; exit 0; fi
+          node scripts/changelog.mjs notes "$V" > notes.md
+          case "$V" in *-*) kind=--prerelease ;; *) kind= ;; esac
+          gh release create "v$V" --verify-tag --title "v$V" --notes-file notes.md $kind --latest="$LATEST"

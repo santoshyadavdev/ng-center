@@ -1,0 +1,67 @@
+# The Release button: Actions → Prepare release → Run workflow, then type the version (e.g. 0.3.2).
+# It sets that version everywhere, turns "## Unreleased" in CHANGELOG.md into "## 0.3.2 (date)", commits that to
+# main, tags the commit v0.3.2 and starts the Release workflow on the tag. Nothing publishes until you approve the
+# Release run in the "release" environment. See packages/docs/src/content/docs/contributing/releasing.md.
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without the v (e.g. 0.3.2 or 0.4.0-rc.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the release commit to main and the tag
+      actions: write # start the Release workflow on the tag
+    env:
+      V: ${{ inputs.version }}
+    steps:
+      - name: Only from main
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Run this from main, not $GITHUB_REF_NAME."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # every tag, for the check below
+      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The version is new
+        run: |
+          if git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then echo "::error::Tag v$V already exists."; exit 1; fi
+          current=$(node -p "require('./packages/askright/package.json').version")
+          [ "$current" != "$V" ] || { echo "::error::main is already at $V."; exit 1; }
+      - name: Set the version and name the changelog section
+        run: |
+          node scripts/set-version.mjs "$V"
+          node scripts/changelog.mjs release "$V" "$(date -u +%F)"
+          pnpm install --lockfile-only
+      - name: Commit to main and tag it
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -am "release: $V"
+          git tag "v$V"
+          # Atomic: either main moves and the tag exists, or neither (for example when main moved meanwhile).
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/v$V"
+      # A tag pushed with GITHUB_TOKEN starts no workflow, so start the Release workflow on the tag ourselves. Its
+      # run has the tag as its ref, which the "release" environment's v*.*.* rule requires.
+      - name: Start the Release workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run release.yml --ref "v$V"
+          echo "Release v$V started: approve it at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/release.yml" >> "$GITHUB_STEP_SUMMARY"

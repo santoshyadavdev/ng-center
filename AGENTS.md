@@ -22,3 +22,7 @@ pnpx modern-web-guidance@latest legacy-scan packages/dashboard/src packages/docs
 Not needed for `packages/askright` (CLI), `packages/server`, CI or scripts.
 
 **Browser support:** Baseline Widely available features need no fallback. Newly available features must follow the guide's fallback advice.
+
+## Changelog
+
+A user-facing change (feature, fix users would notice, breaking change) adds a line under `## Unreleased` at the top of `CHANGELOG.md`, in the style of the entries below it. Don't add a version heading: the Release workflow names the section when it releases. Internal refactors, tests and CI need no entry.
