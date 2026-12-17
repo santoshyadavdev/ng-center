@@ -49,7 +49,7 @@ Commands:
   review export|save      Used by /askright:review in Claude Code
   skills [options]        Find long prompts you keep writing; point to a skill that covers them or draft one
     --all                 Look across every repo where askright is set up
-    --write <n>           Write a draft SKILL.md for group n to .claude/skills/
+    --write <name|n>      Write a draft SKILL.md for that group to .claude/skills/
     --personal            With --write: write to ~/.claude/skills/ instead
     --online              Also look for a public skill (sends only each group's top words)
     --json                Machine-readable output

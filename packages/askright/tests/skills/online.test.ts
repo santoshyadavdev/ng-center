@@ -7,7 +7,7 @@ import { main } from '../../src/cli/main.js';
 import { UsageError } from '../../src/cli/shared.js';
 import { repoDbPath } from '../../src/config/paths.js';
 import type { PromptEvent } from '../../src/core/index.js';
-import { ANTHROPIC_LIST_URL, findSkillCandidates, nameFits, searchSkillsSh, searchTerms } from '../../src/skills/index.js';
+import { ANTHROPIC_LIST_URL, findSkillCandidates, loadAnthropicSkills, nameFits, searchSkillsSh, searchTerms } from '../../src/skills/index.js';
 import { Store } from '../../src/store/index.js';
 import { tempRepo } from '../helpers/repo.js';
 
@@ -116,7 +116,7 @@ describe('askright skills --online', () => {
     const text = out.join('');
     const line = 'Public skill review-findings (https://github.com/anthropics/skills/tree/main/skills/review-findings) looks like a match.';
     expect(text).toContain(line);
-    expect(text.indexOf(line)).toBeLessThan(text.indexOf('Draft one: askright skills --write 1'));
+    expect(text.indexOf(line)).toBeLessThan(text.indexOf('Draft one: askright skills --write '));
     expect(log.join('')).toContain(`downloading the anthropics/skills list from ${ANTHROPIC_LIST_URL}`);
     expect(calls.some((c) => c.url.includes('skills.sh'))).toBe(false);
     expect(calls.every((c) => !c.init?.method || c.init.method === 'GET')).toBe(true);
@@ -148,16 +148,31 @@ describe('askright skills --online', () => {
     const { out, run } = setup({ curated: { pdf: PDF_SKILL }, search: { skills: [{ id: 'x/y/pdf-tools', name: 'pdf-tools' }] } });
     expect(await run(['--online'])).toBe(0);
     expect(out.join('')).not.toContain('Public skill');
-    expect(out.join('')).toContain('Draft one: askright skills --write 1');
+    expect(out.join('')).toMatch(/Draft one: askright skills --write [a-z0-9-]+\n/);
   });
 
-  test('falls back to the offline list when the network is down', async () => {
+  test('falls back to the offline list when the network is down, and searches nothing', async () => {
     const { out, log, calls, run } = setup({ fail: /./ });
     expect(await run(['--online'])).toBe(0);
     expect(log.join('')).toContain('could not read the anthropics/skills list');
+    expect(log.join('')).toContain('skills.sh is not searched this run');
+    expect(calls.filter((c) => c.url.includes('skills.sh'))).toHaveLength(0);
+    expect(out.join('')).toContain('1. 3 prompts in 3 sessions');
+  });
+
+  test('does not search skills.sh when a curated skill fails to load', async () => {
+    // review-findings is listed but its SKILL.md can't be read: searching would send terms it might have covered.
+    const { log, calls, run } = setup({ curated: { pdf: PDF_SKILL, 'review-findings': '' } });
+    expect(await run(['--online'])).toBe(0);
+    expect(log.join('')).toContain('could not read 1 anthropics/skills skill, so skills.sh is not searched');
+    expect(calls.some((c) => c.url.includes('skills.sh'))).toBe(false);
+  });
+
+  test('skills.sh search failures stop further searches', async () => {
+    const { log, calls, run } = setup({ curated: { pdf: PDF_SKILL }, fail: /skills\.sh/ });
+    expect(await run(['--online'])).toBe(0);
     expect(log.join('')).toContain('skills.sh search failed');
     expect(calls.filter((c) => c.url.includes('skills.sh'))).toHaveLength(1);
-    expect(out.join('')).toContain('1. 3 prompts in 3 sessions');
   });
 
   test('looks nothing up when installed skills cover every group', async () => {
@@ -201,9 +216,29 @@ describe('public skill helpers', () => {
           { id: '../../evil', name: 'evil' },
           { id: 'a/b/c', name: 'ok\u001b[31m-name' },
           { name: 'no-id' },
+          null,
+          'text',
+          { id: 'd/e/f', name: 'after-bad-entries' },
         ],
       })) as unknown as typeof fetch;
     const found = await searchSkillsSh('https://skills.sh/api/search?q=x', fetchImpl);
-    expect(found).toEqual([expect.objectContaining({ name: 'ok [31m-name', url: 'https://skills.sh/a/b/c', source: 'skills.sh' })]);
+    expect(found).toEqual([
+      expect.objectContaining({ name: 'ok [31m-name', url: 'https://skills.sh/a/b/c', source: 'skills.sh' }),
+      expect.objectContaining({ name: 'after-bad-entries' }),
+    ]);
+    const notAList = (async () => Response.json(null)) as unknown as typeof fetch;
+    expect(await searchSkillsSh('https://skills.sh/api/search?q=x', notAList)).toEqual([]);
+  });
+
+  test('loadAnthropicSkills skips malformed plugin entries and keeps the rest', async () => {
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === ANTHROPIC_LIST_URL) return Response.json({ plugins: [null, { skills: null }, { skills: [null, './skills/pdf'] }] });
+      if (url.endsWith('/skills/pdf/SKILL.md')) return new Response(PDF_SKILL);
+      return new Response('not found', { status: 404 });
+    }) as unknown as typeof fetch;
+    const loaded = await loadAnthropicSkills(fetchImpl);
+    expect(loaded.skills.map((s) => s.name)).toEqual(['pdf']);
+    expect(loaded.missing).toBe(0);
   });
 });

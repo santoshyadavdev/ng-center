@@ -44,11 +44,37 @@ function findSkillFiles(dir: string, out: string[], depth = 0): void {
   }
 }
 
-/** A single-line frontmatter value, without surrounding quotes. */
-function field(frontmatter: string, key: string): string | null {
-  const value = frontmatter.match(new RegExp(`^${key}:[ \\t]*(.*)$`, 'm'))?.[1]?.trim();
-  if (!value) return null;
-  return value.replace(/^(['"])(.*)\1$/, '$2');
+/**
+ * A top-level string value from YAML frontmatter: plain or quoted on one line, a plain value continued on
+ * indented lines, or a folded (`>`) or literal (`|`) block. Enough YAML for SKILL.md without a YAML parser.
+ */
+export function field(frontmatter: string, key: string): string | null {
+  const lines = frontmatter.split(/\r?\n/);
+  const start = lines.findIndex((l) => new RegExp(`^${key}:(?:\\s|$)`).test(l));
+  if (start === -1) return null;
+  const raw = lines[start]!.slice(key.length + 1).trim();
+  // A trailing `# comment` ends a plain value; inside quotes, `#` is text.
+  const first = /^['"]/.test(raw) ? raw : raw.replace(/\s+#.*$/, '');
+  const rest: string[] = [];
+  for (const l of lines.slice(start + 1)) {
+    if (l.trim() !== '' && !/^\s/.test(l)) break;
+    rest.push(l);
+  }
+  while (rest.length && rest[rest.length - 1]!.trim() === '') rest.pop();
+
+  let value: string;
+  const block = first.match(/^([>|])[+-]?\d?$/);
+  if (block) {
+    const indent = Math.min(...rest.filter((l) => l.trim()).map((l) => l.match(/^\s*/)![0].length));
+    const body = rest.map((l) => l.slice(Number.isFinite(indent) ? indent : 0));
+    value = block[1] === '|' ? body.join('\n') : body.join('\n').replace(/([^\n])\n(?=[^\n])/g, '$1 ');
+  } else {
+    value = [first, ...rest.map((l) => l.trim())].filter(Boolean).join(' ');
+    const quoted = value.match(/^(['"])([\s\S]*)\1$/);
+    if (quoted) value = quoted[1] === "'" ? quoted[2]!.replace(/''/g, "'") : quoted[2]!.replace(/\\"/g, '"');
+  }
+  value = value.trim();
+  return value === '' ? null : value;
 }
 
 /** Parse a SKILL.md's `name` and `description`. The folder name stands in for a missing name. */

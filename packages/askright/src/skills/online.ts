@@ -1,6 +1,8 @@
 import { DEFAULT_GROUP_OPTIONS, tokenize, type SkillCandidate } from './group.js';
 import { parseSkill, type InstalledSkill } from './installed.js';
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 export type Fetch = typeof fetch;
 
 /** A skill published on the internet. `path` holds the same URL as `url`, so it fits where installed skills go. */
@@ -34,12 +36,26 @@ async function get(fetchImpl: Fetch, url: string, accept: string): Promise<Respo
   return res;
 }
 
-/** Every skill on the anthropics/skills curated list, read from its SKILL.md. Skills that fail to load are left out. */
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The curated list, plus how many listed skills could not be read. */
+export interface AnthropicSkills {
+  skills: PublicSkill[];
+  missing: number;
+}
+
+/** Every skill on the anthropics/skills curated list that could be read. */
 export async function fetchAnthropicSkills(fetchImpl: Fetch = fetch): Promise<PublicSkill[]> {
-  const list = (await (await get(fetchImpl, ANTHROPIC_LIST_URL, 'application/json')).json()) as { plugins?: { skills?: unknown }[] };
+  return (await loadAnthropicSkills(fetchImpl)).skills;
+}
+
+/** The anthropics/skills curated list, read from each SKILL.md. Throws if the list itself can't be read. */
+export async function loadAnthropicSkills(fetchImpl: Fetch = fetch): Promise<AnthropicSkills> {
+  const list: unknown = await (await get(fetchImpl, ANTHROPIC_LIST_URL, 'application/json')).json();
   const paths = new Set<string>();
-  for (const plugin of list.plugins ?? []) {
-    for (const p of Array.isArray(plugin.skills) ? plugin.skills : []) {
+  for (const plugin of isRecord(list) && Array.isArray(list.plugins) ? list.plugins : []) {
+    if (!isRecord(plugin) || !Array.isArray(plugin.skills)) continue;
+    for (const p of plugin.skills) {
       if (typeof p !== 'string') continue;
       const path = p.replace(/^\.\//, '').replace(/\/+$/, '');
       if (/^[\w.-]+(?:\/[\w.-]+)*$/.test(path) && !path.split('/').includes('..')) paths.add(path);
@@ -57,7 +73,8 @@ export async function fetchAnthropicSkills(fetchImpl: Fetch = fetch): Promise<Pu
       }
     }),
   );
-  return skills.filter((s): s is PublicSkill => s !== null);
+  const found = skills.filter((s): s is PublicSkill => s !== null);
+  return { skills: found, missing: skills.length - found.length };
 }
 
 /** The only text a skills.sh search sends: the group's top terms, never prompt text. */
@@ -71,10 +88,10 @@ export function skillsShSearchUrl(terms: string): string {
 
 /** Skills skills.sh returns for a search. It gives names, not descriptions, so matches rest on the name alone. */
 export async function searchSkillsSh(url: string, fetchImpl: Fetch = fetch): Promise<PublicSkill[]> {
-  const body = (await (await get(fetchImpl, url, 'application/json')).json()) as { skills?: unknown };
+  const body: unknown = await (await get(fetchImpl, url, 'application/json')).json();
   const out: PublicSkill[] = [];
-  for (const s of Array.isArray(body.skills) ? (body.skills as { id?: unknown; name?: unknown }[]) : []) {
-    if (typeof s.id !== 'string' || typeof s.name !== 'string' || !/^\w[\w.-]*\/\w[\w.-]*\/\w[\w.:-]*$/.test(s.id)) continue;
+  for (const s of isRecord(body) && Array.isArray(body.skills) ? body.skills : []) {
+    if (!isRecord(s) || typeof s.id !== 'string' || typeof s.name !== 'string' || !/^\w[\w.-]*\/\w[\w.-]*\/\w[\w.:-]*$/.test(s.id)) continue;
     const page = `https://skills.sh/${s.id}`;
     out.push({ name: clean(s.name), description: '', path: page, url: page, source: 'skills.sh' });
   }
@@ -110,14 +127,22 @@ export async function findPublicSkills(
   }
 
   let curated: PublicSkill[] = [];
+  // skills.sh is only asked about groups the whole curated list doesn't cover. If that list is missing or
+  // incomplete, a search could send terms the curated list would have kept local, so nothing is searched.
+  let searchable = true;
   log(`--online: downloading the anthropics/skills list from ${ANTHROPIC_LIST_URL} (sends nothing about your prompts)\n`);
   try {
-    curated = await fetchAnthropicSkills(fetchImpl);
+    const loaded = await loadAnthropicSkills(fetchImpl);
+    curated = loaded.skills;
+    if (loaded.missing > 0) {
+      searchable = false;
+      log(`--online: could not read ${plural(loaded.missing, 'anthropics/skills skill')}, so skills.sh is not searched this run.\n`);
+    }
   } catch (err) {
-    log(`--online: could not read the anthropics/skills list (${(err as Error).message}). Skipping it.\n`);
+    searchable = false;
+    log(`--online: could not read the anthropics/skills list (${(err as Error).message}), so skills.sh is not searched this run.\n`);
   }
 
-  let searchable = true;
   for (const c of open) {
     const local = c.match(curated);
     if (local && local.score >= threshold) {

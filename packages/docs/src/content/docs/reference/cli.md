@@ -18,7 +18,7 @@ This is the same list `askright help` prints.
 | `dashboard` | Open this repo's dashboard in your browser (127.0.0.1 only). `--port <n>` (default 4517, or the next free port if 4517 is taken), `--no-open` |
 | `digest` | Summary of the last 24 hours. `--since <when>` (`24h`, `7d` or an ISO date), `--json` |
 | `review export\|save` | Used by `/askright:review` in Claude Code |
-| `skills` | Find long prompts you keep writing; point to an installed skill that covers them or draft a `SKILL.md`. `--all`, `--write <n>`, `--personal`, `--json`, `--online` (also look for a public skill on anthropics/skills and skills.sh; sends only each group's top 4 words). See [Turn repeated prompts into skills](/guides/skills/) |
+| `skills` | Find long prompts you keep writing; point to an installed skill that covers them or draft a `SKILL.md`. `--all`, `--write <name\|n>`, `--personal`, `--json`, `--online` (also look for a public skill on anthropics/skills and skills.sh; sends only each group's top 4 words). See [Turn repeated prompts into skills](/guides/skills/) |
 | `suggest` | Approve or reject `AGENTS.md` suggestions one by one; also `suggest list`, `suggest approve <n>`, `suggest reject <n>` |
 | `suggest --team` | Team `AGENTS.md` suggestions; approving opens a pull request |
 | `login [--server <url>]` | Sign in to this repo's team server with GitHub |

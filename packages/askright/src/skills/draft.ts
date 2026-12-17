@@ -27,10 +27,13 @@ export function draftSkill(candidate: SkillCandidate, name = draftName(candidate
   const shared = sharedLines(candidate);
   const body = shared.length
     ? shared.join('\n')
-    : [
-        '<!-- The prompts share topic but no exact wording. Write the steps you keep repeating. Recent examples: -->',
+    : // No line is shared, so any prompt text here would come from a single task. Leave only an outline.
+      [
+        `<!-- The prompts share a topic (${candidate.terms.slice(0, 5).join(', ')}) but no exact wording. Write the steps you keep repeating. -->`,
         '',
-        ...candidate.prompts.slice(0, 3).map((p) => `- ${p.text.replace(/\s+/g, ' ').trim().slice(0, 200)}`),
+        '1. ',
+        '2. ',
+        '3. ',
       ].join('\n');
   return `---
 name: ${name}

@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { cmdSkills } from '../../src/cli/skills.js';
+import { cmdSkills, createExclusive } from '../../src/cli/skills.js';
 import { main } from '../../src/cli/main.js';
 import { UsageError } from '../../src/cli/shared.js';
 import { repoDbPath } from '../../src/config/paths.js';
@@ -49,6 +49,9 @@ describe('tokenize', () => {
   test('drops stop words, short words, paths and URLs', () => {
     expect(tokenize('Please fix the bug in @/Users/me/app/cart.ts, see https://x.dev/a?b=1 and it')).toEqual(['fix', 'bug', 'see']);
   });
+  test('drops relative paths and bare file names too', () => {
+    expect(tokenize('Update src/acme-billing/invoice.ts and payroll.service.ts so totals refresh.')).toEqual(['update', 'totals', 'refresh']);
+  });
 });
 
 describe('parseSkill', () => {
@@ -57,6 +60,15 @@ describe('parseSkill', () => {
       name: 'pr-fix',
       description: 'Fix PR review comments',
     });
+  });
+  test('reads folded, literal and continued multi-line descriptions', () => {
+    const folded = parseSkill('/s/audit/SKILL.md', '---\nname: audit\ndescription: >-\n  Verify each review finding\n  against current code.\nlicense: MIT\n---');
+    expect(folded.description).toBe('Verify each review finding against current code.');
+    const literal = parseSkill('/s/x/SKILL.md', '---\ndescription: |\n  Line one\n  Line two\n---');
+    expect(literal.description).toBe('Line one\nLine two');
+    const plain = parseSkill('/s/x/SKILL.md', '---\ndescription: Starts here\n  and goes on # not a comment start\nname: x # comment\n---');
+    expect(plain).toMatchObject({ name: 'x', description: 'Starts here and goes on # not a comment start' });
+    expect(parseSkill('/s/x/SKILL.md', '---\ndescription: "Use C# tools"\n---').description).toBe('Use C# tools');
   });
   test('falls back to the folder name', () => {
     expect(parseSkill('/s/my-skill/SKILL.md', 'no frontmatter').name).toBe('my-skill');
@@ -101,6 +113,15 @@ describe('findSkillCandidates', () => {
     expect(findSkillCandidates([...bot, ...unrelated], [])).toEqual([]);
   });
 
+  test('prompts that share a long opening but differ after it are not exact repeats', () => {
+    const preamble = `${REVIEW.join(' ')} ${'Keep the change small, follow the house style, and run the checks before you finish. '.repeat(3)}`;
+    expect(preamble.length).toBeGreaterThan(300);
+    const group = ['p1', 'p2', 'p3'].map((s, i) => ev(`${preamble}\nTask ${i}: ${['rename the cart total', 'cache the price list', 'retry the sync'][i]}`, s));
+    expect(findSkillCandidates([...group, ...unrelated], [])).toHaveLength(1);
+    const same = ['q1', 'q2', 'q3'].map((s) => ev(`${preamble}\nTask: the same every time`, s));
+    expect(findSkillCandidates([...same, ...unrelated], [])).toEqual([]);
+  });
+
   test('skips groups of pasted error output', () => {
     const logs = ['l1', 'l2', 'l3'].map((s, i) =>
       ev(`✘ [ERROR] Your Wrangler configuration is missing a previews block. Add the following to wrangler.jsonc run ${i} please fix the deploy now`, s),
@@ -121,6 +142,20 @@ describe('findSkillCandidates', () => {
 });
 
 describe('draftSkill', () => {
+  test('without shared lines, writes an outline and no prompt text', () => {
+    const prompts = [
+      'Please audit the checkout flow for accessibility issues and list every missing label for acme',
+      'Audit accessibility of the checkout flow again, focusing on keyboard traps for the globex client',
+      'Run an accessibility audit over checkout, this time the review page for initech',
+    ].map((t, i) => ev(t, `a${i}`));
+    const group = { prompts, sessions: 3, repos: ['/r'], terms: ['audit', 'accessibility', 'checkout'], nearest: null, covered: false, match: () => null };
+    expect(sharedLines(group)).toEqual([]);
+    const draft = draftSkill(group);
+    for (const client of ['acme', 'globex', 'initech', 'keyboard']) expect(draft).not.toContain(client);
+    expect(draft).toContain('audit, accessibility, checkout');
+    expect(draft).toContain('1. ');
+  });
+
   test('keeps the lines the group shares and drops each task’s details', () => {
     const [group] = findSkillCandidates([...reviewGroup(), ...unrelated], []);
     expect(sharedLines(group!)).toEqual(REVIEW);
@@ -151,20 +186,61 @@ describe('askright skills', () => {
     const { repo, out, run } = setup();
     expect(run([])).toBe(0);
     expect(out.join('')).toContain('1. 3 prompts in 3 sessions');
-    expect(out.join('')).toContain('askright skills --write 1');
+    const name = out.join('').match(/askright skills --write ([a-z0-9-]+)\n/)?.[1];
+    expect(name).toMatch(/[a-z]/);
 
     expect(run(['--json'])).toBe(0);
     const json = JSON.parse(out.join(''));
     expect(json[0]).toMatchObject({ sessions: 3, covered: false });
     expect(json[0].draft).toContain(REVIEW[0]);
 
-    expect(run(['--write', '1'])).toBe(0);
+    expect(run(['--write', name!])).toBe(0);
     const written = out.join('').match(/Wrote (.+SKILL\.md)/)?.[1];
-    expect(written?.startsWith(join(repo, '.claude', 'skills'))).toBe(true);
+    expect(written).toBe(join(repo, '.claude', 'skills', name!, 'SKILL.md'));
     expect(readFileSync(written!, 'utf8')).toContain(REVIEW[1]);
+    expect(readdirSync(join(repo, '.claude', 'skills', name!))).toEqual(['SKILL.md']);
 
+    // The draft is now an installed skill, so the group counts as covered and nothing is rewritten.
+    writeFileSync(written!, 'edited by hand');
+    expect(run(['--write', name!])).toBe(1);
+    expect(out.join('')).toContain('already covers this');
+    expect(readFileSync(written!, 'utf8')).toBe('edited by hand');
+  });
+
+  test('createExclusive never replaces a file and leaves no temp file behind', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ar-ex-'));
+    const file = join(dir, 'SKILL.md');
+    expect(createExclusive(file, 'first')).toBe(true);
+    expect(createExclusive(file, 'second')).toBe(false);
+    expect(readFileSync(file, 'utf8')).toBe('first');
+    expect(readdirSync(dir)).toEqual(['SKILL.md']);
+  });
+
+  test('a name that no longer matches the list writes nothing', () => {
+    const { repo, run } = setup();
+    expect(() => run(['--write', 'some-old-group'])).toThrow(/No repeated prompt named "some-old-group". The list may have changed/);
+    expect(existsSync(join(repo, '.claude', 'skills'))).toBe(false);
+  });
+
+  test('suggested commands keep --repo and --all', () => {
+    const { repo, env, out } = setup();
+    const elsewhere = tempRepo();
+    expect(cmdSkills(['--repo', repo], (s) => void out.push(s), env, elsewhere)).toBe(0);
+    expect(out.join('')).toMatch(new RegExp(`askright skills --repo ${repo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} --write [a-z0-9-]+\n`));
+    out.length = 0;
+    expect(cmdSkills(['--repo', repo, '--all'], (s) => void out.push(s), env, elsewhere)).toBe(0);
+    expect(out.join('')).toContain(`askright skills --repo ${repo} --all --write `);
+    expect(() => cmdSkills(['--repo', repo, '--write', '9'], () => {}, env, elsewhere)).toThrow(`Run askright skills --repo ${repo} to see the list.`);
+  });
+
+  test('refuses to write a repo draft through a link that leaves the repo', () => {
+    const { repo, out, run } = setup();
+    const outside = mkdtempSync(join(tmpdir(), 'ar-out-'));
+    mkdirSync(join(repo, '.claude'), { recursive: true });
+    symlinkSync(outside, join(repo, '.claude', 'skills'));
     expect(run(['--write', '1'])).toBe(1);
-    expect(out.join('')).toContain('already exists');
+    expect(out.join('')).toContain('through a symbolic link. Nothing written.');
+    expect(readdirSync(outside)).toEqual([]);
   });
 
   test('--personal writes to the agent home; bad numbers and flags are usage errors', () => {

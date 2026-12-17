@@ -62,8 +62,12 @@ const STOP = new Set(
   ).split(/\s+/),
 );
 
-/** Paths and URLs name the files of one task, not the task: drop them before comparing. */
-const PATH_OR_URL = /@?"?(?:\/|~\/|https?:\/\/)[^\s"]+"?/g;
+/**
+ * Paths, URLs and file names name the files of one task, not the task: drop them before comparing.
+ * This also keeps them out of the few words `--online` sends. Anything with a slash counts, so relative
+ * paths (`src/app/cart.ts`) go too, and so does a bare file name with an extension (`cart.ts`).
+ */
+const PATH_OR_URL = /@?["'`]?(?:[^\s"'`]*[\\/][^\s"'`]*|[\w-]+(?:\.[\w-]+)*\.[a-z][a-z0-9]{0,5})["'`]?(?=[\s"'`,;:)!?]|\.?$|\.\s)/gim;
 
 export function tokenize(text: string): string[] {
   return (text.replace(PATH_OR_URL, ' ').toLowerCase().match(/[a-z][a-z0-9_-]{2,}/g) ?? []).filter((w) => !STOP.has(w));
@@ -171,7 +175,7 @@ export function findSkillCandidates(
     const sessions = new Set(group.map(sessionKey)).size;
     if (sessions < opts.minSessions) continue;
     // The same text over and over is a bot or a scheduled task: it is already automated.
-    const distinct = new Set(group.map((e) => e.text.slice(0, 300))).size;
+    const distinct = new Set(group.map((e) => e.text.trim())).size;
     if (distinct / group.length < 0.5) continue;
     if (group.filter((e) => ERROR_LOG.test(e.text)).length / group.length > 0.5) continue;
 
