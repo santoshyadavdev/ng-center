@@ -2,7 +2,7 @@
 title: Team mode
 description: Share summaries, and optionally redacted prompts, with a self-hosted team server.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 A team can run its own askright server (Node and Postgres; see [Self-hosting](/self-hosting/overview/)) to see trends across developers and repos.

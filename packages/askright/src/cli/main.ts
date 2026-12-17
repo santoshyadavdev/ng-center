@@ -13,6 +13,7 @@ import { cmdHook } from './hook.js';
 import { cmdHints } from './hints.js';
 import { cmdPrivacy } from './privacy.js';
 import { cmdReview } from './review.js';
+import { cmdSkills } from './skills.js';
 import { cmdSuggest } from './suggest.js';
 import { digestExtras } from '../suggest/extras.js';
 import { cmdInit } from './init.js';
@@ -46,6 +47,12 @@ Commands:
     --since <when>        Window, e.g. 24h, 7d or an ISO date
     --json                Machine-readable output
   review export|save      Used by /askright:review in Claude Code
+  skills [options]        Find long prompts you keep writing; point to a skill that covers them or draft one
+    --all                 Look across every repo where askright is set up
+    --write <name|n>[:id] Write a draft SKILL.md for that group to .claude/skills/
+    --personal            With --write: write to ~/.claude/skills/ instead
+    --online              Also look for a public skill (sends only each group's top words)
+    --json                Machine-readable output
   suggest                 Approve or reject AGENTS.md suggestions one by one
   suggest list|approve <n>|reject <n>
   login [--server <url>]  Sign in to this repo's team server with GitHub
@@ -206,6 +213,8 @@ export function main(
         return cmdReview(rest, write, cwd, readStdin);
       case 'suggest':
         return cmdSuggest(rest, write, cwd);
+      case 'skills':
+        return cmdSkills(rest, write, env, cwd);
       case 'privacy':
         return cmdPrivacy(rest, write, cwd);
       case 'hints':
