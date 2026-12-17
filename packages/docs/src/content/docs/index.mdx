@@ -48,9 +48,11 @@ askright notices the long instructions you paste in session after session. If an
 
 ```text
 $ askright skills --all --online
+--online: downloading the anthropics/skills list from https://raw.githubusercontent.com/anthropics/skills/main/.claude-plugin/marketplace.json (sends nothing about your prompts)
 --online: sending "code finding review fix" to https://skills.sh/api/search?q=code+finding+review+fix&limit=10
+
 1. 16 prompts in 12 sessions, 6 repos: review, finding, fix, code, comments
-   No installed skill covers this.
+   No installed skill covers this (closest: code-review).
    Public skill fix-review-finding (https://skills.sh/acme/skills/fix-review-finding) looks like a match.
    Draft one: askright skills --all --write 1
 ```
@@ -74,7 +76,7 @@ $ askright skills --all --online
   </div>
   <div>
     <dt>Your privacy</dt>
-    <dd>Prompts are stored inside the repo they came from, with secrets replaced by `[REDACTED]`. Nothing is sent anywhere. [How redaction works](/reference/redaction/).</dd>
+    <dd>Prompts are stored inside the repo they came from, with secrets replaced by `[REDACTED]`. Nothing leaves your machine unless you opt in: a [team server](/guides/team-mode/), or `askright skills --online`, which sends a few keywords. [How redaction works](/reference/redaction/).</dd>
   </div>
   <div>
     <dt>Your team</dt>

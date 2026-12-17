@@ -1,15 +1,21 @@
 ---
 title: Turn repeated prompts into skills
-description: Find the long prompts you keep writing, use the skill that already covers them, or draft a new SKILL.md.
+description: Find the long prompts you keep writing, then use an installed skill, find a public one, or draft a new SKILL.md.
 sidebar:
   order: 4
 ---
 
-If you paste the same instructions into your agent every few days, that text should probably be a skill. `askright skills` finds those prompts for you.
+If you paste the same instructions into your agent every few days, that text should probably be a skill. `askright skills` finds those prompts and, for each one, tells you the quickest way to stop writing it out:
+
+1. **A skill you already have** covers it: ask for that skill by name.
+2. **A public skill** covers it (only with `--online`): read it and install it.
+3. **Nothing** covers it: draft a new `SKILL.md` with `--write`.
 
 ```bash
 askright skills              # this repo
 askright skills --all        # every repo where askright is set up
+askright skills --online     # also look for a public skill (sends a few keywords, never your prompts)
+askright skills --write 1    # draft a SKILL.md for group 1
 ```
 
 ```text
