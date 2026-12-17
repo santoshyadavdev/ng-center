@@ -2,7 +2,7 @@ import { constants, copyFileSync, existsSync, linkSync, mkdirSync, realpathSync,
 import { basename, dirname, isAbsolute, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { agentHome, isInitialized, repoDbPath, statePath } from '../config/paths.js';
-import type { PromptEvent } from '../core/index.js';
+import { stableId, type PromptEvent } from '../core/index.js';
 import {
   draftName,
   draftSkill,
@@ -24,21 +24,40 @@ const excerpt = (text: string, max = 100) => {
 /** Quote a value for a shell command line only when it needs it. */
 const shellArg = (s: string) => (/^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 
-/** How `--write` refers to a group: its draft name when that is unique in the list, else its number. */
-export function writeKey(candidates: SkillCandidate[], index: number): string {
-  const name = draftName(candidates[index]!);
-  return candidates.filter((c) => draftName(c) === name).length === 1 ? name : String(index + 1);
+/** A short id for a group, from its oldest prompt, which stays put as new prompts join the group. */
+export function groupId(candidate: SkillCandidate): string {
+  return stableId(candidate.prompts[candidate.prompts.length - 1]!.id).slice(0, 6);
 }
 
 /**
- * The group `--write` names, by draft name or by list number. A name that no longer matches means the list
- * changed since it was shown, so nothing is guessed.
+ * How `--write` refers to a group: its draft name when that is unique in the list, else its number, then the
+ * group's id, so the command can't write a different group that took the same name or number later.
+ */
+export function writeKey(candidates: SkillCandidate[], index: number): string {
+  const candidate = candidates[index]!;
+  const name = draftName(candidate);
+  const ref = candidates.filter((c) => draftName(c) === name).length === 1 ? name : String(index + 1);
+  return `${ref}:${groupId(candidate)}`;
+}
+
+/**
+ * The group `--write` names, by draft name or by list number, optionally followed by `:<id>`. When the id no
+ * longer matches, the list changed since it was shown, so nothing is guessed.
  */
 export function pickCandidate(candidates: SkillCandidate[], key: string): SkillCandidate | string {
-  if (/^\d+$/.test(key)) return candidates[Number(key) - 1] ?? `No repeated prompt numbered "${key}".`;
-  const named = candidates.filter((c) => draftName(c) === key);
-  if (named.length === 1) return named[0]!;
-  return named.length > 1 ? `More than one group is named "${key}"; use its number.` : `No repeated prompt named "${key}". The list may have changed.`;
+  const [ref = '', id] = key.split(':', 2);
+  let picked: SkillCandidate | undefined;
+  if (/^\d+$/.test(ref)) {
+    picked = candidates[Number(ref) - 1];
+    if (!picked) return `No repeated prompt numbered "${ref}". The list may have changed.`;
+  } else {
+    const named = candidates.filter((c) => draftName(c) === ref);
+    if (named.length > 1) return `More than one group is named "${ref}"; use its number.`;
+    picked = named[0];
+    if (!picked) return `No repeated prompt named "${ref}". The list may have changed.`;
+  }
+  if (id !== undefined && groupId(picked) !== id) return `"${key}" is no longer the group you listed. The list has changed.`;
+  return picked;
 }
 
 export function renderSkills(
@@ -192,9 +211,10 @@ function writeDraft({ values, repo, flags, home, candidates }: Loaded, write: Wr
 
 function list({ values, repo, flags, repos, candidates }: Loaded, write: Write, publicMatches: Map<SkillCandidate, PublicMatch>): number {
   if (values.json) {
-    const out = candidates.map((c) => {
+    const out = candidates.map((c, i) => {
       const found = publicMatches.get(c);
       return {
+        write: c.covered ? null : writeKey(candidates, i),
         prompts: c.prompts.map((p) => p.id),
         sessions: c.sessions,
         repos: c.repos,

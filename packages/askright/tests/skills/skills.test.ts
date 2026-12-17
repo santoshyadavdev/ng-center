@@ -186,7 +186,7 @@ describe('askright skills', () => {
     const { repo, out, run } = setup();
     expect(run([])).toBe(0);
     expect(out.join('')).toContain('1. 3 prompts in 3 sessions');
-    const name = out.join('').match(/askright skills --write ([a-z0-9-]+)\n/)?.[1];
+    const [key, name] = out.join('').match(/askright skills --write (([a-z0-9-]+):[0-9a-f]{6})\n/)?.slice(1) ?? [];
     expect(name).toMatch(/[a-z]/);
 
     expect(run(['--json'])).toBe(0);
@@ -194,7 +194,7 @@ describe('askright skills', () => {
     expect(json[0]).toMatchObject({ sessions: 3, covered: false });
     expect(json[0].draft).toContain(REVIEW[0]);
 
-    expect(run(['--write', name!])).toBe(0);
+    expect(run(['--write', key!])).toBe(0);
     const written = out.join('').match(/Wrote (.+SKILL\.md)/)?.[1];
     expect(written).toBe(join(repo, '.claude', 'skills', name!, 'SKILL.md'));
     expect(readFileSync(written!, 'utf8')).toContain(REVIEW[1]);
@@ -202,7 +202,7 @@ describe('askright skills', () => {
 
     // The draft is now an installed skill, so the group counts as covered and nothing is rewritten.
     writeFileSync(written!, 'edited by hand');
-    expect(run(['--write', name!])).toBe(1);
+    expect(run(['--write', key!])).toBe(1);
     expect(out.join('')).toContain('already covers this');
     expect(readFileSync(written!, 'utf8')).toBe('edited by hand');
   });
@@ -220,13 +220,19 @@ describe('askright skills', () => {
     const { repo, run } = setup();
     expect(() => run(['--write', 'some-old-group'])).toThrow(/No repeated prompt named "some-old-group". The list may have changed/);
     expect(existsSync(join(repo, '.claude', 'skills'))).toBe(false);
+    // Same name, but the id belongs to a group that has left the list: a different group must not be written.
+    const { out, run: list } = setup();
+    expect(list([])).toBe(0);
+    const name = out.join('').match(/--write ([a-z0-9-]+):[0-9a-f]{6}\n/)?.[1];
+    expect(() => list(['--write', `${name}:000000`])).toThrow(/is no longer the group you listed/);
+    expect(() => list(['--write', '1:000000'])).toThrow(/is no longer the group you listed/);
   });
 
   test('suggested commands keep --repo and --all', () => {
     const { repo, env, out } = setup();
     const elsewhere = tempRepo();
     expect(cmdSkills(['--repo', repo], (s) => void out.push(s), env, elsewhere)).toBe(0);
-    expect(out.join('')).toMatch(new RegExp(`askright skills --repo ${repo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} --write [a-z0-9-]+\n`));
+    expect(out.join('')).toMatch(new RegExp(`askright skills --repo ${repo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} --write [a-z0-9-]+:[0-9a-f]{6}\n`));
     out.length = 0;
     expect(cmdSkills(['--repo', repo, '--all'], (s) => void out.push(s), env, elsewhere)).toBe(0);
     expect(out.join('')).toContain(`askright skills --repo ${repo} --all --write `);

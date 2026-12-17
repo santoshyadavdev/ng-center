@@ -61,6 +61,8 @@ export async function loadAnthropicSkills(fetchImpl: Fetch = fetch): Promise<Ant
       if (/^[\w.-]+(?:\/[\w.-]+)*$/.test(path) && !path.split('/').includes('..')) paths.add(path);
     }
   }
+  // A list with no skills in it (an empty or reshaped response) can't keep anything local, so treat it as unreadable.
+  if (paths.size === 0) throw new Error('the list names no skills');
   const skills = await Promise.all(
     [...paths].map(async (path): Promise<PublicSkill | null> => {
       try {

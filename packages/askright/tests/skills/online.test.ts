@@ -148,7 +148,7 @@ describe('askright skills --online', () => {
     const { out, run } = setup({ curated: { pdf: PDF_SKILL }, search: { skills: [{ id: 'x/y/pdf-tools', name: 'pdf-tools' }] } });
     expect(await run(['--online'])).toBe(0);
     expect(out.join('')).not.toContain('Public skill');
-    expect(out.join('')).toMatch(/Draft one: askright skills --write [a-z0-9-]+\n/);
+    expect(out.join('')).toMatch(/Draft one: askright skills --write [a-z0-9-]+:[0-9a-f]{6}\n/);
   });
 
   test('falls back to the offline list when the network is down, and searches nothing', async () => {
@@ -228,6 +228,17 @@ describe('public skill helpers', () => {
     ]);
     const notAList = (async () => Response.json(null)) as unknown as typeof fetch;
     expect(await searchSkillsSh('https://skills.sh/api/search?q=x', notAList)).toEqual([]);
+  });
+
+  test('a curated list that names no skills counts as unreadable, so skills.sh is not searched', async () => {
+    for (const body of [{ plugins: [] }, { renamed: [{ skills: ['./skills/pdf'] }] }]) {
+      const fetchImpl = (async () => Response.json(body)) as unknown as typeof fetch;
+      await expect(loadAnthropicSkills(fetchImpl)).rejects.toThrow('the list names no skills');
+    }
+    const { log, calls, run } = setup({ curated: {}, search: { skills: [{ id: 'a/b/c', name: 'c' }] } });
+    expect(await run(['--online'])).toBe(0);
+    expect(log.join('')).toContain('skills.sh is not searched this run');
+    expect(calls.filter((c) => c.url.includes('skills.sh'))).toHaveLength(0);
   });
 
   test('loadAnthropicSkills skips malformed plugin entries and keeps the rest', async () => {
