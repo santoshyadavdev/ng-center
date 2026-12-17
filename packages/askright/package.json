@@ -1,6 +1,6 @@
 {
   "name": "askright",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Prompt coach for AI coding agents, with extra checks for Angular projects",
   "type": "module",
   "license": "MIT",

@@ -4,7 +4,7 @@ The npm package `askright`, the Claude Code plugin `askright` and the Docker ima
 `askright-dashboard` share one version. Each pull request adds its user-facing changes under `## Unreleased`;
 the Release workflow turns that heading into the version and date.
 
-## Unreleased
+## 0.3.1 (2026-12-17)
 
 ### Added
 - **`askright skills`** finds the long prompts you keep writing (in 3 or more sessions) and, for each one, points
