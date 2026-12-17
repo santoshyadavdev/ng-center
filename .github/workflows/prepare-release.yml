@@ -1,7 +1,7 @@
 # The Release button: Actions → Prepare release → Run workflow, then type the version (e.g. 0.3.2).
 # It sets that version everywhere, turns "## Unreleased" in CHANGELOG.md into "## 0.3.2 (date)", commits that to
-# main, tags the commit v0.3.2 and starts the Release workflow on the tag. Nothing publishes until you approve the
-# Release run in the "release" environment. See packages/docs/src/content/docs/contributing/releasing.md.
+# main, tags the commit v0.3.2 and starts the Release workflow on the tag. Two approvals: the "prepare-release"
+# environment (required reviewers, main only) before anything is pushed, and "release" before anything is published. See packages/docs/src/content/docs/contributing/releasing.md.
 name: Prepare release
 
 on:
@@ -22,6 +22,8 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
+    # Waits for a required reviewer before it can push to main or tag. Anyone with write access can click the button.
+    environment: prepare-release
     permissions:
       contents: write # push the release commit to main and the tag
     env:
