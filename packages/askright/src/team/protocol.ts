@@ -14,6 +14,7 @@
  * including `minCliVersion`.
  */
 import * as v from 'valibot';
+import { notArray } from '../util/schema.js';
 
 export const VERSION_HEADER = 'x-askright-version';
 export const SESSION_PREFIX = 'ngs_';
@@ -53,7 +54,7 @@ export const IsoTimestamp = v.pipe(
 
 const Int = v.pipe(v.number(), v.integer(), v.minValue(0));
 const Str = (max: number) => v.pipe(v.string(), v.maxLength(max));
-const Counts = v.record(Str(100), Int);
+const Counts = notArray(v.record(Str(100), Int));
 
 /** One UTC day of one developer's activity in one repo. */
 export const DaySummary = v.object({

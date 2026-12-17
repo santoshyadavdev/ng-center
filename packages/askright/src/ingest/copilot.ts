@@ -5,14 +5,17 @@ import type { RawTurn } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 import { listFiles } from '../util/fs.js';
+import { notArray } from '../util/schema.js';
 
 const Envelope = v.object({ type: v.string(), timestamp: v.string(), data: v.unknown() });
-const SessionStart = v.object({
-  sessionId: v.optional(v.string()),
-  context: v.optional(v.looseObject({ cwd: v.optional(v.string()) })),
-});
+const SessionStart = notArray(
+  v.object({
+    sessionId: v.optional(v.string()),
+    context: v.optional(notArray(v.looseObject({ cwd: v.optional(v.string()) }))),
+  }),
+);
 const UserMessage = v.object({ content: v.string(), source: v.optional(v.string()) });
-const AssistantMessage = v.object({ content: v.optional(v.string(), '') });
+const AssistantMessage = notArray(v.object({ content: v.optional(v.string(), '') }));
 
 export function readCopilot(source: string): ReadResult {
   let sessionId = basename(dirname(source));

@@ -42,3 +42,10 @@ test('check fills defaults, drops unknown keys and reports dotted paths', () => 
   const root = check(RepoSlug, 42);
   expect(!root.ok && root.issues[0]!.path).toBe('');
 });
+
+test('finding and agent counts must be an object, not an array', () => {
+  const day = { day: '2026-12-17', prompts: 1, scoreSum: 0, toImprove: 0, findings: {}, agents: { codex: 1 } };
+  expect(check(SyncRequest, { ...request, days: [day] }).ok).toBe(true);
+  const bad = check(SyncRequest, { ...request, days: [{ ...day, findings: [] }] });
+  expect(!bad.ok && bad.issues.map((i) => i.path)).toEqual(['days.0.findings']);
+});

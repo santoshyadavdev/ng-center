@@ -5,6 +5,7 @@ import { totalTokens, type RawTurn } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 import { listFiles } from '../util/fs.js';
+import { notArray } from '../util/schema.js';
 
 /**
  * Codex CLI / Codex desktop rollout logs: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`
@@ -13,7 +14,7 @@ import { listFiles } from '../util/fs.js';
  * The same prompts also appear as `event_msg` lines; only `response_item` is read, so nothing is counted twice.
  */
 const Line = v.object({ timestamp: v.optional(v.string()), type: v.string(), payload: v.unknown() });
-const SessionMeta = v.looseObject({ id: v.optional(v.string()), cwd: v.optional(v.string()), source: v.optional(v.unknown()) });
+const SessionMeta = notArray(v.looseObject({ id: v.optional(v.string()), cwd: v.optional(v.string()), source: v.optional(v.unknown()) }));
 const TurnContext = v.looseObject({ cwd: v.optional(v.string()) });
 /** A token count; missing or not a whole number of 0 or more reads as 0. */
 const Count = v.fallback(v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 0), 0);
