@@ -1,30 +1,31 @@
 import { readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { z } from 'zod';
+import * as v from 'valibot';
 import { totalTokens, type RawTurn, type TokenUsage } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 import { listFiles } from '../util/fs.js';
 
-const Part = z.object({ type: z.string(), text: z.string().optional() }).passthrough();
+const Part = v.looseObject({ type: v.string(), text: v.optional(v.string()) });
 
-const MessageRecord = z.object({
-  type: z.enum(['user', 'assistant']),
-  sessionId: z.string(),
-  timestamp: z.string(),
-  cwd: z.string().optional(),
-  isSidechain: z.boolean().optional(),
-  isMeta: z.boolean().optional(),
-  isCompactSummary: z.boolean().optional(),
-  message: z.object({
-    content: z.union([z.string(), z.array(Part)]),
-    id: z.string().optional(),
-    usage: z.unknown().optional(),
+const MessageRecord = v.object({
+  type: v.picklist(['user', 'assistant']),
+  sessionId: v.string(),
+  timestamp: v.string(),
+  cwd: v.optional(v.string()),
+  isSidechain: v.optional(v.boolean()),
+  isMeta: v.optional(v.boolean()),
+  isCompactSummary: v.optional(v.boolean()),
+  message: v.object({
+    content: v.union([v.string(), v.array(Part)]),
+    id: v.optional(v.string()),
+    usage: v.optional(v.unknown()),
   }),
 });
 
-const Count = z.number().int().nonnegative().catch(0).default(0);
-const Usage = z.object({
+/** A token count; missing or not a whole number of 0 or more reads as 0. */
+const Count = v.fallback(v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 0), 0);
+const Usage = v.object({
   input_tokens: Count,
   output_tokens: Count,
   cache_creation_input_tokens: Count,
@@ -33,9 +34,9 @@ const Usage = z.object({
 
 /** One response's token counts; null when the record has none. */
 function usageOf(raw: unknown): TokenUsage | null {
-  const u = Usage.safeParse(raw);
+  const u = v.safeParse(Usage, raw);
   if (!u.success) return null;
-  const d = u.data;
+  const d = u.output;
   const usage = { input: d.input_tokens, output: d.output_tokens, cacheWrite: d.cache_creation_input_tokens, cacheRead: d.cache_read_input_tokens };
   return totalTokens(usage) > 0 ? usage : null;
 }
@@ -45,7 +46,7 @@ const INTERRUPTED = /^\[Request interrupted by user( for tool use)?\]/;
 /** The tool result Claude Code records when the developer rejects an action: an error result opening with this text. */
 const REJECTED = /^The user doesn't want to proceed with this tool use\./;
 
-const partText = (p: z.infer<typeof Part>): string => {
+const partText = (p: v.InferOutput<typeof Part>): string => {
   const c = (p as { content?: unknown }).content;
   if (typeof c === 'string') return c;
   return Array.isArray(c) ? c.map((x) => (typeof x?.text === 'string' ? x.text : '')).join(' ') : '';
@@ -73,12 +74,12 @@ export function readClaudeCode(source: string): ReadResult {
     const type = (raw as { type?: unknown } | null)?.type;
     if (type !== 'user' && type !== 'assistant') return;
 
-    const parsed = MessageRecord.safeParse(raw);
+    const parsed = v.safeParse(MessageRecord, raw);
     if (!parsed.success) {
       skipped++;
       return;
     }
-    const rec = parsed.data;
+    const rec = parsed.output;
     if (rec.isSidechain || rec.isMeta || rec.isCompactSummary) return;
 
     const content = rec.message.content;

@@ -111,3 +111,10 @@ test('lines with a missing or unparseable timestamp are skipped; the rest are st
   expect(skipped).toBe(2);
   expect(turns.map((t) => [t.text, t.timestamp])).toEqual([['Add a cart badge', '2026-10-04T07:00:01.000Z']]);
 });
+
+test('an array session_meta payload is skipped as malformed', () => {
+  const root = codexHome('sessions', 'rollout-arr.jsonl', [{ timestamp: '2026-10-04T09:00:00.000Z', type: 'session_meta', payload: [] }, user('Add a cart badge')]);
+  const { turns, skipped } = codex.read(codex.discover(root)[0]!);
+  expect(skipped).toBe(1);
+  expect(turns.map((t) => t.text)).toEqual(['Add a cart badge']);
+});

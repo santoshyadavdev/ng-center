@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { z } from 'zod';
+import * as v from 'valibot';
 import { totalTokens, type RawTurn } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 import { listFiles } from '../util/fs.js';
+import { notArray } from '../util/schema.js';
 
 /**
  * Codex CLI / Codex desktop rollout logs: `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`
@@ -12,29 +13,27 @@ import { listFiles } from '../util/fs.js';
  * Prompts and replies are `response_item` lines whose payload is a `message` with role `user` or `assistant`.
  * The same prompts also appear as `event_msg` lines; only `response_item` is read, so nothing is counted twice.
  */
-const Line = z.object({ timestamp: z.string().optional(), type: z.string(), payload: z.unknown() });
-const SessionMeta = z
-  .object({ id: z.string().optional(), cwd: z.string().optional(), source: z.unknown().optional() })
-  .passthrough();
-const TurnContext = z.object({ cwd: z.string().optional() }).passthrough();
-const Count = z.number().int().nonnegative().catch(0).default(0);
-const TokenCount = z.object({
-  info: z
-    .object({
-      last_token_usage: z.object({ input_tokens: Count, cached_input_tokens: Count, cache_write_input_tokens: Count, output_tokens: Count }).optional(),
-      total_token_usage: z.object({ total_tokens: z.number() }).optional().catch(undefined),
-    })
-    .nullish()
-    .catch(null),
+const Line = v.object({ timestamp: v.optional(v.string()), type: v.string(), payload: v.unknown() });
+const SessionMeta = notArray(v.looseObject({ id: v.optional(v.string()), cwd: v.optional(v.string()), source: v.optional(v.unknown()) }));
+const TurnContext = v.looseObject({ cwd: v.optional(v.string()) });
+/** A token count; missing or not a whole number of 0 or more reads as 0. */
+const Count = v.fallback(v.optional(v.pipe(v.number(), v.integer(), v.minValue(0)), 0), 0);
+const TokenCount = v.object({
+  info: v.fallback(
+    v.nullish(
+      v.object({
+        last_token_usage: v.optional(v.object({ input_tokens: Count, cached_input_tokens: Count, cache_write_input_tokens: Count, output_tokens: Count })),
+        total_token_usage: v.fallback(v.optional(v.object({ total_tokens: v.number() })), undefined),
+      }),
+    ),
+    null,
+  ),
 });
-const Message = z.object({
-  type: z.literal('message'),
-  role: z.string(),
-  content: z.array(z.object({ type: z.string(), text: z.string().optional() }).passthrough()),
-  internal_chat_message_metadata_passthrough: z
-    .object({ content_item_kinds: z.array(z.string()).optional() })
-    .passthrough()
-    .optional(),
+const Message = v.object({
+  type: v.literal('message'),
+  role: v.string(),
+  content: v.array(v.looseObject({ type: v.string(), text: v.optional(v.string()) })),
+  internal_chat_message_metadata_passthrough: v.optional(v.looseObject({ content_item_kinds: v.optional(v.array(v.string())) })),
 });
 
 /**
@@ -93,37 +92,38 @@ export function readCodex(source: string): ReadResult {
         skipped++;
         return;
       }
-      const parsed = Line.safeParse(raw);
+      const parsed = v.safeParse(Line, raw);
       if (!parsed.success) {
         skipped++;
         return;
       }
-      const { type, payload, timestamp } = parsed.data;
+      const { type, payload, timestamp } = parsed.output;
 
       if (type === 'session_meta') {
-        const meta = SessionMeta.safeParse(payload);
+        const meta = v.safeParse(SessionMeta, payload);
         if (!meta.success) {
           skipped++;
           return;
         }
-        if (isSubagentSource(meta.data.source)) {
+        if (isSubagentSource(meta.output.source)) {
           subagent = true;
           return;
         }
-        sessionId = meta.data.id ?? sessionId;
-        cwd = meta.data.cwd ?? cwd;
+        sessionId = meta.output.id ?? sessionId;
+        cwd = meta.output.cwd ?? cwd;
         return;
       }
       if (type === 'turn_context') {
-        const ctx = TurnContext.safeParse(payload);
-        if (ctx.success && ctx.data.cwd) cwd = ctx.data.cwd;
+        const ctx = v.safeParse(TurnContext, payload);
+        if (ctx.success && ctx.output.cwd) cwd = ctx.output.cwd;
         return;
       }
       const kind = (payload as { type?: unknown } | null)?.type;
       // Tokens of the response just finished. OpenAI's input count includes cached tokens; split them out.
       // Codex repeats the last snapshot on rate-limit updates: the session's running total then hasn't moved, so skip it.
       if (type === 'event_msg' && kind === 'token_count') {
-        const info = TokenCount.safeParse(payload).data?.info;
+        const counted = v.safeParse(TokenCount, payload);
+        const info = counted.success ? counted.output.info : undefined;
         const last = info?.last_token_usage;
         const total = info?.total_token_usage?.total_tokens;
         if (total !== undefined) {
@@ -150,12 +150,12 @@ export function readCodex(source: string): ReadResult {
       }
       if (type !== 'response_item' || kind !== 'message') return;
 
-      const msg = Message.safeParse(payload);
+      const msg = v.safeParse(Message, payload);
       if (!msg.success) {
         skipped++;
         return;
       }
-      const { role, content } = msg.data;
+      const { role, content } = msg.output;
       if (role !== 'user' && role !== 'assistant') return;
       // Stored timestamps are compared as strings and turned into days for team summaries, so they must be real ISO dates.
       const ms = timestamp ? Date.parse(timestamp) : NaN;
@@ -172,7 +172,7 @@ export function readCodex(source: string): ReadResult {
       }
 
       // Newer logs label each content item; anything other than the user's typed text is injected context.
-      const kinds = msg.data.internal_chat_message_metadata_passthrough?.content_item_kinds;
+      const kinds = msg.output.internal_chat_message_metadata_passthrough?.content_item_kinds;
       const parts = content.filter((p, i) => p.type === 'input_text' && p.text && (kinds?.[i] === undefined || kinds[i] === 'user.text'));
       const words = parts.map((p) => codexPromptText(p.text!)).filter((t): t is string => t !== null && t !== '');
       if (words.length === 0) return;

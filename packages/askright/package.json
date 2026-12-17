@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "semver": "^7",
-    "zod": "^3"
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

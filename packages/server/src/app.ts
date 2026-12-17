@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import {
+  check,
   GITHUB_SCOPES,
   RepoSlug,
   SESSION_PREFIX,
@@ -64,9 +65,9 @@ function repoParam(url: URL, required: boolean): string | null {
     if (required) throw new HttpError(400, 'Add ?repo=owner/name');
     return null;
   }
-  const r = RepoSlug.safeParse(raw.toLowerCase());
-  if (!r.success) throw new HttpError(400, `Invalid repo "${raw}": use owner/name`);
-  return r.data;
+  const r = check(RepoSlug, raw.toLowerCase());
+  if (!r.ok) throw new HttpError(400, `Invalid repo "${raw}": use owner/name`);
+  return r.value;
 }
 
 export function createApp(opts: AppOptions): { server: Server; handle: (req: IncomingMessage, res: ServerResponse) => Promise<void> } {

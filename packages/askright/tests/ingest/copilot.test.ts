@@ -50,3 +50,21 @@ test('prefers the session.start cwd over session.resume', () => {
   const { turns } = copilot.read(sessionFile([start('/work/started'), resume('/work/resumed'), prompt]));
   expect(turns[0]?.cwd).toBe('/work/started');
 });
+
+test('an array payload is skipped as malformed; an empty object is still an empty reply', () => {
+  const reply = (data: unknown) => ({ type: 'assistant.message', timestamp: '2026-10-02T10:00:20.000Z', data });
+  const { turns, skipped } = copilot.read(
+    sessionFile([
+      { type: 'session.start', timestamp: '2026-10-02T09:00:00.000Z', data: [] },
+      { type: 'session.resume', timestamp: '2026-10-02T09:30:00.000Z', data: { context: [] } },
+      prompt,
+      reply([]),
+      reply({}),
+    ]),
+  );
+  expect(skipped).toBe(3);
+  expect(turns.map((t) => [t.role, t.text])).toEqual([
+    ['user', 'Add a guard'],
+    ['assistant', ''],
+  ]);
+});

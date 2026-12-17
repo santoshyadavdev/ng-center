@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { ZodError } from 'zod';
+import { getDotPath, ValiError } from 'valibot';
 import { buildProfile, EMPTY_PROFILE } from '../context/index.js';
 import { exportForReview, saveReview } from '../review/index.js';
 import { parseSince } from '../util/since.js';
@@ -56,8 +56,8 @@ export function cmdReview(args: string[], write: Write, cwd: string, readStdin: 
       );
       return 0;
     } catch (err) {
-      if (err instanceof ZodError) {
-        write(`askright review save: the JSON doesn't match the expected shape:\n${err.issues.map((i) => `  ${i.path.join('.') || '(root)'}: ${i.message}`).join('\n')}\n`);
+      if (err instanceof ValiError) {
+        write(`askright review save: the JSON doesn't match the expected shape:\n${err.issues.map((i) => `  ${getDotPath(i) || '(root)'}: ${i.message}`).join('\n')}\n`);
         return 2;
       }
       throw err;
