@@ -10,8 +10,10 @@ One version covers everything that ships (spec §12.3): the npm package `askrigh
 
 ## One-time setup (repo settings)
 
-1. **Environment `release`** (Settings → Environments): add yourself as a required reviewer. Every publishing job
-   waits for your approval.
+1. **Environments** (Settings → Environments), each with you as a required reviewer:
+   - `prepare-release`, limited to the `main` branch: the Release button waits for your approval before it pushes the
+     release commit and tag.
+   - `release`, limited to `v*.*.*` tags: every publishing job waits for your approval.
 2. **npm**: publishing uses **trusted publishing** (OIDC), so there is no npm token in the repository. On
    npmjs.com, in the `askright` package's **Settings → Trusted publishing**, add GitHub Actions with owner
    `santoshyadavdev`, repository `askright`, workflow `release.yml` and environment `release`. Then, under
@@ -36,7 +38,8 @@ Between releases, every pull request with a user-facing change adds a line under
 
 1. Merge everything that goes into the release into `main`, and check that `## Unreleased` describes it.
 2. In GitHub, open **Actions → Prepare release → Run workflow**, keep the branch `main`, type the version (for
-   example `0.3.2`, or `0.4.0-rc.1` for a prerelease) and run it. It:
+   example `0.3.2`, or `0.4.0-rc.1` for a prerelease) and run it. After you approve it in the `prepare-release`
+   environment, it:
    - refuses a version that is already tagged or already on `main`, and an empty or missing `## Unreleased`;
    - sets the version everywhere (`scripts/set-version.mjs`), renames `## Unreleased` to `## 0.3.2 (today's date)`
      (`scripts/changelog.mjs`) and refreshes the lockfile;
