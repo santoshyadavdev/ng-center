@@ -9,7 +9,7 @@ sidebar:
 
 `askright privacy` shows what you would send to a team server for this repo, and `askright privacy share` or `askright privacy private` changes it. Private, the default, sends only summaries. See [Team mode](/guides/team-mode/).
 
-Without a team server, nothing ever leaves your machine. Secrets are replaced before anything is stored; see [Redaction and skipped input](/reference/redaction/).
+Without a team server, nothing ever leaves your machine. The one opt-in exception is `askright skills --online`, which sends a few keywords per group (never prompt text) to search for a public skill and prints each search first; see [Public skills](/guides/skills/#public-skills---online). Secrets are replaced before anything is stored; see [Redaction and skipped input](/reference/redaction/).
 
 ## Deleting prompts
 

@@ -51,6 +51,7 @@ Commands:
     --all                 Look across every repo where askright is set up
     --write <n>           Write a draft SKILL.md for group n to .claude/skills/
     --personal            With --write: write to ~/.claude/skills/ instead
+    --online              Also look for a public skill (sends only each group's top words)
     --json                Machine-readable output
   suggest                 Approve or reject AGENTS.md suggestions one by one
   suggest list|approve <n>|reject <n>

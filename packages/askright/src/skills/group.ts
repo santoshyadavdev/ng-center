@@ -38,6 +38,8 @@ export interface SkillCandidate {
   nearest: SkillMatch | null;
   /** True when `nearest` is close enough to use instead of writing a new skill. */
   covered: boolean;
+  /** Score other skills (a public list, say) against this group with the same matcher. The best match, or null. */
+  match(skills: InstalledSkill[]): SkillMatch | null;
 }
 
 /**
@@ -152,7 +154,16 @@ export function findSkillCandidates(
     groups.set(root, [...(groups.get(root) ?? []), i]);
   });
 
-  const skillVectors = skills.map((s) => ({ skill: s, v: corpus.vector(tokenize(`${s.name.replace(/[-_:]/g, ' ')} ${s.description}`)) }));
+  const skillVector = (s: InstalledSkill) => corpus.vector(tokenize(`${s.name.replace(/[-_:]/g, ' ')} ${s.description}`));
+  const nearestTo = (c: Vector, list: { skill: InstalledSkill; v: Vector }[]): SkillMatch | null => {
+    let nearest: SkillMatch | null = null;
+    for (const { skill, v } of list) {
+      const score = cosine(v, c);
+      if (score > 0 && (!nearest || score > nearest.score)) nearest = { skill, score };
+    }
+    return nearest;
+  };
+  const skillVectors = skills.map((s) => ({ skill: s, v: skillVector(s) }));
 
   const candidates: SkillCandidate[] = [];
   for (const members of groups.values()) {
@@ -166,11 +177,7 @@ export function findSkillCandidates(
 
     const c = centroid(members.map((i) => vectors[i]!));
     const terms = [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([w]) => w);
-    let nearest: SkillMatch | null = null;
-    for (const { skill, v } of skillVectors) {
-      const score = cosine(v, c);
-      if (score > 0 && (!nearest || score > nearest.score)) nearest = { skill, score };
-    }
+    const nearest = nearestTo(c, skillVectors);
     candidates.push({
       prompts: group,
       sessions,
@@ -178,6 +185,7 @@ export function findSkillCandidates(
       terms,
       nearest,
       covered: nearest !== null && nearest.score >= opts.skillSimilarity,
+      match: (others) => nearestTo(c, others.map((s) => ({ skill: s, v: skillVector(s) }))),
     });
   }
   return candidates.sort((a, b) => b.sessions - a.sessions || b.prompts.length - a.prompts.length);
