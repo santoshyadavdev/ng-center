@@ -132,6 +132,35 @@ test('a repeated Codex snapshot is counted once, but two equal responses count t
   expect(second!.usage).toBeUndefined();
 });
 
+test('a token count that is missing or not a whole number of 0 or more reads as 0, and the rest still count', () => {
+  const file = jsonl([
+    user('fix the failing test', '2026-12-01T10:00:00Z'),
+    reply('msg_1', '2026-12-01T10:00:05Z', 'Done.', { input_tokens: -3, output_tokens: 120, cache_read_input_tokens: 1.5, cache_creation_input_tokens: 'many' }),
+  ]);
+  const [event] = buildEvents(readClaudeCode(file).turns);
+  expect(event!.usage!.first).toEqual({ input: 0, output: 120, cacheRead: 0, cacheWrite: 0 });
+});
+
+test('a malformed Codex total or info block is ignored instead of dropping the line', () => {
+  const root = mkdtempSync(join(tmpdir(), 'askright-codex-bad-'));
+  const folder = join(root, '.codex', 'sessions');
+  mkdirSync(folder, { recursive: true });
+  const last = { input_tokens: 10, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 5 };
+  const lines = [
+    { timestamp: '2026-10-04T09:00:01.000Z', type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'add a cart badge' }] } },
+    { timestamp: '2026-10-04T09:00:05.000Z', type: 'response_item', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Added.' }] } },
+    // total_token_usage has the wrong shape: the usage still counts.
+    { timestamp: '2026-10-04T09:00:06.000Z', type: 'event_msg', payload: { type: 'token_count', info: { last_token_usage: last, total_token_usage: 'n/a' } } },
+    // info isn't an object: nothing counts, and nothing breaks.
+    { timestamp: '2026-10-04T09:00:07.000Z', type: 'event_msg', payload: { type: 'token_count', info: 'n/a' } },
+  ];
+  writeFileSync(join(folder, 'rollout-2026-10-04T09-00-00-0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5d.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+  const { turns, skipped } = codex.read(codex.discover(root)[0]!);
+  expect(skipped).toBe(0);
+  const [event] = buildEvents(turns);
+  expect(event!.usage!.first).toEqual({ input: 10, output: 5, cacheWrite: 0, cacheRead: 0 });
+});
+
 test('usage is stored and read back, and an older database gains the column', () => {
   const dir = mkdtempSync(join(tmpdir(), 'askright-usage-db-'));
   const path = join(dir, 'db.sqlite');

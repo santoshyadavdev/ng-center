@@ -2,15 +2,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { z } from 'zod';
+import * as v from 'valibot';
 import type { RawTurn } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 
-const Bubble = z.object({
-  type: z.union([z.literal(1), z.literal(2)]),
-  text: z.string().default(''),
-  createdAt: z.union([z.string(), z.number()]),
+const Bubble = v.object({
+  type: v.picklist([1, 2]),
+  text: v.optional(v.string(), ''),
+  createdAt: v.union([v.string(), v.number()]),
 });
 
 /**
@@ -88,18 +88,18 @@ export function readCursor(source: string): ReadResult {
         skipped++;
         continue;
       }
-      const parsed = Bubble.safeParse(raw);
+      const parsed = v.safeParse(Bubble, raw);
       if (!parsed.success) {
         skipped++;
         continue;
       }
-      const date = new Date(parsed.data.createdAt);
+      const date = new Date(parsed.output.createdAt);
       if (Number.isNaN(date.getTime())) {
         skipped++;
         continue;
       }
-      const role = parsed.data.type === 1 ? 'user' : 'assistant';
-      const text = cleanText(parsed.data.text);
+      const role = parsed.output.type === 1 ? 'user' : 'assistant';
+      const text = cleanText(parsed.output.text);
       if (role === 'user' && isNoise(text)) continue;
 
       const list = byComposer.get(composerId) ?? [];

@@ -1,7 +1,7 @@
 /**
  * The wire contract between the askright CLI, the team server (packages/server) and the team dashboard.
  * Spec §8. The server imports this module as `askright/team`, so keep it free of Node-only imports
- * other than zod.
+ * other than valibot.
  *
  * Authentication: every /api call carries `Authorization: Bearer <token>`. The token is either
  *  - a GitHub OAuth user token (the CLI, after `askright login` with the GitHub device flow), or
@@ -13,7 +13,7 @@
  * CLI requests also send `X-Askright-Version`. Below the server's minimum it answers 426 with ApiErrorBody
  * including `minCliVersion`.
  */
-import { z } from 'zod';
+import * as v from 'valibot';
 
 export const VERSION_HEADER = 'x-askright-version';
 export const SESSION_PREFIX = 'ngs_';
@@ -35,20 +35,34 @@ export interface ServerMeta {
 }
 
 /** "owner/name", lowercase. */
-export const RepoSlug = z
-  .string()
-  .regex(/^[a-z0-9-]+\/[a-z0-9._-]+$/, 'repo must be "owner/name" in lowercase');
+export const RepoSlug = v.pipe(v.string(), v.regex(/^[a-z0-9-]+\/[a-z0-9._-]+$/, 'repo must be "owner/name" in lowercase'));
 
-const Counts = z.record(z.string().max(100), z.number().int().nonnegative());
+/**
+ * An ISO 8601 time with `Z` or an offset: `2026-12-17T10:00Z`, `…T10:00:00.123+05:30`, `…T10:00:00+0530`.
+ * Impossible dates (Feb 30, Feb 29 outside leap years) fail. The same strings that zod's `datetime({ offset: true })`
+ * accepted before the move to valibot, so clients and servers of either version agree; valibot's own `isoTimestamp()`
+ * accepts a different set.
+ */
+export const IsoTimestamp = v.pipe(
+  v.string(),
+  v.regex(
+    /^((\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-((0[13578]|1[02])-(0[1-9]|[12]\d|3[01])|(0[469]|11)-(0[1-9]|[12]\d|30)|02-(0[1-9]|1\d|2[0-8])))T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/,
+    'must be an ISO time with Z or an offset',
+  ),
+);
+
+const Int = v.pipe(v.number(), v.integer(), v.minValue(0));
+const Str = (max: number) => v.pipe(v.string(), v.maxLength(max));
+const Counts = v.record(Str(100), Int);
 
 /** One UTC day of one developer's activity in one repo. */
-export const DaySummary = z.object({
-  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  prompts: z.number().int().nonnegative(),
+export const DaySummary = v.object({
+  day: v.pipe(v.string(), v.regex(/^\d{4}-\d{2}-\d{2}$/)),
+  prompts: Int,
   /** Sum of weakness scores; average = scoreSum / prompts. */
-  scoreSum: z.number().int().nonnegative(),
+  scoreSum: Int,
   /** Prompts with a weakness score above 0 (same definition as the local Overview.toImprove). */
-  toImprove: z.number().int().nonnegative(),
+  toImprove: Int,
   /** Finding counts by rule id. */
   findings: Counts,
   /** Prompt counts by agent. */
@@ -57,35 +71,31 @@ export const DaySummary = z.object({
    * Token usage, counts only (the local Overview.usage, per day). Left out when no prompt that day has recorded usage,
    * and by older clients. `usagePrompts` counts the prompts with usage.
    */
-  usagePrompts: z.number().int().nonnegative().optional(),
-  tokens: z.number().int().nonnegative().optional(),
-  correctionTokens: z.number().int().nonnegative().optional(),
+  usagePrompts: v.optional(Int),
+  tokens: v.optional(Int),
+  correctionTokens: v.optional(Int),
 });
-export type DaySummary = z.infer<typeof DaySummary>;
+export type DaySummary = v.InferOutput<typeof DaySummary>;
 
-const TokenUsage = z.object({
-  input: z.number().int().nonnegative(),
-  output: z.number().int().nonnegative(),
-  cacheWrite: z.number().int().nonnegative(),
-  cacheRead: z.number().int().nonnegative(),
-});
+const TokenUsage = v.object({ input: Int, output: Int, cacheWrite: Int, cacheRead: Int });
 
 /** A prompt shared in `share` mode: redacted, names removed (§8.3). */
-export const SharedPrompt = z.object({
-  id: z.string().min(1).max(64),
-  timestamp: z.string().datetime({ offset: true }),
-  agent: z.string().max(40),
-  text: z.string().max(20_000),
-  followUps: z.array(z.string().max(20_000)).max(50),
-  outcome: z.string().max(20),
-  score: z.number().int().nonnegative(),
-  findings: z
-    .array(z.object({ ruleId: z.string().max(100), severity: z.string().max(10), message: z.string().max(1000), evidence: z.string().max(1000) }))
-    .max(50),
+export const SharedPrompt = v.object({
+  id: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
+  timestamp: IsoTimestamp,
+  agent: Str(40),
+  text: Str(20_000),
+  followUps: v.pipe(v.array(Str(20_000)), v.maxLength(50)),
+  outcome: Str(20),
+  score: Int,
+  findings: v.pipe(
+    v.array(v.object({ ruleId: Str(100), severity: Str(10), message: Str(1000), evidence: Str(1000) })),
+    v.maxLength(50),
+  ),
   /** Tokens the agent used: first answer, then corrections. Numbers only; older clients leave it out. */
-  usage: z.object({ first: TokenUsage, corrections: TokenUsage }).optional(),
+  usage: v.optional(v.object({ first: TokenUsage, corrections: TokenUsage })),
 });
-export type SharedPrompt = z.infer<typeof SharedPrompt>;
+export type SharedPrompt = v.InferOutput<typeof SharedPrompt>;
 
 /**
  * POST /api/v1/sync: one developer's state for one repo.
@@ -99,23 +109,35 @@ export type SharedPrompt = z.infer<typeof SharedPrompt>;
  *    mode sends []) with names removed and reasons empty. Lines that two or more developers of a repo have in common
  *    become team suggestions (§8.5).
  */
-export const SyncRequest = z.object({
+export const SyncRequest = v.object({
   repo: RepoSlug,
-  developerId: z.string().regex(/^[a-z0-9-]{8,64}$/),
-  mode: z.enum(['private', 'share']),
-  deleteAll: z.boolean().default(false),
-  days: z.array(DaySummary).max(3700),
-  prompts: z.array(SharedPrompt).max(2000),
-  deletedPromptIds: z.array(z.string().max(64)).max(100_000),
-  candidates: z.array(z.object({ line: z.string().min(1).max(300).regex(/^[^\r\n]*$/, 'must be a single line'), reason: z.string().max(500) })).max(100),
+  developerId: v.pipe(v.string(), v.regex(/^[a-z0-9-]{8,64}$/)),
+  mode: v.picklist(['private', 'share']),
+  deleteAll: v.optional(v.boolean(), false),
+  days: v.pipe(v.array(DaySummary), v.maxLength(3700)),
+  prompts: v.pipe(v.array(SharedPrompt), v.maxLength(2000)),
+  deletedPromptIds: v.pipe(v.array(Str(64)), v.maxLength(100_000)),
+  candidates: v.pipe(
+    v.array(
+      v.object({
+        line: v.pipe(v.string(), v.minLength(1), v.maxLength(300), v.regex(/^[^\r\n]*$/, 'must be a single line')),
+        reason: Str(500),
+      }),
+    ),
+    v.maxLength(100),
+  ),
   /**
    * When the client read the state this request is built from. The server refuses a share request whose snapshot is
    * older than a private request it already applied for the same developer (409), so a delayed upload can't bring
    * prompt text back after the developer went private. Older CLIs leave it out.
    */
-  snapshotAt: z.string().datetime({ offset: true }).optional(),
+  snapshotAt: v.optional(IsoTimestamp),
 });
-export type SyncRequest = z.input<typeof SyncRequest>;
+/** What a client sends (`deleteAll` may be left out). */
+export type SyncRequest = v.InferInput<typeof SyncRequest>;
+/** A sync request after `check`: defaults applied. */
+export type ParsedSyncRequest = v.InferOutput<typeof SyncRequest>;
+
 export interface SyncResponse {
   storedPrompts: number;
   deletedPrompts: number;
@@ -180,4 +202,19 @@ export interface TeamRepos {
 export interface TeamDecideResult {
   status: 'pr-opened' | 'already-in-file' | 'rejected';
   url?: string;
+}
+
+/** Where a value failed one of these schemas: `path` is dotted (`days.0.day`), '' for the value itself. */
+export interface CheckIssue {
+  path: string;
+  message: string;
+}
+
+/**
+ * Check a value against one of these schemas, so the server needn't import valibot itself.
+ * Returns the parsed value (defaults applied, unknown keys dropped) or every issue found.
+ */
+export function check<S extends v.GenericSchema>(schema: S, input: unknown): { ok: true; value: v.InferOutput<S> } | { ok: false; issues: CheckIssue[] } {
+  const r = v.safeParse(schema, input);
+  return r.success ? { ok: true, value: r.output } : { ok: false, issues: r.issues.map((i) => ({ path: v.getDotPath(i) ?? '', message: i.message })) };
 }

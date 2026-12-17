@@ -1,18 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { z } from 'zod';
+import * as v from 'valibot';
 import type { RawTurn } from '../core/index.js';
 import type { Adapter, ReadResult } from './adapter.js';
 import { cleanText, isNoise } from './clean.js';
 import { listFiles } from '../util/fs.js';
 
-const Envelope = z.object({ type: z.string(), timestamp: z.string(), data: z.unknown() });
-const SessionStart = z.object({
-  sessionId: z.string().optional(),
-  context: z.object({ cwd: z.string().optional() }).passthrough().optional(),
+const Envelope = v.object({ type: v.string(), timestamp: v.string(), data: v.unknown() });
+const SessionStart = v.object({
+  sessionId: v.optional(v.string()),
+  context: v.optional(v.looseObject({ cwd: v.optional(v.string()) })),
 });
-const UserMessage = z.object({ content: z.string(), source: z.string().optional() });
-const AssistantMessage = z.object({ content: z.string().default('') });
+const UserMessage = v.object({ content: v.string(), source: v.optional(v.string()) });
+const AssistantMessage = v.object({ content: v.optional(v.string(), '') });
 
 export function readCopilot(source: string): ReadResult {
   let sessionId = basename(dirname(source));
@@ -32,36 +32,36 @@ export function readCopilot(source: string): ReadResult {
         skipped++;
         return;
       }
-      const env = Envelope.safeParse(raw);
+      const env = v.safeParse(Envelope, raw);
       if (!env.success) {
         skipped++;
         return;
       }
-      const { type, timestamp, data } = env.data;
+      const { type, timestamp, data } = env.output;
 
       if (type === 'session.start') {
-        const s = SessionStart.safeParse(data);
+        const s = v.safeParse(SessionStart, data);
         if (!s.success) {
           skipped++;
           return;
         }
-        sessionId = s.data.sessionId ?? sessionId;
-        cwd = s.data.context?.cwd ?? cwd;
+        sessionId = s.output.sessionId ?? sessionId;
+        cwd = s.output.context?.cwd ?? cwd;
       } else if (type === 'session.resume') {
-        const r = SessionStart.safeParse(data);
+        const r = v.safeParse(SessionStart, data);
         if (!r.success) {
           skipped++;
           return;
         }
-        resumeCwd ??= r.data.context?.cwd ?? null;
+        resumeCwd ??= r.output.context?.cwd ?? null;
       } else if (type === 'user.message') {
-        const m = UserMessage.safeParse(data);
+        const m = v.safeParse(UserMessage, data);
         if (!m.success) {
           skipped++;
           return;
         }
-        if (m.data.source !== undefined && m.data.source !== 'user') return;
-        const text = cleanText(m.data.content);
+        if (m.output.source !== undefined && m.output.source !== 'user') return;
+        const text = cleanText(m.output.content);
         if (isNoise(text)) return;
         pending.push({ agent: 'copilot', index, timestamp, role: 'user', text });
       } else if (type === 'abort') {
@@ -70,12 +70,12 @@ export function readCopilot(source: string): ReadResult {
           pending.push({ agent: 'copilot', index, timestamp, role: 'user', text: '', signal: 'interrupt' });
         }
       } else if (type === 'assistant.message') {
-        const m = AssistantMessage.safeParse(data);
+        const m = v.safeParse(AssistantMessage, data);
         if (!m.success) {
           skipped++;
           return;
         }
-        pending.push({ agent: 'copilot', index, timestamp, role: 'assistant', text: cleanText(m.data.content) });
+        pending.push({ agent: 'copilot', index, timestamp, role: 'assistant', text: cleanText(m.output.content) });
       }
     });
 

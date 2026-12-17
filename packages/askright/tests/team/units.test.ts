@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import * as v from 'valibot';
 import { expect, test } from 'vitest';
 import { enablePluginForTeam, normalizeServerUrl, parseGitHubRemote } from '../../src/team/config.js';
 import { pollDeviceToken } from '../../src/team/device.js';
@@ -81,13 +82,13 @@ test('day summaries carry token usage totals as numbers; days without usage leav
   expect(Object.keys(busy!).some((k) => /cost|price/i.test(k))).toBe(false);
 
   const batch = nextBatch(store, { repo: 'acme/web', developerId: 'dev-12345678', mode: 'share', names: [] });
-  expect(() => SyncRequest.parse(batch.request)).not.toThrow();
+  expect(() => v.parse(SyncRequest, batch.request)).not.toThrow();
   expect(batch.request.prompts.find((p) => p.id === 'a')).not.toHaveProperty('usage');
   expect(batch.request.prompts.find((p) => p.id === 'b')!.usage).toEqual({ first: tu(100, 50), corrections: tu(30, 20) });
   // Private mode still sends the day totals: numbers only.
   expect(nextBatch(store, { repo: 'acme/web', developerId: 'dev-12345678', mode: 'private', names: [] }).request.days[1]!.tokens).toBe(1215);
   // Older clients send days without usage; they still validate.
-  expect(() => SyncRequest.parse({ ...batch.request, days: [{ day: '2026-12-09', prompts: 1, scoreSum: 0, toImprove: 0, findings: {}, agents: {} }] })).not.toThrow();
+  expect(() => v.parse(SyncRequest, { ...batch.request, days: [{ day: '2026-12-09', prompts: 1, scoreSum: 0, toImprove: 0, findings: {}, agents: {} }] })).not.toThrow();
   store.close();
 });
 
@@ -100,7 +101,7 @@ test('batches: share sends only new or changed prompts with names removed, delet
   const opts = { repo: 'acme/web', developerId: 'dev-12345678', mode: 'share' as const, names: ['Priya'] };
 
   const first = nextBatch(store, opts);
-  expect(() => SyncRequest.parse(first.request)).not.toThrow();
+  expect(() => v.parse(SyncRequest, first.request)).not.toThrow();
   expect(first.request.prompts.map((p) => p.id)).toEqual(['a', 'b']);
   expect(first.request.prompts[0]!.text).toBe('text by [NAME] a');
   expect(first.request.prompts[0]!.findings[0]!.evidence).toBe('[NAME]');
@@ -127,7 +128,7 @@ test('batches: share sends only new or changed prompts with names removed, delet
   // Texts over the server's limit are shortened, not left to fail the whole request.
   store.saveEvent(ev('long', '2026-12-10T13:00:00.000Z', { text: 'x'.repeat(25_000) }), []);
   const long = nextBatch(store, opts);
-  expect(() => SyncRequest.parse(long.request)).not.toThrow();
+  expect(() => v.parse(SyncRequest, long.request)).not.toThrow();
   expect(long.request.prompts.find((p) => p.id === 'long')!.text).toHaveLength(20_000);
 
   const priv = nextBatch(store, { ...opts, mode: 'private' });
@@ -183,7 +184,7 @@ test('an event with an invalid timestamp is left out of the batch instead of fai
   store.saveEvent(ev('bad', 'not a date'), []);
   for (const mode of ['share', 'private'] as const) {
     const batch = nextBatch(store, { repo: 'acme/web', developerId: 'dev-12345678', mode, names: [] });
-    expect(() => SyncRequest.parse(batch.request)).not.toThrow();
+    expect(() => v.parse(SyncRequest, batch.request)).not.toThrow();
     expect(batch.request.days.map((d) => d.prompts)).toEqual([1]);
     expect(batch.request.prompts.map((p) => p.id)).toEqual(mode === 'share' ? ['good'] : []);
   }

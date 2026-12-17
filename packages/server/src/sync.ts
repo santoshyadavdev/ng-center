@@ -1,17 +1,15 @@
-import { normalizeLine, SyncRequest, type SyncResponse } from 'askright/team';
+import { check, normalizeLine, SyncRequest, type ParsedSyncRequest, type SyncResponse } from 'askright/team';
 import type { Db, Queryable } from './db/db.js';
 import { HttpError } from './http.js';
 
-type Parsed = ReturnType<typeof SyncRequest.parse>;
-
-/** Validate a sync body with the shared zod schema and the rules zod can't express. */
-export function parseSync(body: unknown): Parsed {
-  const r = SyncRequest.safeParse(body);
-  if (!r.success) {
-    const first = r.error.issues.slice(0, 5).map((i) => `${i.path.join('.') || 'body'}: ${i.message}`);
+/** Validate a sync body with the shared schema and the rules it can't express. */
+export function parseSync(body: unknown): ParsedSyncRequest {
+  const r = check(SyncRequest, body);
+  if (!r.ok) {
+    const first = r.issues.slice(0, 5).map((i) => `${i.path || 'body'}: ${i.message}`);
     throw new HttpError(400, `Invalid sync request. ${first.join('; ')}`);
   }
-  const s = r.data;
+  const s = r.value;
   if (s.mode === 'private' && s.prompts.length) throw new HttpError(400, 'Invalid sync request. prompts must be [] in private mode.');
   for (const p of s.prompts) {
     if (!/^\d{4}-\d{2}-\d{2}T/.test(p.timestamp) || Number.isNaN(Date.parse(p.timestamp))) {
@@ -28,7 +26,7 @@ export function parseSync(body: unknown): Parsed {
  * `uploader` is the GitHub login to store, or null when ASKRIGHT_STORE_UPLOADER=false.
  * Deletes only touch rows of this developer id and, when uploaders are stored, of the same uploader or none.
  */
-export async function applySync(db: Db, s: Parsed, uploader: string | null): Promise<SyncResponse> {
+export async function applySync(db: Db, s: ParsedSyncRequest, uploader: string | null): Promise<SyncResponse> {
   return db.transaction(async (tx) => {
     const dev = [s.repo, s.developerId];
     // $3: the uploader check for deletes and overwrites. NULL means "don't check".
@@ -127,7 +125,7 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
  * Replace the developer's AGENTS.md candidates, then promote lines shared by 2+ developers to team suggestions.
  * An existing suggestion keeps its line and status; only its developer count (the highest seen) is updated.
  */
-async function replaceCandidates(tx: Queryable, s: Parsed): Promise<void> {
+async function replaceCandidates(tx: Queryable, s: ParsedSyncRequest): Promise<void> {
   await tx.query('DELETE FROM candidates WHERE repo = $1 AND developer_id = $2', [s.repo, s.developerId]);
   const byNorm = new Map<string, { normLine: string; line: string; reason: string }>();
   for (const c of s.candidates) {

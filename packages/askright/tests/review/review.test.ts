@@ -2,10 +2,12 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as v from 'valibot';
 import { beforeEach, expect, test } from 'vitest';
 import { main } from '../../src/cli/main.js';
 import * as suggestModule from '../../src/cli/suggest.js';
 import { repoDbPath } from '../../src/config/paths.js';
+import { ReviewResult } from '../../src/review/index.js';
 import { ANGULAR_20 } from '../rules/helpers.js';
 import { refreshRuleSuggestions, ruleLine } from '../../src/suggest/rules.js';
 import { Store } from '../../src/store/index.js';
@@ -75,6 +77,19 @@ test('review save validates, stores hints, adds new suggestions and skips known 
   out = [];
   expect(run('nope', 'review', 'save')).toBe(2);
   expect(run('', 'review', 'bogus')).toBe(2);
+});
+
+test('a review is trimmed before its length checks, and missing lists default to []', () => {
+  expect(v.parse(ReviewResult, { summary: '  ok  ', hints: [{ text: ' tip ' }] })).toEqual({
+    summary: 'ok',
+    hints: [{ text: 'tip', promptIds: [] }],
+    agentsMd: [],
+    rewrites: [],
+  });
+  expect(v.safeParse(ReviewResult, { summary: '   ', hints: [{ text: 'tip' }] }).success).toBe(false);
+  expect(v.safeParse(ReviewResult, { summary: 's', hints: [{ text: 'tip' }], agentsMd: [{ line: ' Use @if. ', reason: ' r ' }] }).output).toMatchObject({
+    agentsMd: [{ line: 'Use @if.', reason: 'r' }],
+  });
 });
 
 test('rule suggestions appear once a rule fires 3 times, and not if AGENTS.md has the line', () => {
