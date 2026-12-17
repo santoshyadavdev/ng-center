@@ -32,7 +32,9 @@ export function releaseChangelog(text, version, date) {
 export function releaseNotes(text, version) {
   const heading = new RegExp(`^## ${escape(version)}(?: .*)?\\r?\\n`, 'm').exec(text);
   if (!heading) throw new Error(`CHANGELOG.md has no section for ${version}.`);
-  return `${sectionBody(text, heading.index + heading[0].length).trim()}\n`;
+  const notes = sectionBody(text, heading.index + heading[0].length).trim();
+  if (!notes) throw new Error(`The ${version} section in CHANGELOG.md is empty.`);
+  return `${notes}\n`;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

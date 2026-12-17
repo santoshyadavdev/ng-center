@@ -24,7 +24,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the release commit to main and the tag
-      actions: write # start the Release workflow on the tag
     env:
       V: ${{ inputs.version }}
     steps:
@@ -39,6 +38,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
       - name: The version is new
         run: |
           if git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then echo "::error::Tag v$V already exists."; exit 1; fi
@@ -48,7 +48,12 @@ jobs:
         run: |
           node scripts/set-version.mjs "$V"
           node scripts/changelog.mjs release "$V" "$(date -u +%F)"
-          pnpm install --lockfile-only
+          pnpm install # refreshes the lockfile
+      # Before anything reaches main: the Claude Code plugin is released as soon as main has its new version, so
+      # this commit must pass the same checks a maintainer ran before pushing it by hand. The Release run then runs
+      # all of CI (with Postgres and the image smoke tests) on the tag before publishing.
+      - name: Check the release commit
+        run: pnpm typecheck && pnpm test && pnpm build
       - name: Commit to main and tag it
         run: |
           git config user.name "github-actions[bot]"
@@ -57,11 +62,21 @@ jobs:
           git tag "v$V"
           # Atomic: either main moves and the tag exists, or neither (for example when main moved meanwhile).
           git push --atomic origin HEAD:refs/heads/main "refs/tags/v$V"
-      # A tag pushed with GITHUB_TOKEN starts no workflow, so start the Release workflow on the tag ourselves. Its
-      # run has the tag as its ref, which the "release" environment's v*.*.* rule requires.
+
+  # Its own job, so that if starting Release fails, "Re-run failed jobs" retries only this, on the tag already pushed.
+  # A tag pushed with GITHUB_TOKEN starts no workflow, so start the Release workflow on the tag ourselves. Its run has
+  # the tag as its ref, which the "release" environment's v*.*.* rule requires.
+  start-release:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # start the Release workflow on the tag
+    env:
+      V: ${{ inputs.version }}
+    steps:
       - name: Start the Release workflow
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run release.yml --ref "v$V"
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "v$V"
           echo "Release v$V started: approve it at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/release.yml" >> "$GITHUB_STEP_SUMMARY"

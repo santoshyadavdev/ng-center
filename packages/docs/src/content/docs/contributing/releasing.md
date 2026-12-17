@@ -40,8 +40,14 @@ Between releases, every pull request with a user-facing change adds a line under
    - refuses a version that is already tagged or already on `main`, and an empty or missing `## Unreleased`;
    - sets the version everywhere (`scripts/set-version.mjs`), renames `## Unreleased` to `## 0.3.2 (today's date)`
      (`scripts/changelog.mjs`) and refreshes the lockfile;
+   - runs `pnpm typecheck`, `pnpm test` and `pnpm build` on that commit, because the plugin is released as soon as
+     `main` has its new version;
    - commits `release: 0.3.2` to `main`, tags it `v0.3.2` (both in one atomic push, so if `main` moved meanwhile,
-     nothing changes and you run it again) and starts the **Release** workflow on the tag.
+     nothing changes and you run it again) and, in a separate job, starts the **Release** workflow on the tag.
+
+   If only that last job failed, the commit and tag are already on GitHub: use **Re-run failed jobs**, which starts
+   Release on the existing tag without changing it. Or start it yourself:
+   `gh workflow run release.yml --ref v0.3.2`.
 3. The **Release** workflow runs all of CI on the tagged commit (including real Postgres and the image smoke
    tests), refuses a tag that is not on `main`, and checks that the tag matches every version. It then waits for
    your approval in the `release` environment. After approval it publishes:
@@ -50,7 +56,8 @@ Between releases, every pull request with a user-facing change adds a line under
 
    Its last job, **promote**, runs once all three are published. Only then does it move the images' `:latest`
    tag (only if this is the highest stable version published to npm; a higher tag whose release failed doesn't
-   count) and create the GitHub release, with the version's changelog section as its notes. The release is
+   count) and create the GitHub release, with the version's changelog section as its notes. If the tag was moved
+   to another commit while the run waited, it publishes no GitHub release and fails instead. The release is
    complete when the whole run is green; announce it only then. If a job failed, open the run and use **Re-run
    failed jobs**: npm is skipped if that version is already published, an image push of the same version is
    harmless, and an existing GitHub release is left alone.
