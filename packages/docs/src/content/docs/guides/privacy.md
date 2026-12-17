@@ -2,7 +2,7 @@
 title: Privacy and deleting prompts
 description: Choose what goes to a team server and delete prompts for good.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 ## Privacy mode
