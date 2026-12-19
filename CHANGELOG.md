@@ -3,6 +3,21 @@
 The npm package `askright`, the Claude Code plugin `askright` and the Docker images `askright-server` and
 `askright-dashboard` share one version.
 
+## Unreleased
+
+### Changed
+- **askright is no longer Angular-specific.** The eight `ng/*` rules are gone. Every rule now runs in every repo,
+  whatever the language or framework. Opening an older repo database drops `ng/*` findings and the AGENTS.md
+  suggestions they made that you hadn't decided yet; approved and rejected lines stay.
+- **New `gen/test-runner` rule** replaces `ng/test-runner`. It flags a prompt that names a different test runner
+  than the project uses: Vitest, Jest, Mocha or Jasmine/Karma from `package.json`, RSpec or Minitest from the
+  `Gemfile`.
+- **Repo folders are found the same way for every stack.** A session started in a subfolder belongs to the nearest
+  workspace root (a workspace config such as `pnpm-workspace.yaml` or `nx.json`, a lockfile, or a `workspaces`
+  field), not the nearest Angular project. A monorepo whose root had only `@angular/core` and no lockfile now files
+  prompts under the package folder.
+- `gen/no-target` counts more file types as a target (`.py`, `.go`, `.rs`, `.rb`, `.java`, `.vue`, `.yml` and others).
+
 ## 0.3.0 (2026-12-14)
 
 Renamed from ngcoach to askright. askright v2: capture in every repo, a dashboard, hints, and optional team mode. Spec:

@@ -49,7 +49,7 @@ function capture(repo: string, id: string, text: string, followUps: string[] = [
   const store = new Store(repoDbPath(repo));
   store.saveEvent(
     { id, agent: 'claude-code', sessionId: 's', timestamp: '2026-12-10T10:00:00.000Z', repo, text, followUps, outcome: 'accepted' },
-    [{ ruleId: 'ng/control-flow', severity: 'warn', message: 'm', evidence: '*ngIf' }],
+    [{ ruleId: 'gen/test-runner', severity: 'warn', message: 'm', evidence: 'jest' }],
   );
   store.close();
 }
@@ -63,12 +63,12 @@ test('two developers sync; the team sees summaries, shared text without names, a
   const priya = developer('tok-priya', 'Priya Sharma');
   const jan = developer('tok-jan', 'Jan de Vries');
 
-  capture(priya.repo, 'p1aaaaaaaaaaaaaa', 'Jan de Vries wants *ngIf here, ask psharma');
+  capture(priya.repo, 'p1aaaaaaaaaaaaaa', 'Jan de Vries wants jest here, ask psharma');
   main(['privacy', 'share'], () => {}, priya.env, priya.repo);
   capture(jan.repo, 'j1bbbbbbbbbbbbbb', 'add *ngFor to the list');
   for (const d of [priya, jan]) {
     const s = new Store(repoDbPath(d.repo));
-    s.addSuggestion({ line: 'Use @if and @for in templates.', reason: 'r', source: 'review' });
+    s.addSuggestion({ line: 'Run tests with pnpm test before finishing.', reason: 'r', source: 'review' });
     s.close();
   }
 
@@ -78,11 +78,11 @@ test('two developers sync; the team sees summaries, shared text without names, a
   const overview = await api('/api/overview?repo=acme/web', 'tok-jan');
   expect(overview.body).toMatchObject({ prompts: 2, toImprove: 2 });
   const prompts = await api('/api/prompts?repo=acme/web', 'tok-jan');
-  expect(prompts.body.items.map((p: { text: string }) => p.text)).toEqual(['[NAME] wants *ngIf here, ask [NAME]']);
+  expect(prompts.body.items.map((p: { text: string }) => p.text)).toEqual(['[NAME] wants jest here, ask [NAME]']);
   expect(JSON.stringify(prompts.body)).not.toMatch(/psharma|jdevries|dev-|developer/i);
   const mistakes = await api('/api/mistakes?repo=acme/web', 'tok-jan');
-  expect(mistakes.body.items[0]).toMatchObject({ ruleId: 'ng/control-flow', count: 2, severity: 'warn' });
-  expect(mistakes.body.items[0].guidance).toMatch(/@if/);
+  expect(mistakes.body.items[0]).toMatchObject({ ruleId: 'gen/test-runner', count: 2, severity: 'warn' });
+  expect(mistakes.body.items[0].guidance).toMatch(/runner this project uses/);
 
   // Private mode keeps AGENTS.md lines local: one developer sharing a line is not a team suggestion yet.
   expect((await api('/api/suggestions?repo=acme/web', 'tok-priya')).body.items).toEqual([]);

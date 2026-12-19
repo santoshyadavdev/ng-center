@@ -1,4 +1,4 @@
-import type { Rule } from '../core/index.js';
+import type { Rule, TestRunner } from '../core/index.js';
 import { patternRule } from './pattern-rule.js';
 
 const VERBS = 'add|create|fix|update|change|refactor|implement|build|make|remove|delete|rename|write|move|replace';
@@ -10,11 +10,36 @@ const FAILURE =
   /\b(fix(?:ing)?\s+(?:the|this|that|an?)\s+(?:error|exception)s?|fail(?:s|ed|ing|ure)?|broken|crash(?:es|ed|ing)?|doesn['’]?t work|not working|won['’]?t (?:build|compile|start|run)|(?:get|gets|getting|got|see|seeing|shows?|showing|gives?|giving|throws?|throwing|hit|hitting)\s+(?:an?\s+|this\s+|the\s+|same\s+)?(?:error|exception)s?)\b/i;
 /**
  * Detail that shows the failure: a fenced block of pasted output, a quoted message, an `XxxError:` line, a stack frame,
- * a compiler or Angular error code (`TS2345`, `NG0100`), or an HTTP status. A backticked file name alone is not detail.
+ * a compiler or framework error code (`TS2345`, `NG0100`), or an HTTP status. A backticked file name alone is not detail.
  */
 const ERROR_DETAIL = /```|"[^"]{8,}"|\b\w*(?:Error|Exception)\b:?|^\s+at\s|\b(?:TS|NG)\d{3,5}\b|\b[45]\d\d\b/m;
-const TARGET = /(`[^`]+`|\b[\w.-]+\/[\w./-]+|\b[\w-]+\.(ts|html|scss|css|json|md)\b|\b[A-Z][a-z0-9]+[A-Z]\w*)/;
+const TARGET = /(`[^`]+`|\b[\w.-]+\/[\w./-]+|\b[\w-]+\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|html|s?css|json|ya?ml|toml|md|py|rb|go|rs|java|kt|swift|cs|php|sql|sh)\b|\b[A-Z][a-z0-9]+[A-Z]\w*)/;
 const ACCEPTANCE = /\b(should|must|so that|expect|tests?|verify|make sure|ensure|done when)\b/i;
+
+const MIGRATION_INTENT = /\b(migrat\w*|convert\w*|replac\w*|remov\w*|refactor\w*|upgrad\w*|switch\w*)\b|\binstead of\b/i;
+
+/** True when the prompt asks to move away from something, so naming the old tool is the point, not a mistake. */
+export const isMigration = (text: string): boolean => MIGRATION_INTENT.test(text);
+
+/** Words that name each runner. Jasmine also covers Karma, which runs Jasmine specs. */
+const RUNNER_WORDS: Record<Exclude<TestRunner, 'none'>, RegExp> = {
+  vitest: /\bvitest\b/i,
+  jest: /\bjest\b/i,
+  mocha: /\bmocha\b/i,
+  jasmine: /\b(karma|jasmine)\b/i,
+  rspec: /\brspec\b/i,
+  minitest: /\bminitest\b/i,
+};
+
+/** Runners that compete for the same job; naming a runner from another ecosystem is not a mix-up. */
+const RUNNER_ECOSYSTEM: Record<Exclude<TestRunner, 'none'>, string> = {
+  vitest: 'js',
+  jest: 'js',
+  mocha: 'js',
+  jasmine: 'js',
+  rspec: 'ruby',
+  minitest: 'ruby',
+};
 
 const AFFIRMATION =
   /^(?:(?:yes|yeah|yep|yup|sure|ok(?:ay)?|k|please|sounds good|looks good|lgtm|thanks?|thank you|ty|go ahead|go for it|continue|proceed|do it|perfect|great|nice|cool|correct|right|exactly|agreed|approved?)[\s,.!?]*)+$/i;
@@ -45,7 +70,7 @@ export const GENERIC_RULES: Rule[] = [
   patternRule({
     id: 'gen/no-target',
     severity: 'info',
-    guidance: 'Name the file, component or symbol to change (e.g. `src/app/cart/cart.ts` or `CartService`).',
+    guidance: 'Name the file, function or symbol to change (e.g. `src/cart/cart.ts` or `CartService`).',
     match: (text) => {
       if (text.trim().split(/\s+/).length < 5) return null;
       const verb = text.match(REQUEST_VERB)?.[0];
@@ -91,5 +116,22 @@ export const GENERIC_RULES: Rule[] = [
     guidance: 'When you correct the agent twice, the first prompt was missing context. Put that context up front next time.',
     match: (_text, event) => (event.followUps.length >= 2 ? event.followUps.join(' | ') : null),
     message: 'You corrected the agent several times after this prompt.',
+  }),
+  patternRule({
+    id: 'gen/test-runner',
+    severity: 'warn',
+    guidance: 'Ask for tests in the runner this project uses, so the agent does not install a second one.',
+    when: (p) => p.testRunner !== 'none',
+    match: (text, _event, profile) => {
+      if (isMigration(text) || profile.testRunner === 'none') return null;
+      const ecosystem = RUNNER_ECOSYSTEM[profile.testRunner];
+      for (const [runner, re] of Object.entries(RUNNER_WORDS) as Array<[Exclude<TestRunner, 'none'>, RegExp]>) {
+        if (runner === profile.testRunner || RUNNER_ECOSYSTEM[runner] !== ecosystem) continue;
+        const hit = text.match(re)?.[0];
+        if (hit) return hit;
+      }
+      return null;
+    },
+    message: (hit, p) => `Mentioned ${hit}, but this project tests with ${p.testRunner}.`,
   }),
 ];

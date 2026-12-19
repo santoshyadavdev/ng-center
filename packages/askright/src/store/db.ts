@@ -166,6 +166,9 @@ export class Store {
           review_id integer not null references reviews(id) on delete cascade, text text not null, created_at text not null,
           prompt_text text not null);`);
       }
+      // askright used to have Angular-only `ng/*` rules. They are gone: drop their findings and the AGENTS.md lines
+      // they suggested that were never decided. Approved and rejected lines stay as the record of a decision.
+      this.db.exec("delete from findings where rule_id like 'ng/%'; delete from suggestions where rule_id like 'ng/%' and status = 'pending';");
       // Rewrites of deleted prompts, left by an askright version that deleted prompts without knowing about rewrites.
       this.db.exec('delete from rewrites where prompt_id in (select id from deleted)');
       // A database from before search existed: index the prompts it already holds.

@@ -8,7 +8,7 @@ import type { Adapter } from '../../src/ingest/index.js';
 import { scan, sourceMtime, type ScanOptions } from '../../src/pipeline/scan.js';
 import { StateStore, Store } from '../../src/store/index.js';
 import { tempRepo } from '../helpers/repo.js';
-import { ANGULAR_20 } from '../rules/helpers.js';
+import { VITEST } from '../rules/helpers.js';
 
 const turn = (sessionId: string, index: number, role: RawTurn['role'], text: string, cwd: string | null = '/work/app'): RawTurn => ({
   agent: 'claude-code',
@@ -53,7 +53,7 @@ function setup(reads: Parameters<typeof fakeAdapter>[0], over: Partial<ScanOptio
     adapters: [fakeAdapter(reads, calls)],
     home: '/home',
     root: (cwd) => cwd,
-    profile: () => ANGULAR_20,
+    profile: () => VITEST,
     envValues: () => [],
     mtime: () => 1,
     now: NOW,
@@ -66,12 +66,12 @@ test('ingests events, applies rules with the repo profile and records stats', ()
   const profiles: string[] = [];
   const { opts, repos: r } = setup(
     {
-      '/logs/a.jsonl': () => ({ turns: [turn('a', 0, 'user', 'Angular 20: wrap the list in *ngIf'), turn('a', 1, 'assistant', 'ok')], skipped: 1 }),
+      '/logs/a.jsonl': () => ({ turns: [turn('a', 0, 'user', 'Write jest tests for `cart.ts`'), turn('a', 1, 'assistant', 'ok')], skipped: 1 }),
       '/logs/b.jsonl': () => {
         throw new Error('bad file');
       },
     },
-    { profile: (repo: string): ProjectProfile => (profiles.push(repo), ANGULAR_20) },
+    { profile: (repo: string): ProjectProfile => (profiles.push(repo), VITEST) },
   );
 
   const result = scan(opts);
@@ -91,7 +91,7 @@ test('ingests events, applies rules with the repo profile and records stats', ()
   expect(profiles).toEqual(['/work/app']);
   const [event] = r.store('/work/app').listEvents();
   expect(event?.repo).toBe('/work/app');
-  expect(event?.findings.map((f) => f.ruleId)).toEqual(['ng/control-flow']);
+  expect(event?.findings.map((f) => f.ruleId)).toEqual(['gen/test-runner']);
   expect(opts.state.listAdapterStats()).toEqual(result.adapters);
 });
 
@@ -280,7 +280,7 @@ test('sourceMtime uses the newer of a file and its -wal sibling', () => {
 
 test('a re-read source with fewer events leaves no stale rows', () => {
   let turns = [
-    turn('a', 0, 'user', 'Angular 20: wrap the list in *ngIf'),
+    turn('a', 0, 'user', 'Write jest tests for `cart.ts`'),
     turn('a', 1, 'assistant', 'ok'),
     turn('a', 2, 'user', 'now explain the router setup in this app'),
   ];
@@ -342,19 +342,19 @@ test('a failure saving adapter stats does not abort the remaining adapters', () 
 });
 
 test('a session started in a subdirectory is stored and profiled under its repo root', () => {
-  const ng20 = fileURLToPath(new URL('../fixtures/repos/ng20-standalone', import.meta.url));
-  const repo = tempRepo({}, { fixture: ng20 });
+  const app = fileURLToPath(new URL('../fixtures/repos/vitest-app', import.meta.url));
+  const repo = tempRepo({}, { fixture: app });
   const store = new Store(':memory:');
-  const sub = join(repo, 'src', 'app');
+  const sub = join(repo, 'src', 'cart');
   const adapter = fakeAdapter({
-    '/logs/a.jsonl': () => ({ turns: [turn('a', 0, 'user', 'Angular 20: wrap the list in *ngIf', sub), turn('a', 1, 'assistant', 'ok', sub)], skipped: 0 }),
+    '/logs/a.jsonl': () => ({ turns: [turn('a', 0, 'user', 'Write jest tests for `cart.ts`', sub), turn('a', 1, 'assistant', 'ok', sub)], skipped: 0 }),
   });
 
   scan({ state: new StateStore(':memory:'), openRepo: (r) => (r === repo ? store : null), adapters: [adapter], home: '/home', mtime: () => 1, now: NOW });
 
   const [event] = store.listEvents();
   expect(event?.repo).toBe(repo);
-  expect(event?.findings.map((f) => f.ruleId)).toEqual(['ng/control-flow']);
+  expect(event?.findings.map((f) => f.ruleId)).toEqual(['gen/test-runner']);
 });
 
 test('resolves each cwd to a root once per scan', () => {
@@ -368,7 +368,7 @@ test('resolves each cwd to a root once per scan', () => {
       }),
       '/logs/b.jsonl': () => ({ turns: [turn('b', 0, 'user', 'explain the forms setup here')], skipped: 0 }),
     },
-    { root: (cwd) => (lookups.push(cwd), '/work/app'), profile: (repo) => (profiles.push(repo), ANGULAR_20) },
+    { root: (cwd) => (lookups.push(cwd), '/work/app'), profile: (repo) => (profiles.push(repo), VITEST) },
   );
   scan(opts);
   expect(lookups).toEqual(['/work/app']);

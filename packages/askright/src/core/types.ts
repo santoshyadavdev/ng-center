@@ -51,16 +51,10 @@ export interface PromptEvent {
   usage?: PromptUsage;
 }
 
-export type TestRunner = 'vitest' | 'jest' | 'karma' | 'none';
+/** Unit test runners askright can tell apart. Runners compete only within an ecosystem (JavaScript, Ruby). */
+export type TestRunner = 'vitest' | 'jest' | 'mocha' | 'jasmine' | 'rspec' | 'minitest' | 'none';
 
 export interface ProjectProfile {
-  /** Semver string; 'unknown' if Angular is a dependency but its version cannot be resolved; null if not Angular. */
-  angularVersion: string | null;
-  standalone: boolean;
-  signals: boolean;
-  zoneless: boolean;
-  ssr: boolean;
-  controlFlow: boolean;
   testRunner: TestRunner;
 }
 

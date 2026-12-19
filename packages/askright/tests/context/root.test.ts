@@ -5,8 +5,8 @@ import { expect, test } from 'vitest';
 import { repoRoot } from '../../src/context/index.js';
 import { tempRepo } from '../helpers/repo.js';
 
-const ng20 = fileURLToPath(new URL('../fixtures/repos/ng20-standalone', import.meta.url));
-const angularPkg = JSON.stringify({ dependencies: { '@angular/core': '^20.0.0' } });
+const app = fileURLToPath(new URL('../fixtures/repos/vitest-app', import.meta.url));
+const workspacePkg = JSON.stringify({ name: 'mono', workspaces: ['apps/*'] });
 const plainPkg = JSON.stringify({ name: 'plain' });
 // A home folder that is never an ancestor of the temp repos.
 const HOME = '/nonexistent-home';
@@ -28,28 +28,37 @@ test('a .git file (worktree or submodule) marks the git top-level', () => {
 });
 
 test('a subfolder of a copied fixture resolves to the folder with package.json', () => {
-  const root = tempRepo({}, { fixture: ng20 });
+  const root = tempRepo({}, { fixture: app });
   expect(repoRoot(join(root, 'src', 'app'), HOME)).toBe(root);
   expect(repoRoot(`${root}/src/`, HOME)).toBe(root);
 });
 
-test('prefers an Angular ancestor over a nearer plain package.json (Nx apps/web)', () => {
-  const root = tempRepo({ 'package.json': angularPkg, 'apps/web/package.json': plainPkg, 'apps/web/src/app/': '' });
+test('prefers a workspace root over a nearer package.json (monorepo apps/web)', () => {
+  const root = tempRepo({ 'package.json': plainPkg, 'nx.json': '{}', 'apps/web/package.json': plainPkg, 'apps/web/src/app/': '' });
   expect(repoRoot(join(root, 'apps/web/src/app'), HOME)).toBe(root);
 });
 
-test('angular.json marks an Angular root even without @angular/core', () => {
-  const root = tempRepo({ 'package.json': plainPkg, 'angular.json': '{}', 'libs/ui/package.json': plainPkg, 'libs/ui/src/': '' });
+test.each([
+  ['pnpm-workspace.yaml', { 'package.json': plainPkg, 'pnpm-workspace.yaml': '' }],
+  ['a lockfile', { 'package.json': plainPkg, 'package-lock.json': '{}' }],
+  ['a workspaces field', { 'package.json': workspacePkg }],
+])('%s marks a workspace root', (_name, files) => {
+  const root = tempRepo({ ...files, 'libs/ui/package.json': plainPkg, 'libs/ui/src/': '' });
   expect(repoRoot(join(root, 'libs/ui/src'), HOME)).toBe(root);
 });
 
-test('falls back to the nearest package.json when no Angular ancestor exists', () => {
+test('a nested package with its own lockfile is its own root', () => {
+  const root = tempRepo({ 'package.json': plainPkg, 'yarn.lock': '', 'tools/cli/package.json': plainPkg, 'tools/cli/yarn.lock': '' });
+  expect(repoRoot(join(root, 'tools/cli'), HOME)).toBe(join(root, 'tools/cli'));
+});
+
+test('falls back to the nearest package.json when no workspace root exists', () => {
   const root = tempRepo({ 'package.json': plainPkg, 'pkg/package.json': plainPkg, 'pkg/src/': '' });
   expect(repoRoot(join(root, 'pkg/src'), HOME)).toBe(join(root, 'pkg'));
 });
 
 test('ignores package.json files above the git top-level', () => {
-  const outer = tempRepo({ 'package.json': angularPkg, 'tool/.git/': '', 'tool/src/': '' }, { git: false });
+  const outer = tempRepo({ 'package.json': workspacePkg, 'tool/.git/': '', 'tool/src/': '' }, { git: false });
   expect(repoRoot(join(outer, 'tool/src'), HOME)).toBe(join(outer, 'tool'));
   const outer2 = tempRepo({ 'package.json': plainPkg, 'tool/.git/': '', 'tool/package.json': plainPkg }, { git: false });
   expect(repoRoot(join(outer2, 'tool'), HOME)).toBe(join(outer2, 'tool'));

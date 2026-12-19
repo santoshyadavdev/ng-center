@@ -8,30 +8,30 @@ import { main } from '../../src/cli/main.js';
 import * as suggestModule from '../../src/cli/suggest.js';
 import { repoDbPath } from '../../src/config/paths.js';
 import { ReviewResult } from '../../src/review/index.js';
-import { ANGULAR_20 } from '../rules/helpers.js';
+import { VITEST } from '../rules/helpers.js';
 import { refreshRuleSuggestions, ruleLine } from '../../src/suggest/rules.js';
 import { Store } from '../../src/store/index.js';
 import { tempRepo } from '../helpers/repo.js';
 
-const ng20 = fileURLToPath(new URL('../fixtures/repos/ng20-standalone', import.meta.url));
+const app = fileURLToPath(new URL('../fixtures/repos/vitest-app', import.meta.url));
 let repo: string;
 let out: string[];
 const run = (stdin: string, ...argv: string[]) => main(argv, (s) => void out.push(s), { ASKRIGHT_HOME: mkdtempSync(join(tmpdir(), 'ngc-rv-')) }, repo, () => stdin);
 const text = () => out.join('');
 
-function seed(n: number, ruleId = 'ng/control-flow') {
+function seed(n: number, ruleId = 'gen/test-runner') {
   const store = new Store(repoDbPath(repo));
   for (let i = 0; i < n; i++) {
     store.saveEvent(
-      { id: `e${i}`.padEnd(16, '0'), agent: 'claude-code', sessionId: 's', timestamp: new Date(Date.now() - i * 3_600_000).toISOString(), repo, text: `wrap it in *ngIf ${i}`, followUps: i ? [] : ['no, use @if'], outcome: i ? 'accepted' : 'retried' },
-      [{ ruleId, severity: 'warn', message: 'm', evidence: '*ngIf' }],
+      { id: `e${i}`.padEnd(16, '0'), agent: 'claude-code', sessionId: 's', timestamp: new Date(Date.now() - i * 3_600_000).toISOString(), repo, text: `write jest tests for the cart ${i}`, followUps: i ? [] : ['no, use vitest'], outcome: i ? 'accepted' : 'retried' },
+      [{ ruleId, severity: 'warn', message: 'm', evidence: 'jest' }],
     );
   }
   store.close();
 }
 
 beforeEach(() => {
-  repo = tempRepo({}, { fixture: ng20 });
+  repo = tempRepo({}, { fixture: app });
   out = [];
   run('', 'init');
   out = [];
@@ -42,11 +42,11 @@ test('review export prints redacted prompts weakest first, with profile and AGEN
   expect(run('', 'review', 'export', '--limit', '2')).toBe(0);
   const data = JSON.parse(text());
   expect(data.repo).toBe(repo);
-  expect(data.profile.angularVersion).toMatch(/^20/);
+  expect(data.profile).toEqual({ testRunner: 'vitest' });
   expect(data.window.prompts).toBe(3);
   expect(data.prompts).toHaveLength(2);
-  expect(data.prompts[0].followUps).toEqual(['no, use @if']);
-  expect(data.prompts[0].findings[0].guidance).toMatch(/@if/);
+  expect(data.prompts[0].followUps).toEqual(['no, use vitest']);
+  expect(data.prompts[0].findings[0].guidance).toMatch(/runner this project uses/);
   expect(data.expectedOutput).toHaveProperty('hints');
 });
 
@@ -95,19 +95,19 @@ test('a review is trimmed before its length checks, and missing lists default to
 test('rule suggestions appear once a rule fires 3 times, and not if AGENTS.md has the line', () => {
   seed(2);
   const store = new Store(repoDbPath(repo));
-  expect(refreshRuleSuggestions(store, repo, ANGULAR_20)).toBe(0);
+  expect(refreshRuleSuggestions(store, repo, VITEST)).toBe(0);
   store.close();
   seed(3);
   const again = new Store(repoDbPath(repo));
-  expect(refreshRuleSuggestions(again, repo, ANGULAR_20)).toBe(1);
-  expect(refreshRuleSuggestions(again, repo, ANGULAR_20)).toBe(0);
-  expect(again.listSuggestions()[0]).toMatchObject({ source: 'rule', ruleId: 'ng/control-flow', status: 'pending' });
+  expect(refreshRuleSuggestions(again, repo, VITEST)).toBe(1);
+  expect(refreshRuleSuggestions(again, repo, VITEST)).toBe(0);
+  expect(again.listSuggestions()[0]).toMatchObject({ source: 'rule', ruleId: 'gen/test-runner', status: 'pending' });
   again.close();
-  expect(ruleLine('gen/vague-request', ANGULAR_20)).toBeNull();
-  expect(ruleLine('ng/version-unstated', ANGULAR_20)).toMatch(/Angular 20/);
+  expect(ruleLine('gen/vague-request', VITEST)).toBeNull();
+  expect(ruleLine('gen/test-runner', VITEST)).toBe('Unit tests run with Vitest. Do not add another test runner.');
   // Old findings don't produce lines that no longer match the project.
-  expect(ruleLine('ng/zoneless', { ...ANGULAR_20, zoneless: false })).toBeNull();
-  expect(ruleLine('ng/standalone', { ...ANGULAR_20, standalone: false })).toBeNull();
+  expect(ruleLine('gen/test-runner', { testRunner: 'none' })).toBeNull();
+  expect(ruleLine('ng/control-flow', VITEST)).toBeNull();
 });
 
 test('suggest: interactive approve, reject, skip; list; approve/reject by number', () => {

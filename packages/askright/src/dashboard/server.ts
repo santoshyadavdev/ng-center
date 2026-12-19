@@ -18,7 +18,7 @@ export interface DashboardOptions {
   repo: string;
   /** Machine state, for the Repos view. */
   statePath: string;
-  /** Built Angular app; null serves the API only. */
+  /** Built dashboard app; null serves the API only. */
   staticDir: string | null;
   token?: string;
   now?: () => Date;

@@ -33,7 +33,7 @@ export function cmdReview(args: string[], write: Write, cwd: string, readStdin: 
       try {
         profile = buildProfile(repo);
       } catch {
-        // Not an Angular project, or unreadable: the review still works on generic findings.
+        // Unreadable manifests: the review still works without the project profile.
       }
       write(`${JSON.stringify(exportForReview(store, repo, profile, since, limit), null, 2)}\n`);
       return 0;

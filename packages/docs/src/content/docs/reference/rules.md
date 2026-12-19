@@ -13,18 +13,11 @@ sidebar:
 | `gen/repeated-correction` | You corrected the agent 2+ times |
 | `gen/fix-without-error` | You say something fails, is broken or shows an error, but paste no error message, output or code |
 | `gen/multiple-tasks` | One prompt asks for 3 or more separate changes (`info`) |
-| `ng/control-flow` | You ask for `*ngIf`/`*ngFor` on Angular 17+ in a repo that already uses `@if`/`@for` |
-| `ng/standalone` | You mention NgModules (`NgModule`, `*.module.ts`, `declarations: [...]`) in a standalone app |
-| `ng/signal-io` | You ask for `@Input`/`@Output`/`EventEmitter` on Angular 17.1+ in a repo that already uses signals |
-| `ng/inject-fn` | You ask for constructor injection on Angular 14+ |
-| `ng/zoneless` | You mention NgZone or `detectChanges` in a zoneless app |
-| `ng/forms-kind` | You ask for a form without naming the forms API |
-| `ng/test-runner` | You name a different test runner than the project uses |
-| `ng/version-unstated` | You use Angular terms without stating a version |
+| `gen/test-runner` | You name a test runner other than the one the project uses: Vitest, Jest, Mocha or Jasmine/Karma from `package.json`, RSpec or Minitest from the `Gemfile` |
 
-The `ng/*` rules only run in Angular projects; the `gen/*` rules run in every repo.
+Every rule runs in every repo, whatever the language or framework. `gen/test-runner` only compares runners from the same ecosystem, and stays quiet when askright can't find a runner. Prompts that ask to move away from a runner ("migrate", "convert", "replace", "remove", "refactor", "upgrade", "switch", "instead of") are not flagged, since naming the old runner is the point.
 
-Prompts that ask to migrate away from a legacy API ("migrate", "convert", "replace", "remove", "refactor", "upgrade", "instead of") are not flagged by `ng/control-flow`, `ng/signal-io`, `ng/inject-fn`, `ng/zoneless` or `ng/test-runner`, since naming the old API is the point.
+askright 0.3.1 and earlier had Angular-only `ng/*` rules. They were removed; opening an older repo database drops their findings and their AGENTS.md suggestions you hadn't decided yet.
 
 ## How prompts are scored
 

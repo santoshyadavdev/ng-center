@@ -30,7 +30,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
         id="search-input"
         type="search"
         autocomplete="off"
-        placeholder="e.g. migrate signals"
+        placeholder="e.g. flaky test"
         [value]="query()"
         (input)="query.set($any($event.target).value)"
       />

@@ -47,9 +47,9 @@ This is the same list `askright help` prints.
 
 A prompt belongs to the git repo of the folder the agent ran in. askright walks up from that folder to the first one containing `.git` (a folder, or a file for worktrees and submodules). The home folder is never a repo, so a dotfiles repo there doesn't count. No `.git` found means the prompt is not captured.
 
-Inside the repo, sessions started in a subfolder such as `src/app` or an Nx `apps/web` still count for the workspace:
+Inside the repo, sessions started in a subfolder such as `src/app` or a monorepo's `apps/web` still count for the workspace:
 
-1. The first folder between the session's folder and the git root whose `package.json` is an Angular project (`angular.json`, or `@angular/core` in its dependencies) wins.
+1. The first folder between the session's folder and the git root that has a `package.json` and is a workspace root wins. A workspace root has a workspace config (`pnpm-workspace.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `rush.json`), a lockfile (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `bun.lockb`) or a `workspaces` field in its `package.json`.
 2. Otherwise the nearest folder with a `package.json` wins.
 3. Otherwise the git root.
 
