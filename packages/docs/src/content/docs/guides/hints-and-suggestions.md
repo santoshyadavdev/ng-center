@@ -20,7 +20,7 @@ askright suggest           # go through suggestions: y adds the line to AGENTS.m
 askright suggest list      # or approve/reject by number: askright suggest approve 3
 ```
 
-askright also suggests a line itself when an Angular rule fires in 3 or more prompts within 30 days, for example "use `@if`/`@for`".
+askright also suggests a line itself when `gen/test-runner` fires in 3 or more prompts within 30 days, for example "Unit tests run with Vitest. Do not add another test runner.".
 
 - Approved lines go under a `## Learned from askright` heading in `AGENTS.md`. askright never edits `CLAUDE.md`.
 - A line that is already in the file is never added twice.

@@ -12,10 +12,14 @@ export class UsageError extends Error {}
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** The repo for `--repo <path>` (resolved against `cwd`) or for `cwd` itself; null outside a git repo. */
-export function targetRepo(repoArg: string | undefined, cwd: string): { path: string; repo: string | null } {
+export function targetRepo(
+  repoArg: string | undefined,
+  cwd: string,
+  opts: { preferInitialized?: boolean } = {},
+): { path: string; repo: string | null } {
   const path = resolve(cwd, repoArg ?? '.');
   if (!existsSync(path)) throw new UsageError(`No such folder: ${path}`);
-  return { path, repo: repoRoot(path) };
+  return { path, repo: repoRoot(path, undefined, opts) };
 }
 
 /**

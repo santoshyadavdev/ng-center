@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { isInitialized, repoDataDir, repoDbPath, statePath } from '../config/paths.js';
 import { StateStore, Store } from '../store/index.js';
@@ -25,6 +25,20 @@ export function ensureGitignore(repo: string): boolean {
   return true;
 }
 
+/** The nearest folder with a `package.json` from `path` up to, but not including, `repo`; null if there is none. */
+function packageBelow(path: string, repo: string): string | null {
+  let dir: string;
+  try {
+    dir = realpathSync(path);
+  } catch {
+    return null;
+  }
+  for (; dir !== repo && dirname(dir) !== dir; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'package.json'))) return dir;
+  }
+  return null;
+}
+
 export function cmdInit(args: string[], write: Write, env: Env, cwd: string): number {
   const { values } = parseArgs({ args, options: { repo: { type: 'string' }, 'no-history': { type: 'boolean', default: false }, team: { type: 'string' } } });
   let server: string | null = null;
@@ -35,13 +49,22 @@ export function cmdInit(args: string[], write: Write, env: Env, cwd: string): nu
       throw new UsageError(`Invalid --team: ${(err as Error).message}`);
     }
   }
-  const { path, repo } = targetRepo(values.repo, cwd);
+  const { path, repo } = targetRepo(values.repo, cwd, { preferInitialized: false });
   if (repo === null) {
     write(`${path} is not inside a git repository. askright only captures prompts in git repos.\n`);
     return 1;
   }
 
   const already = isInitialized(repo);
+  const pkg = already ? packageBelow(path, repo) : null;
+  if (pkg) {
+    // Running init again resets the saved history choice. Don't do that to a workspace the user didn't name.
+    write(
+      `${pkg} is a package of ${repo}, which is already set up, so its prompts are stored there.\n` +
+        `Nothing changed. To set ${repo} up again (this resets its history choice), run: askright init --repo ${repo}\n`,
+    );
+    return 1;
+  }
   // .gitignore first: if it cannot be written, the repo must not be set up, or prompts would land in a tracked folder.
   const ignored = ensureGitignore(repo);
   mkdirSync(repoDataDir(repo), { recursive: true });

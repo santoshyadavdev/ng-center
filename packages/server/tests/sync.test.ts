@@ -69,7 +69,7 @@ describe('POST /api/v1/sync', () => {
     await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('a1'), prompt('a2')] });
     await sync('tok-bob', { developerId: DEV_B, prompts: [prompt('b1')] });
     const r = await sync('tok-alice', { developerId: DEV_A, mode: 'private', days: [day('2026-12-09')] });
-    expect(r.body).toEqual({ storedPrompts: 0, deletedPrompts: 2 });
+    expect(r.body).toEqual({ storedPrompts: 0, deletedPrompts: 2, storedPromptIds: [] });
     expect((await promptRows()).map((p) => p.id)).toEqual(['b1']);
     expect(await dayRows()).toHaveLength(1);
   });
@@ -84,7 +84,7 @@ describe('POST /api/v1/sync', () => {
     await sync('tok-alice', { developerId: DEV_A, days: [day('2026-12-08')], prompts: [prompt('a1')], candidates: [{ line: 'x', reason: 'y' }] });
     await sync('tok-bob', { developerId: DEV_B, days: [day('2026-12-08')], prompts: [prompt('b1')] });
     const r = await sync('tok-alice', { developerId: DEV_A, deleteAll: true });
-    expect(r.body).toEqual({ storedPrompts: 0, deletedPrompts: 1 });
+    expect(r.body).toEqual({ storedPrompts: 0, deletedPrompts: 1, storedPromptIds: [] });
     expect((await promptRows()).map((p) => p.id)).toEqual(['b1']);
     expect((await dayRows()).map((d) => d.developer_id)).toEqual([DEV_B]);
     expect(await db.query('SELECT 1 FROM candidates')).toEqual([]);
@@ -100,9 +100,10 @@ describe('POST /api/v1/sync', () => {
 
   it('a prompt id held by another developer is not overwritten', async () => {
     await sync('tok-alice', { developerId: DEV_A, prompts: [prompt('same', { text: 'alice' })] });
-    const r = await sync('tok-bob', { developerId: DEV_B, prompts: [prompt('same', { text: 'bob' })] });
-    expect(r.body.storedPrompts).toBe(0);
-    expect((await promptRows())[0]).toMatchObject({ developer_id: DEV_A, text: 'alice' });
+    const r = await sync('tok-bob', { developerId: DEV_B, prompts: [prompt('same', { text: 'bob' }), prompt('b1')] });
+    expect(r.body.storedPrompts).toBe(1);
+    expect(r.body.storedPromptIds).toEqual(['b1']);
+    expect((await promptRows()).find((p) => p.id === 'same')).toMatchObject({ developer_id: DEV_A, text: 'alice' });
   });
 
   it('with uploaders stored, another account using the same developer id is refused and changes nothing', async () => {

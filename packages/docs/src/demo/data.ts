@@ -25,16 +25,14 @@ export interface DemoPrompt {
 export const REPO = 'acme/storefront';
 
 export const GUIDANCE = {
-  'gen/no-target': 'Name the file, component or symbol to change (e.g. `src/app/cart/cart.ts` or `CartService`).',
+  'gen/no-target': 'Name the file, function or symbol to change (e.g. `src/cart/cart.ts` or `CartService`).',
   'gen/repeated-correction':
     'When you correct the agent twice, the first prompt was missing context. Put that context up front next time.',
   'gen/no-acceptance': 'Add a success criterion: "should …", "tests must pass", "done when …".',
   'gen/vague-request': 'Say what to change, where, and how you will know it worked. Short prompts force the agent to guess.',
-  'ng/control-flow':
-    'This project supports built-in control flow. Ask for `@if`, `@for (…; track …)` and `@switch` instead of structural directives.',
-  'ng/signal-io': 'Ask for signal-based `input()`, `output()` and `model()` instead of decorators.',
-  'ng/test-runner': 'Ask for tests in the runner this project uses, so the agent does not install a second one.',
-  'ng/forms-kind': 'Say which forms API you want: reactive (FormGroup), template-driven (ngModel) or signal forms.',
+  'gen/fix-without-error': 'Paste the exact error, failing test output or stack trace. The agent cannot see your terminal or browser.',
+  'gen/multiple-tasks': 'Give one task per prompt, or number the tasks and say which to do first, so each one can be checked.',
+  'gen/test-runner': 'Ask for tests in the runner this project uses, so the agent does not install a second one.',
 } as const;
 
 const f = (ruleId: keyof typeof GUIDANCE, severity: Severity, message: string): DemoFinding => ({
@@ -74,9 +72,9 @@ export const PROMPTS: DemoPrompt[] = [
     date: 'Dec 11, 2026, 5:20 PM',
     outcome: 'accepted',
     score: 3,
-    text: 'add a product filter component with *ngIf for the empty state',
+    text: 'the product filter is failing on an empty search, fix it',
     findings: [
-      f('ng/control-flow', 'warn', 'Asked for *ngIf, but Angular 20 has built-in control flow (@if/@for/@switch).'),
+      f('gen/fix-without-error', 'warn', 'Says it "failing" but includes no error message or output.'),
       f('gen/no-acceptance', 'info', 'No acceptance criteria; the agent cannot tell when it is done.'),
     ],
     followUps: [],
@@ -88,7 +86,7 @@ export const PROMPTS: DemoPrompt[] = [
     outcome: 'abandoned',
     score: 4,
     text: 'write jasmine tests for the checkout service',
-    findings: [f('ng/test-runner', 'warn', 'Mentioned jasmine, but this project tests with vitest.')],
+    findings: [f('gen/test-runner', 'warn', 'Mentioned jasmine, but this project tests with vitest.')],
     followUps: ['use vitest, not jasmine'],
   },
 ];
@@ -118,10 +116,10 @@ export const SCORES: Array<{ day: string; prompts: number; score: number | null 
 
 export const MISTAKES = [
   { ruleId: 'gen/no-target', severity: 'warn', count: 31, example: "fix the cart, it's broken again" },
-  { ruleId: 'ng/control-flow', severity: 'warn', count: 18, example: 'add a product filter component with *ngIf for the empty state' },
+  { ruleId: 'gen/fix-without-error', severity: 'warn', count: 18, example: 'the product filter is failing on an empty search, fix it' },
   { ruleId: 'gen/no-acceptance', severity: 'info', count: 12, example: 'refactor the checkout form' },
-  { ruleId: 'ng/signal-io', severity: 'warn', count: 7, example: 'add an @Input for the product id' },
-  { ruleId: 'ng/test-runner', severity: 'warn', count: 4, example: 'write jasmine tests for the checkout service' },
+  { ruleId: 'gen/multiple-tasks', severity: 'info', count: 7, example: 'add a coupon field, fix the totals and update the receipt email' },
+  { ruleId: 'gen/test-runner', severity: 'warn', count: 4, example: 'write jasmine tests for the checkout service' },
 ].map((m) => ({ ...m, guidance: GUIDANCE[m.ruleId as keyof typeof GUIDANCE], pct: Math.round((m.count / 31) * 100) }));
 
 export const DIGEST = {
@@ -149,23 +147,23 @@ export const REVIEW = {
 export const SUGGESTIONS = {
   pending: [
     {
-      line: 'Use built-in control flow (@if, @for, @switch), never *ngIf or *ngFor.',
-      reason: 'ng/control-flow showed up in 18 prompts in the last 30 days.',
+      line: 'Unit tests run with Vitest. Do not add another test runner.',
+      reason: 'gen/test-runner came up in 4 prompts in the last 30 days.',
       source: 'your review on Dec 12, 2026',
     },
     {
-      line: 'Tests use Vitest (ng test). Do not add Karma or Jasmine.',
-      reason: 'Four test requests named Jasmine, and one agent installed it.',
+      line: 'Prices are integers in cents. Never use floats for money.',
+      reason: 'Three checkout fixes this week were rounding bugs the agent added.',
       source: 'your review on Dec 11, 2026',
     },
     {
-      line: 'Components are standalone and use signal input() and output().',
-      reason: 'ng/signal-io appeared 7 times; the agent added @Input decorators each time.',
+      line: 'Run `pnpm test` and `pnpm lint` before saying a change is done.',
+      reason: 'You asked "did you run the tests?" in 7 follow-ups.',
       source: 'your review on Dec 9, 2026',
     },
   ],
   decided: [
-    { line: 'Use inject() instead of constructor parameters.', status: 'approved' },
+    { line: 'API handlers live in src/server/routes, one file per resource.', status: 'approved' },
     { line: 'Always run the full e2e suite after changes.', status: 'rejected' },
   ],
 };

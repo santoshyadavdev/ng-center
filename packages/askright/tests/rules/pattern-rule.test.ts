@@ -1,43 +1,35 @@
 import { expect, test } from 'vitest';
 import { patternRule } from '../../src/rules/pattern-rule.js';
-import { ANGULAR_16, ANGULAR_20, EMPTY, event } from './helpers.js';
+import { EMPTY, event, VITEST } from './helpers.js';
 
 const rule = patternRule({
-  id: 'test/ngif',
+  id: 'test/todo',
   severity: 'warn',
-  guidance: 'Use @if.',
-  angularRange: '>=17',
-  match: (text) => text.match(/\*ngIf/)?.[0] ?? null,
-  message: (evidence, profile) => `${evidence} on ${profile.angularVersion}`,
+  guidance: 'Say what to do.',
+  match: (text) => text.match(/\bTODO\b/)?.[0] ?? null,
+  message: (evidence, profile) => `${evidence} with ${profile.testRunner}`,
 });
 
 test('fires with evidence and a dynamic message', () => {
-  expect(rule.check(event('use *ngIf here'), ANGULAR_20)).toEqual({
-    ruleId: 'test/ngif',
+  expect(rule.check(event('finish the TODO here'), VITEST)).toEqual({
+    ruleId: 'test/todo',
     severity: 'warn',
-    message: '*ngIf on 20.1.0',
-    evidence: '*ngIf',
+    message: 'TODO with vitest',
+    evidence: 'TODO',
   });
+  expect(rule.check(event('nothing to see'), VITEST)).toBeNull();
 });
 
-test('respects the Angular version range and unknown versions', () => {
-  expect(rule.check(event('use *ngIf here'), ANGULAR_16)).toBeNull();
-  expect(rule.check(event('use *ngIf here'), EMPTY)).toBeNull();
-  expect(rule.check(event('use *ngIf here'), { ...ANGULAR_20, angularVersion: 'unknown' })).toBeNull();
-});
-
-test('respects requiresAngular and when()', () => {
+test('respects when()', () => {
   const r = patternRule({
     id: 'test/when',
     severity: 'info',
     guidance: 'g',
-    requiresAngular: true,
-    when: (p) => p.standalone,
+    when: (p) => p.testRunner !== 'none',
     match: (t) => (t.includes('x') ? 'x' : null),
     message: 'm',
   });
   expect(r.check(event('x'), EMPTY)).toBeNull();
-  expect(r.check(event('x'), ANGULAR_16)).toBeNull();
-  expect(r.check(event('x'), ANGULAR_20)?.message).toBe('m');
-  expect(r.check(event('y'), ANGULAR_20)).toBeNull();
+  expect(r.check(event('x'), VITEST)?.message).toBe('m');
+  expect(r.check(event('y'), VITEST)).toBeNull();
 });

@@ -1,4 +1,4 @@
-import type { Rule } from '../core/index.js';
+import type { Rule, TestRunner } from '../core/index.js';
 import { patternRule } from './pattern-rule.js';
 
 const VERBS = 'add|create|fix|update|change|refactor|implement|build|make|remove|delete|rename|write|move|replace';
@@ -10,11 +10,56 @@ const FAILURE =
   /\b(fix(?:ing)?\s+(?:the|this|that|an?)\s+(?:error|exception)s?|fail(?:s|ed|ing|ure)?|broken|crash(?:es|ed|ing)?|doesn['’]?t work|not working|won['’]?t (?:build|compile|start|run)|(?:get|gets|getting|got|see|seeing|shows?|showing|gives?|giving|throws?|throwing|hit|hitting)\s+(?:an?\s+|this\s+|the\s+|same\s+)?(?:error|exception)s?)\b/i;
 /**
  * Detail that shows the failure: a fenced block of pasted output, a quoted message, an `XxxError:` line, a stack frame,
- * a compiler or Angular error code (`TS2345`, `NG0100`), or an HTTP status. A backticked file name alone is not detail.
+ * a compiler or framework error code (`TS2345`, `NG0100`), or an HTTP status. A backticked file name alone is not detail.
  */
 const ERROR_DETAIL = /```|"[^"]{8,}"|\b\w*(?:Error|Exception)\b:?|^\s+at\s|\b(?:TS|NG)\d{3,5}\b|\b[45]\d\d\b/m;
-const TARGET = /(`[^`]+`|\b[\w.-]+\/[\w./-]+|\b[\w-]+\.(ts|html|scss|css|json|md)\b|\b[A-Z][a-z0-9]+[A-Z]\w*)/;
+const TARGET = /(`[^`]+`|\b[\w.-]+\/[\w./-]+|\b[\w-]+\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|html|s?css|json|ya?ml|toml|md|py|rb|go|rs|java|kt|swift|cs|php|sql|sh)\b|\b[A-Z][a-z0-9]+[A-Z]\w*)/;
 const ACCEPTANCE = /\b(should|must|so that|expect|tests?|verify|make sure|ensure|done when)\b/i;
+
+/**
+ * True when the prompt moves away from the rival runner named by `hit` toward the project's own runner (`own`), so
+ * naming the rival is the point, not a mistake. Only these count, with or without backticks around the names:
+ * - removing it: "remove jest", "drop the karma setup", "uninstall jest"
+ * - replacing it with the project's runner: "replace jest with vitest"
+ * - moving it to the project's runner: "switch from jest to vitest", "convert the jest specs in `a.ts` to vitest"
+ * - "use vitest instead of jest"
+ * Moves toward the rival ("replace vitest with jest", "switch to jest") and mentions such as "jest tests with vitest
+ * mocks" or "migrate `cart.ts` to ESM, then add jest tests" still count as asking for the rival.
+ */
+export function movesAwayFrom(text: string, hit: string, own: RegExp): boolean {
+  const rival = `\`?\\b${hit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b\`?`;
+  const target = `\`?(?:${own.source})\`?`;
+  const words = '(?:[\\w`./-]+\\s+){0,3}?';
+  // Within one clause: a dot only ends it at a sentence break, so `cart.test.ts` stays inside.
+  const clause = '(?:[^.;\\n]|\\.(?=\\S)){0,60}?';
+  const patterns = [
+    `\\b(?:remov|drop|uninstall|delet)\\w*\\s+${words}${rival}`,
+    `\\breplac\\w*\\s+${words}${rival}${clause}\\bwith\\s+${words}${target}`,
+    `\\b(?:migrat|convert|switch|mov|port|rewrit)\\w*\\b${clause}${rival}${clause}\\b(?:to|into)\\s+${words}${target}`,
+    `${target}${clause}\\binstead of\\s+${rival}`,
+  ];
+  return patterns.some((p) => new RegExp(p, 'i').test(text));
+}
+
+/** Words that name each runner. Jasmine also covers Karma, which runs Jasmine specs. */
+const RUNNER_WORDS: Record<Exclude<TestRunner, 'none'>, RegExp> = {
+  vitest: /\bvitest\b/i,
+  jest: /\bjest\b/i,
+  mocha: /\bmocha\b/i,
+  jasmine: /\b(karma|jasmine)\b/i,
+  rspec: /\brspec\b/i,
+  minitest: /\bminitest\b/i,
+};
+
+/** Runners that compete for the same job; naming a runner from another ecosystem is not a mix-up. */
+const RUNNER_ECOSYSTEM: Record<Exclude<TestRunner, 'none'>, string> = {
+  vitest: 'js',
+  jest: 'js',
+  mocha: 'js',
+  jasmine: 'js',
+  rspec: 'ruby',
+  minitest: 'ruby',
+};
 
 const AFFIRMATION =
   /^(?:(?:yes|yeah|yep|yup|sure|ok(?:ay)?|k|please|sounds good|looks good|lgtm|thanks?|thank you|ty|go ahead|go for it|continue|proceed|do it|perfect|great|nice|cool|correct|right|exactly|agreed|approved?)[\s,.!?]*)+$/i;
@@ -45,7 +90,7 @@ export const GENERIC_RULES: Rule[] = [
   patternRule({
     id: 'gen/no-target',
     severity: 'info',
-    guidance: 'Name the file, component or symbol to change (e.g. `src/app/cart/cart.ts` or `CartService`).',
+    guidance: 'Name the file, function or symbol to change (e.g. `src/cart/cart.ts` or `CartService`).',
     match: (text) => {
       if (text.trim().split(/\s+/).length < 5) return null;
       const verb = text.match(REQUEST_VERB)?.[0];
@@ -91,5 +136,23 @@ export const GENERIC_RULES: Rule[] = [
     guidance: 'When you correct the agent twice, the first prompt was missing context. Put that context up front next time.',
     match: (_text, event) => (event.followUps.length >= 2 ? event.followUps.join(' | ') : null),
     message: 'You corrected the agent several times after this prompt.',
+  }),
+  patternRule({
+    id: 'gen/test-runner',
+    severity: 'warn',
+    guidance: 'Ask for tests in the runner this project uses, so the agent does not install a second one.',
+    when: (p) => p.testRunner !== 'none',
+    match: (text, _event, profile) => {
+      if (profile.testRunner === 'none') return null;
+      const ecosystem = RUNNER_ECOSYSTEM[profile.testRunner];
+      const own = RUNNER_WORDS[profile.testRunner];
+      for (const [runner, re] of Object.entries(RUNNER_WORDS) as Array<[Exclude<TestRunner, 'none'>, RegExp]>) {
+        if (runner === profile.testRunner || RUNNER_ECOSYSTEM[runner] !== ecosystem) continue;
+        const hit = text.match(re)?.[0];
+        if (hit && !movesAwayFrom(text, hit, own)) return hit;
+      }
+      return null;
+    },
+    message: (hit, p) => `Mentioned ${hit}, but this project tests with ${p.testRunner}.`,
   }),
 ];

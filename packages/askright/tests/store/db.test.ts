@@ -234,3 +234,30 @@ test('deleting prompts removes review content that may quote them', () => {
   expect(store.latestHints()).toEqual([]);
   expect(store.listSuggestions().map((s) => s.line)).toEqual(['Rejected']);
 });
+
+test('opening an older database drops findings and undecided suggestions of the removed ng/* rules', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'askright-ng-')), 'db.sqlite');
+  const old = new Store(file);
+  old.saveEvent(ev('a'), [
+    { ruleId: 'ng/control-flow', severity: 'warn', message: 'm', evidence: '*ngIf' },
+    { ruleId: 'gen/vague-request', severity: 'warn', message: 'm', evidence: 'fix' },
+  ]);
+  const pending = old.addSuggestion({ line: 'Use @if.', reason: 'r', source: 'rule', ruleId: 'ng/control-flow' })!;
+  const decided = old.addSuggestion({ line: 'Use inject().', reason: 'r', source: 'rule', ruleId: 'ng/inject-fn' })!;
+  old.decideSuggestion(decided, 'approved');
+  const revWithNg = old.changeRevision();
+  old.close();
+
+  const before = new Store(file);
+  const rev = before.changeRevision();
+  // Removing the findings bumps the revision, so team sync sends the prompts again.
+  expect(rev).toBeGreaterThan(revWithNg);
+  before.close();
+  // That first reopen already cleaned up; a reopen with nothing to remove leaves the revision alone.
+  const store = new Store(file);
+  expect(store.changeRevision()).toBe(rev);
+  expect(store.listEvents()[0]?.findings.map((f) => f.ruleId)).toEqual(['gen/vague-request']);
+  expect(store.getSuggestion(pending)).toBeNull();
+  expect(store.getSuggestion(decided)?.status).toBe('approved');
+  store.close();
+});

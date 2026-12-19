@@ -8,7 +8,7 @@ import type { Adapter } from '../../src/ingest/index.js';
 import { scan, sourceMtime, type ScanOptions } from '../../src/pipeline/scan.js';
 import { StateStore, Store } from '../../src/store/index.js';
 import { tempRepo } from '../helpers/repo.js';
-import { ANGULAR_20 } from '../rules/helpers.js';
+import { VITEST } from '../rules/helpers.js';
 
 const turn = (sessionId: string, index: number, role: RawTurn['role'], text: string, cwd: string | null = '/work/app'): RawTurn => ({
   agent: 'claude-code',
@@ -53,7 +53,7 @@ function setup(reads: Parameters<typeof fakeAdapter>[0], over: Partial<ScanOptio
     adapters: [fakeAdapter(reads, calls)],
     home: '/home',
     root: (cwd) => cwd,
-    profile: () => ANGULAR_20,
+    profile: () => VITEST,
     envValues: () => [],
     mtime: () => 1,
     now: NOW,
@@ -66,12 +66,12 @@ test('ingests events, applies rules with the repo profile and records stats', ()
   const profiles: string[] = [];
   const { opts, repos: r } = setup(
     {
-      '/logs/a.jsonl': () => ({ turns: [turn('a', 0, 'user', 'Angular 20: wrap the list in *ngIf'), turn('a', 1, 'assistant', 'ok')], skipped: 1 }),
+      '/logs/a.jsonl': () => ({ turns: [turn('a', 0, 'user', 'Write jest tests for `cart.ts`'), turn('a', 1, 'assistant', 'ok')], skipped: 1 }),
       '/logs/b.jsonl': () => {
         throw new Error('bad file');
       },
     },
-    { profile: (repo: string): ProjectProfile => (profiles.push(repo), ANGULAR_20) },
+    { profile: (repo: string): ProjectProfile => (profiles.push(repo), VITEST) },
   );
 
   const result = scan(opts);
@@ -91,7 +91,7 @@ test('ingests events, applies rules with the repo profile and records stats', ()
   expect(profiles).toEqual(['/work/app']);
   const [event] = r.store('/work/app').listEvents();
   expect(event?.repo).toBe('/work/app');
-  expect(event?.findings.map((f) => f.ruleId)).toEqual(['ng/control-flow']);
+  expect(event?.findings.map((f) => f.ruleId)).toEqual(['gen/test-runner']);
   expect(opts.state.listAdapterStats()).toEqual(result.adapters);
 });
 
@@ -280,7 +280,7 @@ test('sourceMtime uses the newer of a file and its -wal sibling', () => {
 
 test('a re-read source with fewer events leaves no stale rows', () => {
   let turns = [
-    turn('a', 0, 'user', 'Angular 20: wrap the list in *ngIf'),
+    turn('a', 0, 'user', 'Write jest tests for `cart.ts`'),
     turn('a', 1, 'assistant', 'ok'),
     turn('a', 2, 'user', 'now explain the router setup in this app'),
   ];
@@ -342,19 +342,19 @@ test('a failure saving adapter stats does not abort the remaining adapters', () 
 });
 
 test('a session started in a subdirectory is stored and profiled under its repo root', () => {
-  const ng20 = fileURLToPath(new URL('../fixtures/repos/ng20-standalone', import.meta.url));
-  const repo = tempRepo({}, { fixture: ng20 });
+  const app = fileURLToPath(new URL('../fixtures/repos/vitest-app', import.meta.url));
+  const repo = tempRepo({}, { fixture: app });
   const store = new Store(':memory:');
-  const sub = join(repo, 'src', 'app');
+  const sub = join(repo, 'src', 'cart');
   const adapter = fakeAdapter({
-    '/logs/a.jsonl': () => ({ turns: [turn('a', 0, 'user', 'Angular 20: wrap the list in *ngIf', sub), turn('a', 1, 'assistant', 'ok', sub)], skipped: 0 }),
+    '/logs/a.jsonl': () => ({ turns: [turn('a', 0, 'user', 'Write jest tests for `cart.ts`', sub), turn('a', 1, 'assistant', 'ok', sub)], skipped: 0 }),
   });
 
   scan({ state: new StateStore(':memory:'), openRepo: (r) => (r === repo ? store : null), adapters: [adapter], home: '/home', mtime: () => 1, now: NOW });
 
   const [event] = store.listEvents();
   expect(event?.repo).toBe(repo);
-  expect(event?.findings.map((f) => f.ruleId)).toEqual(['ng/control-flow']);
+  expect(event?.findings.map((f) => f.ruleId)).toEqual(['gen/test-runner']);
 });
 
 test('resolves each cwd to a root once per scan', () => {
@@ -368,9 +368,68 @@ test('resolves each cwd to a root once per scan', () => {
       }),
       '/logs/b.jsonl': () => ({ turns: [turn('b', 0, 'user', 'explain the forms setup here')], skipped: 0 }),
     },
-    { root: (cwd) => (lookups.push(cwd), '/work/app'), profile: (repo) => (profiles.push(repo), ANGULAR_20) },
+    { root: (cwd) => (lookups.push(cwd), '/work/app'), profile: (repo) => (profiles.push(repo), VITEST) },
   );
   scan(opts);
   expect(lookups).toEqual(['/work/app']);
   expect(profiles).toEqual(['/work/app']);
+});
+
+/** One log with two prompts, scanned once into /work/app, then again after its folder resolves to /work/new. */
+function moveOwner(initialized: string[], setupNew: (store: Store, old: Store) => void = () => {}) {
+  let owner = '/work/app';
+  let mtime = 1;
+  const turns = [
+    turn('a', 0, 'user', 'explain the router setup here'),
+    turn('a', 1, 'assistant', 'ok'),
+    turn('a', 2, 'user', 'and the guards setup too please'),
+  ];
+  const { opts, repos: r } = setup({ '/logs/a.jsonl': () => ({ turns, skipped: 0 }) }, { root: () => owner, mtime: () => mtime }, ['/work/app', ...initialized]);
+  scan(opts);
+  expect(r.store('/work/app').listEvents()).toHaveLength(2);
+  if (initialized.includes('/work/new')) setupNew(r.store('/work/new'), r.store('/work/app'));
+  owner = '/work/new';
+  mtime = 2;
+  const result = scan(opts);
+  return { r, opts, result, turns, bump: () => (mtime += 1) };
+}
+
+test('prompts that move to a repo that is not set up stay in the repo that stored them', () => {
+  const { r, opts, result } = moveOwner([]);
+  expect(r.store('/work/app').listEvents().map((e) => e.text).sort()).toEqual(['and the guards setup too please', 'explain the router setup here']);
+  expect(result.adapters[0]?.notInitialized).toBe(2);
+  expect(opts.state.reposForSource('/logs/a.jsonl').sort()).toEqual(['/work/app', '/work/new']);
+});
+
+test('prompts the new repo rejects by its no-history cutoff stay in the old repo; the rest move', () => {
+  const { r } = moveOwner(['/work/new'], (store) => store.setImportSince('2026-10-03T08:00:01.000Z'));
+  expect(r.store('/work/app').listEvents().map((e) => e.text)).toEqual(['explain the router setup here']);
+  expect(r.store('/work/new').listEvents().map((e) => e.text)).toEqual(['and the guards setup too please']);
+});
+
+test('prompts move completely once the new repo takes them', () => {
+  const { r } = moveOwner(['/work/new']);
+  expect(r.store('/work/app').listEvents()).toEqual([]);
+  expect(r.store('/work/new').listEvents()).toHaveLength(2);
+});
+
+test('a prompt deleted in the new repo is not kept in the old one', () => {
+  const { r } = moveOwner(['/work/new'], (store, old) => {
+    const id = old.listEvents().find((e) => e.text.startsWith('explain'))!.id;
+    store.deleteEvents([id]);
+  });
+  expect(r.store('/work/app').listEvents()).toEqual([]);
+  expect(r.store('/work/new').listEvents().map((e) => e.text)).toEqual(['and the guards setup too please']);
+});
+
+test('a kept prompt that later disappears from its source is removed', () => {
+  const { r, opts, turns, bump } = moveOwner([]);
+  turns.splice(2, 1);
+  bump();
+  scan(opts);
+  expect(r.store('/work/app').listEvents().map((e) => e.text)).toEqual(['explain the router setup here']);
+  turns.length = 0;
+  bump();
+  scan(opts);
+  expect(r.store('/work/app').listEvents()).toEqual([]);
 });

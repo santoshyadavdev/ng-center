@@ -1,30 +1,25 @@
-import semver from 'semver';
-import type { ProjectProfile } from '../core/index.js';
+import type { ProjectProfile, TestRunner } from '../core/index.js';
 import type { Store } from '../store/index.js';
 import { agentsHasLine } from './agents-md.js';
 
+const RUNNER_NAME: Record<Exclude<TestRunner, 'none'>, string> = {
+  vitest: 'Vitest',
+  jest: 'Jest',
+  mocha: 'Mocha',
+  jasmine: 'Jasmine',
+  rspec: 'RSpec',
+  minitest: 'Minitest',
+};
+
 /**
- * AGENTS.md lines for Angular rules: when the same mistake keeps coming back, the agent should be told once,
- * in AGENTS.md, instead of in every prompt. Generic prompt-quality rules have no AGENTS.md line.
+ * AGENTS.md lines for rules about the project: when the same mistake keeps coming back, the agent should be told
+ * once, in AGENTS.md, instead of in every prompt. Prompt-quality rules have no AGENTS.md line.
  */
 export function ruleLine(ruleId: string, profile: ProjectProfile): string | null {
   // Findings can come from before the project changed, so each line is checked against the project as it is now.
-  const major = profile.angularVersion && semver.valid(semver.coerce(profile.angularVersion)) ? semver.major(semver.coerce(profile.angularVersion)!) : null;
   switch (ruleId) {
-    case 'ng/control-flow':
-      return !profile.controlFlow ? null : 'Use built-in control flow in templates (`@if`, `@for` with `track`, `@switch`), not `*ngIf`, `*ngFor` or `*ngSwitch`.';
-    case 'ng/standalone':
-      return !profile.standalone ? null : 'This project uses standalone components. Do not create NgModules; list dependencies in the component `imports`.';
-    case 'ng/signal-io':
-      return !profile.signals ? null : 'Use `input()`, `output()` and `model()` for component inputs and outputs, not `@Input`, `@Output` or `EventEmitter`.';
-    case 'ng/inject-fn':
-      return 'Use `inject()` for dependency injection instead of constructor parameters.';
-    case 'ng/zoneless':
-      return !profile.zoneless ? null : 'This app is zoneless. Do not use `NgZone` or rely on zone.js; use signals to trigger change detection.';
-    case 'ng/test-runner':
-      return profile.testRunner === 'none' ? null : `Unit tests run with ${profile.testRunner === 'karma' ? 'Karma and Jasmine' : profile.testRunner[0]!.toUpperCase() + profile.testRunner.slice(1)}.`;
-    case 'ng/version-unstated':
-      return major === null ? null : `This project uses Angular ${major}. Write code for that version.`;
+    case 'gen/test-runner':
+      return profile.testRunner === 'none' ? null : `Unit tests run with ${RUNNER_NAME[profile.testRunner]}. Do not add another test runner.`;
     default:
       return null;
   }

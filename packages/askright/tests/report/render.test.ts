@@ -8,11 +8,11 @@ const event: StoredEvent = {
   sessionId: 's',
   timestamp: '2026-10-03T08:00:00.000Z',
   repo: '/work/app',
-  text: 'wrap <ul> in *ngIf',
+  text: 'test the <ul> list with jest',
   followUps: ['no, keep it'],
   outcome: 'retried',
   findings: [
-    { ruleId: 'ng/control-flow', severity: 'warn', message: 'Asked for *ngIf, but Angular 20.1.0 has @if.', evidence: '*ngIf' },
+    { ruleId: 'gen/test-runner', severity: 'warn', message: 'Mentioned jest, but this project tests with vitest.', evidence: 'jest' },
   ],
 };
 const ranked = rankEvents([event]);
@@ -20,9 +20,9 @@ const ranked = rankEvents([event]);
 test('text report shows prompt, findings and rule guidance', () => {
   const out = renderText(ranked);
   expect(out).toContain('1. [cursor] 2026-10-03 /work/app  score 5');
-  expect(out).toContain('wrap <ul> in *ngIf');
-  expect(out).toContain('warn  ng/control-flow: Asked for *ngIf, but Angular 20.1.0 has @if.');
-  expect(out).toContain('→ This project supports built-in control flow.');
+  expect(out).toContain('test the <ul> list with jest');
+  expect(out).toContain('warn  gen/test-runner: Mentioned jest, but this project tests with vitest.');
+  expect(out).toContain('→ Ask for tests in the runner this project uses');
   expect(out).toContain('1 follow-up correction');
 });
 
@@ -39,13 +39,13 @@ test('empty state says when filters excluded every prompt', () => {
 
 test('json report is machine readable', () => {
   const parsed = JSON.parse(renderJson(ranked));
-  expect(parsed.prompts[0]).toMatchObject({ id: 'e1', score: 5, agent: 'cursor', findings: [{ ruleId: 'ng/control-flow' }] });
+  expect(parsed.prompts[0]).toMatchObject({ id: 'e1', score: 5, agent: 'cursor', findings: [{ ruleId: 'gen/test-runner' }] });
 });
 
 test('html report is self-contained and escaped', () => {
   const html = renderHtml(ranked);
   expect(html.startsWith('<!doctype html>')).toBe(true);
-  expect(html).toContain('wrap &lt;ul&gt; in *ngIf');
+  expect(html).toContain('test the &lt;ul&gt; list with jest');
   expect(html).not.toContain('<ul>');
   expect(html).not.toMatch(/<(script|link)\b/);
 });

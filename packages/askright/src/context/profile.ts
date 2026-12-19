@@ -1,26 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import semver from 'semver';
 import type { ProjectProfile, TestRunner } from '../core/index.js';
-import { listFiles } from '../util/fs.js';
 
-export const EMPTY_PROFILE: ProjectProfile = Object.freeze({
-  angularVersion: null,
-  standalone: false,
-  signals: false,
-  zoneless: false,
-  ssr: false,
-  controlFlow: false,
-  testRunner: 'none',
-}) as ProjectProfile;
-
-/** Angular is a dependency, but its version cannot be resolved (e.g. `catalog:` with nothing installed). */
-export const ANGULAR_VERSION_UNKNOWN = 'unknown';
-
-const SIGNAL_API = /\b(signal|computed|input|model)\s*[<(]/;
-const CONTROL_FLOW = /@(if|for|switch)\s*\(/;
-const ZONELESS_PROVIDER = /provide(Experimental)?ZonelessChangeDetection/;
-const NG_MODULE = /@NgModule\s*\(/;
+export const EMPTY_PROFILE: ProjectProfile = Object.freeze({ testRunner: 'none' }) as ProjectProfile;
 
 function readText(file: string): string {
   try {
@@ -38,47 +20,30 @@ function readJson(file: string): Record<string, unknown> | null {
   }
 }
 
-export function buildProfile(repo: string): ProjectProfile {
+/** The JavaScript test runner named in package.json, most specific first. */
+function jsRunner(repo: string): TestRunner | null {
   const pkg = readJson(join(repo, 'package.json'));
-  if (!pkg) return { ...EMPTY_PROFILE };
-  const deps: Record<string, string> = {
-    ...(pkg.dependencies as Record<string, string> | undefined),
-    ...(pkg.devDependencies as Record<string, string> | undefined),
+  if (!pkg) return null;
+  const deps: Record<string, unknown> = {
+    ...(pkg.dependencies as Record<string, unknown> | undefined),
+    ...(pkg.devDependencies as Record<string, unknown> | undefined),
   };
+  if (deps.vitest) return 'vitest';
+  if (deps.jest) return 'jest';
+  if (deps.mocha) return 'mocha';
+  if (deps.jasmine || deps['jasmine-core'] || deps.karma) return 'jasmine';
+  return null;
+}
 
-  const core = deps['@angular/core'];
-  if (!core) return { ...EMPTY_PROFILE };
-  const installed = readJson(join(repo, 'node_modules', '@angular', 'core', 'package.json'))?.version;
-  const angularVersion =
-    (semver.validRange(core) ? semver.coerce(core)?.version : null) ??
-    (typeof installed === 'string' ? semver.valid(semver.coerce(installed)) : null) ??
-    ANGULAR_VERSION_UNKNOWN;
+/** The Ruby test runner named in the Gemfile. */
+function rubyRunner(repo: string): TestRunner | null {
+  const gemfile = readText(join(repo, 'Gemfile'));
+  if (/^\s*gem\s+['"]rspec(-rails)?['"]/m.test(gemfile)) return 'rspec';
+  if (/^\s*gem\s+['"]minitest['"]/m.test(gemfile)) return 'minitest';
+  return null;
+}
 
-  const angularJson = readText(join(repo, 'angular.json'));
-  let testRunner: TestRunner = 'none';
-  if (deps.vitest || angularJson.includes('@angular/build:unit-test')) testRunner = 'vitest';
-  else if (deps.jest) testRunner = 'jest';
-  else if (deps.karma) testRunner = 'karma';
-
-  let ngModule = false;
-  let signals = false;
-  let controlFlow = false;
-  let zonelessProvider = false;
-  for (const file of listFiles(join(repo, 'src'), (n) => /\.(ts|html)$/.test(n), 2000)) {
-    const text = readText(file);
-    ngModule ||= NG_MODULE.test(text);
-    signals ||= file.endsWith('.ts') && SIGNAL_API.test(text);
-    controlFlow ||= CONTROL_FLOW.test(text);
-    zonelessProvider ||= ZONELESS_PROVIDER.test(text);
-  }
-
-  return {
-    angularVersion,
-    standalone: !ngModule,
-    signals,
-    zoneless: zonelessProvider || !deps['zone.js'],
-    ssr: Boolean(deps['@angular/ssr'] || deps['@nguniversal/express-engine']),
-    controlFlow,
-    testRunner,
-  };
+/** What askright knows about a repo: read from its manifests, for any stack. */
+export function buildProfile(repo: string): ProjectProfile {
+  return { testRunner: jsRunner(repo) ?? rubyRunner(repo) ?? 'none' };
 }

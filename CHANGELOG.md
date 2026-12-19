@@ -4,6 +4,34 @@ The npm package `askright`, the Claude Code plugin `askright` and the Docker ima
 `askright-dashboard` share one version. Each pull request adds its user-facing changes under `## Unreleased`;
 the Release workflow turns that heading into the version and date.
 
+## Unreleased
+
+### Changed
+- **askright is no longer Angular-specific.** The eight `ng/*` rules are gone. Every rule now runs in every repo,
+  whatever the language or framework. Opening an older repo database drops `ng/*` findings and the AGENTS.md
+  suggestions they made that you hadn't decided yet; approved and rejected lines stay.
+- **New `gen/test-runner` rule** replaces `ng/test-runner`. It flags a prompt that names a different test runner
+  than the project uses: Vitest, Jest, Mocha or Jasmine/Karma from `package.json`, RSpec or Minitest from the
+  `Gemfile`.
+- **Repo folders are found the same way for every stack.** A session started in a subfolder belongs to the nearest
+  folder already set up with `askright init`, so existing repos keep their prompts. In a repo not set up yet, it
+  belongs to the nearest workspace root (a workspace config such as `pnpm-workspace.yaml` or `nx.json`, a lockfile,
+  or a `workspaces` field), not the nearest Angular project. A workspace that is already set up now also captures
+  prompts started inside its packages that aren't set up, as Angular workspaces did before. Those prompts are stored
+  locally and follow the workspace's privacy mode.
+- **`askright init` no longer resets a workspace from inside one of its packages.** It stops, changes nothing and
+  prints the command to set the workspace up again.
+- **`gen/test-runner` only stays quiet for prompts that move away from the other runner toward the project's own**
+  ("switch from `jest` to `vitest`", "remove karma"). It no longer stays quiet for any prompt that says "refactor"
+  or "migrate", or for moves toward the other runner.
+- **`askright scan` no longer drops prompts when the repo they belong to changes.** If a log's prompts now belong
+  to another repo that doesn't take them (not set up yet, or older than its `init --no-history` start), they stay in
+  the repo that stored them until the new one does.
+- **Team sync only counts a prompt as sent when the server stored it.** A prompt whose id another developer already
+  owns on the server is sent again on a later sync, so it shows up once the other copy is gone. Needs a 0.4 server;
+  older servers keep the previous behaviour.
+- `gen/no-target` counts more file types as a target (`.py`, `.go`, `.rs`, `.rb`, `.java`, `.vue`, `.yml` and others).
+
 ## 0.3.1 (2026-12-17)
 
 ### Added

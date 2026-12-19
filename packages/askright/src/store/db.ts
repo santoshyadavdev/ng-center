@@ -34,6 +34,8 @@ export interface EventFilter {
   /** Full-text search over prompt and follow-up text; the last word matches as a prefix. */
   q?: string;
   since?: string;
+  /** Only prompts read from this source (a log file or database). */
+  source?: string;
 }
 
 const SCHEMA = `
@@ -133,6 +135,7 @@ function whereClause(filter: EventFilter): { where: string; args: string[] } {
   const where: string[] = [];
   const args: string[] = [];
   if (filter.agent) (where.push('agent = ?'), args.push(filter.agent));
+  if (filter.source) (where.push('source = ?'), args.push(filter.source));
   if (filter.since) (where.push('timestamp >= ?'), args.push(filter.since));
   const match = filter.q === undefined ? null : ftsQuery(filter.q);
   if (match !== null) (where.push('rowid in (select rowid from events_fts where events_fts match ?)'), args.push(match));
@@ -166,6 +169,13 @@ export class Store {
           review_id integer not null references reviews(id) on delete cascade, text text not null, created_at text not null,
           prompt_text text not null);`);
       }
+      // askright used to have Angular-only `ng/*` rules. They are gone: drop their findings and the AGENTS.md lines
+      // they suggested that were never decided. Approved and rejected lines stay as the record of a decision.
+      // Deleting findings fires no events trigger, so bump the revision itself: team sync then sends the prompts again
+      // without the old findings.
+      const ngFindings = this.db.prepare("delete from findings where rule_id like 'ng/%'").run().changes;
+      const ngSuggestions = this.db.prepare("delete from suggestions where rule_id like 'ng/%' and status = 'pending'").run().changes;
+      if (Number(ngFindings) + Number(ngSuggestions) > 0) this.markChanged();
       // Rewrites of deleted prompts, left by an askright version that deleted prompts without knowing about rewrites.
       this.db.exec('delete from rewrites where prompt_id in (select id from deleted)');
       // A database from before search existed: index the prompts it already holds.
@@ -186,6 +196,11 @@ export class Store {
       this.db.prepare('delete from events where source = ?').run(source);
       for (const { event, findings } of entries) this.insertEvent(event, findings, source);
     });
+  }
+
+  /** The prompts stored from one source, with their findings. */
+  sourceEntries(source: string): SourceEntry[] {
+    return this.listEvents({ source }).map(({ findings, ...event }) => ({ event, findings }));
   }
 
   listEvents(filter: EventFilter = {}): StoredEvent[] {

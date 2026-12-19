@@ -49,7 +49,7 @@ function capture(repo: string, id: string, text: string, followUps: string[] = [
   const store = new Store(repoDbPath(repo));
   store.saveEvent(
     { id, agent: 'claude-code', sessionId: 's', timestamp: '2026-12-10T10:00:00.000Z', repo, text, followUps, outcome: 'accepted' },
-    [{ ruleId: 'ng/control-flow', severity: 'warn', message: 'm', evidence: '*ngIf' }],
+    [{ ruleId: 'gen/test-runner', severity: 'warn', message: 'm', evidence: 'jest' }],
   );
   store.close();
 }
@@ -63,12 +63,12 @@ test('two developers sync; the team sees summaries, shared text without names, a
   const priya = developer('tok-priya', 'Priya Sharma');
   const jan = developer('tok-jan', 'Jan de Vries');
 
-  capture(priya.repo, 'p1aaaaaaaaaaaaaa', 'Jan de Vries wants *ngIf here, ask psharma');
+  capture(priya.repo, 'p1aaaaaaaaaaaaaa', 'Jan de Vries wants jest here, ask psharma');
   main(['privacy', 'share'], () => {}, priya.env, priya.repo);
   capture(jan.repo, 'j1bbbbbbbbbbbbbb', 'add *ngFor to the list');
   for (const d of [priya, jan]) {
     const s = new Store(repoDbPath(d.repo));
-    s.addSuggestion({ line: 'Use @if and @for in templates.', reason: 'r', source: 'review' });
+    s.addSuggestion({ line: 'Run tests with pnpm test before finishing.', reason: 'r', source: 'review' });
     s.close();
   }
 
@@ -78,11 +78,11 @@ test('two developers sync; the team sees summaries, shared text without names, a
   const overview = await api('/api/overview?repo=acme/web', 'tok-jan');
   expect(overview.body).toMatchObject({ prompts: 2, toImprove: 2 });
   const prompts = await api('/api/prompts?repo=acme/web', 'tok-jan');
-  expect(prompts.body.items.map((p: { text: string }) => p.text)).toEqual(['[NAME] wants *ngIf here, ask [NAME]']);
+  expect(prompts.body.items.map((p: { text: string }) => p.text)).toEqual(['[NAME] wants jest here, ask [NAME]']);
   expect(JSON.stringify(prompts.body)).not.toMatch(/psharma|jdevries|dev-|developer/i);
   const mistakes = await api('/api/mistakes?repo=acme/web', 'tok-jan');
-  expect(mistakes.body.items[0]).toMatchObject({ ruleId: 'ng/control-flow', count: 2, severity: 'warn' });
-  expect(mistakes.body.items[0].guidance).toMatch(/@if/);
+  expect(mistakes.body.items[0]).toMatchObject({ ruleId: 'gen/test-runner', count: 2, severity: 'warn' });
+  expect(mistakes.body.items[0].guidance).toMatch(/runner this project uses/);
 
   // Private mode keeps AGENTS.md lines local: one developer sharing a line is not a team suggestion yet.
   expect((await api('/api/suggestions?repo=acme/web', 'tok-priya')).body.items).toEqual([]);
@@ -107,4 +107,32 @@ test('two developers sync; the team sees summaries, shared text without names, a
   await syncRepo(priya.repo, priya.env);
   expect((await api('/api/prompts?repo=acme/web', 'tok-jan')).body.items).toEqual([]);
   expect((await api('/api/overview?repo=acme/web', 'tok-jan')).body.prompts).toBe(2);
+});
+
+test('a prompt another developer owns on the server is not recorded as delivered, and is sent once it is free', async () => {
+  const owner = developer('tok-priya', 'Priya Sharma');
+  const other = developer('tok-jan', 'Jan de Vries');
+  for (const d of [owner, other]) main(['privacy', 'share'], () => {}, d.env, d.repo);
+  capture(owner.repo, 'shared0000000000', 'explain the router setup');
+  await syncRepo(owner.repo, owner.env);
+
+  capture(other.repo, 'shared0000000000', 'explain the router setup');
+  capture(other.repo, 'own0000000000000', 'explain the guards setup');
+  expect(await syncRepo(other.repo, other.env)).toMatchObject({ storedPrompts: 1 });
+  const synced = () => {
+    const store = new Store(repoDbPath(other.repo));
+    try {
+      return [...store.syncedHashes().keys()].sort();
+    } finally {
+      store.close();
+    }
+  };
+  expect(synced()).toEqual(['own0000000000000']);
+
+  // The owner withdraws its copy; the other developer's next sync sends it.
+  main(['privacy', 'private'], () => {}, owner.env, owner.repo);
+  await syncRepo(owner.repo, owner.env);
+  main(['privacy', 'share'], () => {}, other.env, other.repo);
+  expect(await syncRepo(other.repo, other.env)).toMatchObject({ storedPrompts: 1 });
+  expect(synced()).toEqual(['own0000000000000', 'shared0000000000']);
 });

@@ -1,7 +1,7 @@
 {
   "name": "askright",
   "version": "0.3.1",
-  "description": "Prompt coach for AI coding agents, with extra checks for Angular projects",
+  "description": "Prompt coach for AI coding agents: finds the prompts that led to corrections and shows what to say next time",
   "type": "module",
   "license": "MIT",
   "bin": {
@@ -22,12 +22,10 @@
     "prepack": "node scripts/copy-docs.mjs"
   },
   "dependencies": {
-    "semver": "^7",
     "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "@types/semver": "^7.8.0",
     "typescript": "~5.9.3",
     "vitest": "^3.2.7"
   },
@@ -46,7 +44,6 @@
     "./package.json": "./package.json"
   },
   "keywords": [
-    "angular",
     "prompts",
     "claude-code",
     "ai",

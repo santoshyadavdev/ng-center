@@ -8,7 +8,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'askright',
-      description: 'A coach for the prompts you give AI coding agents, with extra checks for Angular projects.',
+      description: 'A coach for the prompts you give AI coding agents, in any repo and any stack.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/santoshyadavdev/askright' }],
       editLink: { baseUrl: 'https://github.com/santoshyadavdev/askright/edit/main/packages/docs/' },
       lastUpdated: true,

@@ -4,9 +4,9 @@
 
 <h1 align="center">askright</h1>
 
-A coach for the prompts you give AI coding agents, with extra checks for Angular projects.
+A coach for the prompts you give AI coding agents, in any repo and any stack.
 
-askright reads your local history from **Claude Code**, **GitHub Copilot CLI**, the **Grok Build** desktop app (formerly Cursor) and **Codex** (the CLI and the desktop app). It finds prompts that led to corrections, retries or vague results, and tells you how to ask better. It works in any git repo. In Angular projects it also checks each prompt against your project (Angular version, standalone, signals, zoneless, test runner).
+askright reads your local history from **Claude Code**, **GitHub Copilot CLI**, the **Grok Build** desktop app (formerly Cursor) and **Codex** (the CLI and the desktop app). It finds prompts that led to corrections, retries or vague results, and tells you how to ask better. It works in any git repo, whatever the language or framework, and knows which test runner your project uses.
 
 Everything stays on your machine. askright never sends prompts anywhere. Prompts are stored inside the repo they belong to, with secrets replaced by `[REDACTED]`.
 
@@ -132,7 +132,7 @@ askright suggest           # go through suggestions: y adds the line to AGENTS.m
 askright suggest list      # or approve/reject by number: askright suggest approve 3
 ```
 
-askright also suggests a line itself when an Angular rule fires in 3 or more prompts within 30 days, for example "use `@if`/`@for`".
+askright also suggests a line itself when `gen/test-runner` fires in 3 or more prompts within 30 days, for example "Unit tests run with Vitest. Do not add another test runner.".
 - Approved lines go under a `## Learned from askright` heading in `AGENTS.md`. askright never edits `CLAUDE.md`.
 - A line that is already in the file is never added twice.
 - You can also approve and reject suggestions on the dashboard's **Suggestions** page.
@@ -183,13 +183,14 @@ By default the next `scan` also imports prompts you wrote in that repo before ru
 
 A prompt belongs to the git repo of the folder the agent ran in. askright walks up from that folder to the first one containing `.git` (a folder, or a file for worktrees and submodules). The home folder is never a repo, so a dotfiles repo there doesn't count. No `.git` found means the prompt is not captured.
 
-Inside the repo, sessions started in a subfolder such as `src/app` or an Nx `apps/web` still count for the workspace:
+Inside the repo, sessions started in a subfolder such as `src/app` or a monorepo's `apps/web` still count for the workspace:
 
-1. The first folder between the session's folder and the git root whose `package.json` is an Angular project (`angular.json`, or `@angular/core` in its dependencies) wins.
-2. Otherwise the nearest folder with a `package.json` wins.
-3. Otherwise the git root.
+1. The first folder between the session's folder and the git root that is already set up with `askright init` wins, so upgrading askright never moves a repo's prompts.
+2. Otherwise the first folder in that range that has a `package.json` and is a workspace root wins. A workspace root has a workspace config (`pnpm-workspace.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `rush.json`), a lockfile (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `bun.lockb`) or a `workspaces` field in its `package.json`.
+3. Otherwise the nearest folder with a `package.json` wins.
+4. Otherwise the git root.
 
-`--repo` resolves its argument the same way, so `askright report --repo .` works from any subfolder.
+`--repo` resolves its argument the same way, so `askright report --repo .` works from any subfolder. `askright init` skips rule 1, so running it in a new package creates that package's own database. If the package belongs to a workspace that is already set up, `init` stops without changing anything and prints the command to set the workspace up again.
 
 ### Privacy mode
 
@@ -242,18 +243,11 @@ Limits: hex-only secrets are not caught by the random-string check, a secret spl
 | `gen/repeated-correction` | You corrected the agent 2+ times |
 | `gen/fix-without-error` | You say something fails, is broken or shows an error, but paste no error message, output or code |
 | `gen/multiple-tasks` | One prompt asks for 3 or more separate changes (`info`) |
-| `ng/control-flow` | You ask for `*ngIf`/`*ngFor` on Angular 17+ in a repo that already uses `@if`/`@for` |
-| `ng/standalone` | You mention NgModules (`NgModule`, `*.module.ts`, `declarations: [...]`) in a standalone app |
-| `ng/signal-io` | You ask for `@Input`/`@Output`/`EventEmitter` on Angular 17.1+ in a repo that already uses signals |
-| `ng/inject-fn` | You ask for constructor injection on Angular 14+ |
-| `ng/zoneless` | You mention NgZone or `detectChanges` in a zoneless app |
-| `ng/forms-kind` | You ask for a form without naming the forms API |
-| `ng/test-runner` | You name a different test runner than the project uses |
-| `ng/version-unstated` | You use Angular terms without stating a version |
+| `gen/test-runner` | You name a test runner other than the one the project uses: Vitest, Jest, Mocha or Jasmine/Karma from `package.json`, RSpec or Minitest from the `Gemfile` |
 
-The `ng/*` rules only run in Angular projects; the `gen/*` rules run in every repo.
+Every rule runs in every repo, whatever the language or framework. `gen/test-runner` only compares runners from the same ecosystem, and stays quiet when askright can't find a runner. Prompts that move away from the other runner toward the project's own are not flagged, since naming the other runner is the point: "remove jest", "replace jest with vitest", "switch from `jest` to `vitest`", "convert the jest specs in `a.test.ts` to vitest", "use vitest instead of jest". Moves the other way ("replace vitest with jest", "switch to jest") and other mentions ("jest tests with vitest mocks", "refactor `cart.ts` and write jest tests") are flagged.
 
-Prompts that ask to migrate away from a legacy API ("migrate", "convert", "replace", "remove", "refactor", "upgrade", "instead of") are not flagged by `ng/control-flow`, `ng/signal-io`, `ng/inject-fn`, `ng/zoneless` or `ng/test-runner`, since naming the old API is the point.
+askright 0.3.1 and earlier had Angular-only `ng/*` rules. They were removed; opening an older repo database drops their findings and their AGENTS.md suggestions you hadn't decided yet.
 
 ### How prompts are scored
 
