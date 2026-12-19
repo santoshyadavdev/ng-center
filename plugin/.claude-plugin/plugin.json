@@ -1,6 +1,6 @@
 {
   "name": "askright",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Captures your Claude Code prompts into the repo's askright database (secrets redacted) so you can learn to prompt better.",
   "author": {
     "name": "Santosh Yadav"

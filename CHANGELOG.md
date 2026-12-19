@@ -1,7 +1,8 @@
 # Changelog
 
 The npm package `askright`, the Claude Code plugin `askright` and the Docker images `askright-server` and
-`askright-dashboard` share one version.
+`askright-dashboard` share one version. Each pull request adds its user-facing changes under `## Unreleased`;
+the Release workflow turns that heading into the version and date.
 
 ## Unreleased
 
@@ -17,6 +18,19 @@ The npm package `askright`, the Claude Code plugin `askright` and the Docker ima
   field), not the nearest Angular project. A monorepo whose root had only `@angular/core` and no lockfile now files
   prompts under the package folder.
 - `gen/no-target` counts more file types as a target (`.py`, `.go`, `.rs`, `.rb`, `.java`, `.vue`, `.yml` and others).
+
+## 0.3.1 (2026-12-17)
+
+### Added
+- **`askright skills`** finds the long prompts you keep writing (in 3 or more sessions) and, for each one, points
+  you to a skill you already have, or drafts a new `SKILL.md` with `--write <group>`. Use `--all` to look across
+  every repo where askright is set up.
+- **`askright skills --online`** also looks for a public skill for each group. It sends a few keywords, never your
+  prompts. Off by default.
+
+### Changed
+- Validation now uses valibot instead of zod. This covers agent transcripts, team-sync requests and review
+  output. Nothing changes for users: the same input is accepted and rejected as before.
 
 ## 0.3.0 (2026-12-14)
 

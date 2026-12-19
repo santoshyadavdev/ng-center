@@ -1,6 +1,6 @@
 {
   "name": "askright",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Prompt coach for AI coding agents: finds the prompts that led to corrections and shows what to say next time",
   "type": "module",
   "license": "MIT",
