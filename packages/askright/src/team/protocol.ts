@@ -142,6 +142,11 @@ export type ParsedSyncRequest = v.InferOutput<typeof SyncRequest>;
 export interface SyncResponse {
   storedPrompts: number;
   deletedPrompts: number;
+  /**
+   * Ids of the prompts the server stored. A prompt another developer already owns on the server is left out, so the
+   * client sends it again later instead of treating it as delivered. Servers before 0.4 leave this out.
+   */
+  storedPromptIds?: string[];
 }
 
 /** GET /api/v1/names?repo=owner/name → logins and display names of the repo owner's org members, for name removal. */

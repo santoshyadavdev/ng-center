@@ -108,3 +108,31 @@ test('two developers sync; the team sees summaries, shared text without names, a
   expect((await api('/api/prompts?repo=acme/web', 'tok-jan')).body.items).toEqual([]);
   expect((await api('/api/overview?repo=acme/web', 'tok-jan')).body.prompts).toBe(2);
 });
+
+test('a prompt another developer owns on the server is not recorded as delivered, and is sent once it is free', async () => {
+  const owner = developer('tok-priya', 'Priya Sharma');
+  const other = developer('tok-jan', 'Jan de Vries');
+  for (const d of [owner, other]) main(['privacy', 'share'], () => {}, d.env, d.repo);
+  capture(owner.repo, 'shared0000000000', 'explain the router setup');
+  await syncRepo(owner.repo, owner.env);
+
+  capture(other.repo, 'shared0000000000', 'explain the router setup');
+  capture(other.repo, 'own0000000000000', 'explain the guards setup');
+  expect(await syncRepo(other.repo, other.env)).toMatchObject({ storedPrompts: 1 });
+  const synced = () => {
+    const store = new Store(repoDbPath(other.repo));
+    try {
+      return [...store.syncedHashes().keys()].sort();
+    } finally {
+      store.close();
+    }
+  };
+  expect(synced()).toEqual(['own0000000000000']);
+
+  // The owner withdraws its copy; the other developer's next sync sends it.
+  main(['privacy', 'private'], () => {}, owner.env, owner.repo);
+  await syncRepo(owner.repo, owner.env);
+  main(['privacy', 'share'], () => {}, other.env, other.repo);
+  expect(await syncRepo(other.repo, other.env)).toMatchObject({ storedPrompts: 1 });
+  expect(synced()).toEqual(['own0000000000000', 'shared0000000000']);
+});

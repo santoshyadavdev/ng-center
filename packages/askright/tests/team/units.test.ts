@@ -131,6 +131,9 @@ test('batches: share sends only new or changed prompts with names removed, delet
   expect(() => v.parse(SyncRequest, long.request)).not.toThrow();
   expect(long.request.prompts.find((p) => p.id === 'long')!.text).toHaveLength(20_000);
 
+  // Prompts the server declined earlier in this sync are left out, so the next batch moves on.
+  expect(nextBatch(store, { ...opts, skip: new Set(['long']) }).request.prompts.map((p) => p.id)).not.toContain('long');
+
   const priv = nextBatch(store, { ...opts, mode: 'private' });
   expect(priv.request.prompts).toEqual([]);
   expect(priv.request.deletedPromptIds).toEqual(['b']);

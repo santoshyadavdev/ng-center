@@ -88,7 +88,7 @@ export async function applySync(db: Db, s: ParsedSyncRequest, uploader: string |
       );
     }
 
-    let storedPrompts = 0;
+    let storedPromptIds: string[] = [];
     if (s.mode === 'private') {
       deletedPrompts += await deleteOwnPrompts();
     } else {
@@ -105,15 +105,15 @@ export async function applySync(db: Db, s: ParsedSyncRequest, uploader: string |
              uploader_login = excluded.uploader_login, received_at = now()
            WHERE p.developer_id = excluded.developer_id
              AND ($3::text IS NULL OR p.uploader_login IS NULL OR p.uploader_login = $3)
-           RETURNING 1`,
+           RETURNING p.id`,
           [...dev, uploader, JSON.stringify(dedupeById(s.prompts))],
         );
-        storedPrompts = rows.length;
+        storedPromptIds = (rows as Array<{ id: string }>).map((r) => r.id);
       }
     }
 
     await replaceCandidates(tx, s);
-    return { storedPrompts, deletedPrompts };
+    return { storedPrompts: storedPromptIds.length, deletedPrompts, storedPromptIds };
   });
 }
 
