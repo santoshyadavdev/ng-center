@@ -108,8 +108,11 @@ export function scan(opts: ScanOptions): ScanResult {
 
         // Also revisit repos this source fed last time, so prompts that moved or vanished are cleared there.
         const repos = new Set([...byRepo.keys(), ...state.reposForSource(source)]);
-        for (const repo of repos) {
-          const events = byRepo.get(repo) ?? [];
+        const fresh = new Map<string, SourceEntry[]>();
+        // Prompts some repo has now: stored there, or deleted there on purpose.
+        const owned = new Set<string>();
+        for (const repo of byRepo.keys()) {
+          const events = byRepo.get(repo)!;
           const store = storeFor(repo);
           if (!store) {
             counts.notInitialized += events.length;
@@ -118,6 +121,10 @@ export function scan(opts: ScanOptions): ScanResult {
           const entries: SourceEntry[] = [];
           const since = store.importSince();
           for (const raw of events) {
+            if (store.isDeleted(raw.id)) {
+              owned.add(raw.id);
+              continue;
+            }
             if (since !== null && raw.timestamp < since) continue; // written before `init --no-history`
             let event: PromptEvent;
             try {
@@ -127,12 +134,31 @@ export function scan(opts: ScanOptions): ScanResult {
               continue;
             }
             entries.push({ event, findings: runRules(event, profileFor(repo)) });
+            owned.add(event.id);
           }
-          store.replaceSource(source, entries);
+          fresh.set(repo, entries);
           counts.events += entries.length;
         }
 
-        state.setReposForSource(source, [...byRepo.keys()]);
+        // A prompt still in the source that now belongs to another repo which didn't take it (not set up, or before
+        // its `init --no-history` cutoff) stays where it was stored, instead of being dropped from both. A repo's own
+        // prompts still follow its own cutoff and deletions.
+        const ownerOf = new Map([...byRepo].flatMap(([repo, events]) => events.map((e) => [e.id, repo] as const)));
+        const fed: string[] = [];
+        for (const repo of repos) {
+          const store = storeFor(repo);
+          if (!store) continue;
+          const entries = fresh.get(repo) ?? [];
+          const ids = new Set(entries.map((e) => e.event.id));
+          for (const old of store.sourceEntries(source)) {
+            const owner = ownerOf.get(old.event.id);
+            if (owner !== undefined && owner !== repo && !owned.has(old.event.id) && !ids.has(old.event.id)) entries.push(old);
+          }
+          store.replaceSource(source, entries);
+          if (entries.length) fed.push(repo);
+        }
+
+        state.setReposForSource(source, [...new Set([...byRepo.keys(), ...fed])]);
         state.setCheckpoint(source, adapter.id, mtime);
         stats.events += counts.events;
         stats.skipped += counts.skipped;

@@ -107,13 +107,19 @@ export async function syncRepo(repo: string, env: Env, deps: SyncDeps = {}): Pro
     }
     const { mode } = readLocalSettings(repo);
     const summary: SyncSummary = { server: team.server, repo: slug, mode, storedPrompts: 0, deletedPrompts: 0, days: 0 };
+    // Prompts the server didn't store (another developer owns that id there). Not recorded as delivered, so a later
+    // sync tries again; skipped for the rest of this one, so it can't send the same batch forever.
+    const declined = new Set<string>();
     for (;;) {
       const store = new Store(repoDbPath(repo));
       try {
         // snapshotAt lets the server refuse a share request older than a private one it already applied.
-        const batch = nextBatch(store, { repo: slug, developerId: devId, mode, names, snapshotAt: startedAt });
+        const batch = nextBatch(store, { repo: slug, developerId: devId, mode, names, snapshotAt: startedAt, skip: declined });
         const res = await client.sync(cred.accessToken, batch.request);
-        store.recordSynced(batch.sent, batch.removed);
+        const stored = Array.isArray(res.storedPromptIds) ? new Set(res.storedPromptIds) : null;
+        const delivered = stored ? batch.sent.filter((p) => stored.has(p.id)) : batch.sent;
+        for (const p of batch.sent) if (stored && !stored.has(p.id)) declined.add(p.id);
+        store.recordSynced(delivered, batch.removed);
         if (mode === 'private') store.clearSynced();
         summary.storedPrompts += res.storedPrompts;
         summary.deletedPrompts += res.deletedPrompts;

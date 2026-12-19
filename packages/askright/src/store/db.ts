@@ -34,6 +34,8 @@ export interface EventFilter {
   /** Full-text search over prompt and follow-up text; the last word matches as a prefix. */
   q?: string;
   since?: string;
+  /** Only prompts read from this source (a log file or database). */
+  source?: string;
 }
 
 const SCHEMA = `
@@ -133,6 +135,7 @@ function whereClause(filter: EventFilter): { where: string; args: string[] } {
   const where: string[] = [];
   const args: string[] = [];
   if (filter.agent) (where.push('agent = ?'), args.push(filter.agent));
+  if (filter.source) (where.push('source = ?'), args.push(filter.source));
   if (filter.since) (where.push('timestamp >= ?'), args.push(filter.since));
   const match = filter.q === undefined ? null : ftsQuery(filter.q);
   if (match !== null) (where.push('rowid in (select rowid from events_fts where events_fts match ?)'), args.push(match));
@@ -193,6 +196,11 @@ export class Store {
       this.db.prepare('delete from events where source = ?').run(source);
       for (const { event, findings } of entries) this.insertEvent(event, findings, source);
     });
+  }
+
+  /** The prompts stored from one source, with their findings. */
+  sourceEntries(source: string): SourceEntry[] {
+    return this.listEvents({ source }).map(({ findings, ...event }) => ({ event, findings }));
   }
 
   listEvents(filter: EventFilter = {}): StoredEvent[] {

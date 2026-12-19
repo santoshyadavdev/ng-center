@@ -86,7 +86,15 @@ export interface SyncBatch {
  */
 export function nextBatch(
   store: Store,
-  opts: { repo: string; developerId: string; mode: 'private' | 'share'; names: string[]; snapshotAt?: string },
+  opts: {
+    repo: string;
+    developerId: string;
+    mode: 'private' | 'share';
+    names: string[];
+    snapshotAt?: string;
+    /** Prompts the server declined earlier in this sync; left out so the sync moves on. */
+    skip?: ReadonlySet<string>;
+  },
 ): SyncBatch {
   // Oldest first, so a sync split over several requests sends history in order.
   const events = store
@@ -111,7 +119,7 @@ export function nextBatch(
     for (const e of events) {
       const p = sharedPrompt(e, opts.names);
       const h = hash(p);
-      if (synced.get(e.id) === h) continue;
+      if (synced.get(e.id) === h || opts.skip?.has(e.id)) continue;
       const size = Buffer.byteLength(JSON.stringify(p));
       if (prompts.length === MAX_PROMPTS_PER_REQUEST || (prompts.length && bytes + size > MAX_PROMPT_BYTES)) {
         more = true;

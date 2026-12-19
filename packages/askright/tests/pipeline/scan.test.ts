@@ -374,3 +374,62 @@ test('resolves each cwd to a root once per scan', () => {
   expect(lookups).toEqual(['/work/app']);
   expect(profiles).toEqual(['/work/app']);
 });
+
+/** One log with two prompts, scanned once into /work/app, then again after its folder resolves to /work/new. */
+function moveOwner(initialized: string[], setupNew: (store: Store, old: Store) => void = () => {}) {
+  let owner = '/work/app';
+  let mtime = 1;
+  const turns = [
+    turn('a', 0, 'user', 'explain the router setup here'),
+    turn('a', 1, 'assistant', 'ok'),
+    turn('a', 2, 'user', 'and the guards setup too please'),
+  ];
+  const { opts, repos: r } = setup({ '/logs/a.jsonl': () => ({ turns, skipped: 0 }) }, { root: () => owner, mtime: () => mtime }, ['/work/app', ...initialized]);
+  scan(opts);
+  expect(r.store('/work/app').listEvents()).toHaveLength(2);
+  if (initialized.includes('/work/new')) setupNew(r.store('/work/new'), r.store('/work/app'));
+  owner = '/work/new';
+  mtime = 2;
+  const result = scan(opts);
+  return { r, opts, result, turns, bump: () => (mtime += 1) };
+}
+
+test('prompts that move to a repo that is not set up stay in the repo that stored them', () => {
+  const { r, opts, result } = moveOwner([]);
+  expect(r.store('/work/app').listEvents().map((e) => e.text).sort()).toEqual(['and the guards setup too please', 'explain the router setup here']);
+  expect(result.adapters[0]?.notInitialized).toBe(2);
+  expect(opts.state.reposForSource('/logs/a.jsonl').sort()).toEqual(['/work/app', '/work/new']);
+});
+
+test('prompts the new repo rejects by its no-history cutoff stay in the old repo; the rest move', () => {
+  const { r } = moveOwner(['/work/new'], (store) => store.setImportSince('2026-10-03T08:00:01.000Z'));
+  expect(r.store('/work/app').listEvents().map((e) => e.text)).toEqual(['explain the router setup here']);
+  expect(r.store('/work/new').listEvents().map((e) => e.text)).toEqual(['and the guards setup too please']);
+});
+
+test('prompts move completely once the new repo takes them', () => {
+  const { r } = moveOwner(['/work/new']);
+  expect(r.store('/work/app').listEvents()).toEqual([]);
+  expect(r.store('/work/new').listEvents()).toHaveLength(2);
+});
+
+test('a prompt deleted in the new repo is not kept in the old one', () => {
+  const { r } = moveOwner(['/work/new'], (store, old) => {
+    const id = old.listEvents().find((e) => e.text.startsWith('explain'))!.id;
+    store.deleteEvents([id]);
+  });
+  expect(r.store('/work/app').listEvents()).toEqual([]);
+  expect(r.store('/work/new').listEvents().map((e) => e.text)).toEqual(['and the guards setup too please']);
+});
+
+test('a kept prompt that later disappears from its source is removed', () => {
+  const { r, opts, turns, bump } = moveOwner([]);
+  turns.splice(2, 1);
+  bump();
+  scan(opts);
+  expect(r.store('/work/app').listEvents().map((e) => e.text)).toEqual(['explain the router setup here']);
+  turns.length = 0;
+  bump();
+  scan(opts);
+  expect(r.store('/work/app').listEvents()).toEqual([]);
+});
