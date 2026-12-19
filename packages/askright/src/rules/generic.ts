@@ -16,10 +16,19 @@ const ERROR_DETAIL = /```|"[^"]{8,}"|\b\w*(?:Error|Exception)\b:?|^\s+at\s|\b(?:
 const TARGET = /(`[^`]+`|\b[\w.-]+\/[\w./-]+|\b[\w-]+\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|html|s?css|json|ya?ml|toml|md|py|rb|go|rs|java|kt|swift|cs|php|sql|sh)\b|\b[A-Z][a-z0-9]+[A-Z]\w*)/;
 const ACCEPTANCE = /\b(should|must|so that|expect|tests?|verify|make sure|ensure|done when)\b/i;
 
-const MIGRATION_INTENT = /\b(migrat\w*|convert\w*|replac\w*|remov\w*|refactor\w*|upgrad\w*|switch\w*)\b|\binstead of\b/i;
+const MOVE_VERB = '(?:migrat|convert|replac|remov|switch|mov|port|drop|uninstall)\\w*';
 
-/** True when the prompt asks to move away from something, so naming the old tool is the point, not a mistake. */
-export const isMigration = (text: string): boolean => MIGRATION_INTENT.test(text);
+/**
+ * True when the prompt moves away from the runner named by `hit`, so naming it is the point, not a mistake:
+ * a move verb right before it ("switch from jest", "migrate the jest tests", "remove karma"), "instead of jest",
+ * or "jest … to vitest". A move verb about something else ("migrate cart.ts to ESM and write jest tests") does not count.
+ */
+export function movesAwayFrom(text: string, hit: string, target: RegExp): boolean {
+  const runner = hit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const before = new RegExp(`\\b${MOVE_VERB}\\s+(?:[\\w-]+\\s+){0,2}?${runner}\\b|\\binstead of\\s+${runner}\\b`, 'i');
+  const toTarget = new RegExp(`\\b${runner}\\b[^.;\\n]{0,40}?\\b(?:to|with|into)\\s+(?:${target.source})`, 'i');
+  return before.test(text) || toTarget.test(text);
+}
 
 /** Words that name each runner. Jasmine also covers Karma, which runs Jasmine specs. */
 const RUNNER_WORDS: Record<Exclude<TestRunner, 'none'>, RegExp> = {
@@ -123,12 +132,13 @@ export const GENERIC_RULES: Rule[] = [
     guidance: 'Ask for tests in the runner this project uses, so the agent does not install a second one.',
     when: (p) => p.testRunner !== 'none',
     match: (text, _event, profile) => {
-      if (isMigration(text) || profile.testRunner === 'none') return null;
+      if (profile.testRunner === 'none') return null;
       const ecosystem = RUNNER_ECOSYSTEM[profile.testRunner];
+      const own = RUNNER_WORDS[profile.testRunner];
       for (const [runner, re] of Object.entries(RUNNER_WORDS) as Array<[Exclude<TestRunner, 'none'>, RegExp]>) {
         if (runner === profile.testRunner || RUNNER_ECOSYSTEM[runner] !== ecosystem) continue;
         const hit = text.match(re)?.[0];
-        if (hit) return hit;
+        if (hit && !movesAwayFrom(text, hit, own)) return hit;
       }
       return null;
     },

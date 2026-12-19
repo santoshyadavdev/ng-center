@@ -168,7 +168,11 @@ export class Store {
       }
       // askright used to have Angular-only `ng/*` rules. They are gone: drop their findings and the AGENTS.md lines
       // they suggested that were never decided. Approved and rejected lines stay as the record of a decision.
-      this.db.exec("delete from findings where rule_id like 'ng/%'; delete from suggestions where rule_id like 'ng/%' and status = 'pending';");
+      // Deleting findings fires no events trigger, so bump the revision itself: team sync then sends the prompts again
+      // without the old findings.
+      const ngFindings = this.db.prepare("delete from findings where rule_id like 'ng/%'").run().changes;
+      const ngSuggestions = this.db.prepare("delete from suggestions where rule_id like 'ng/%' and status = 'pending'").run().changes;
+      if (Number(ngFindings) + Number(ngSuggestions) > 0) this.markChanged();
       // Rewrites of deleted prompts, left by an askright version that deleted prompts without knowing about rewrites.
       this.db.exec('delete from rewrites where prompt_id in (select id from deleted)');
       // A database from before search existed: index the prompts it already holds.

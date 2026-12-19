@@ -17,5 +17,15 @@ test('stays quiet for the project runner, other ecosystems, migrations and unkno
   expect(ids('write jest tests for `cart.ts`', RSPEC)).toEqual([]);
   expect(ids('migrate the jest tests in `cart.test.ts` to vitest')).toEqual([]);
   expect(ids('switch from jest to vitest in `cart.test.ts`')).toEqual([]);
+  expect(ids('replace karma with vitest in `cart.test.ts`')).toEqual([]);
+  expect(ids('remove jest from `package.json`')).toEqual([]);
+  expect(ids('convert the jest specs in `cart.test.ts` to vitest')).toEqual([]);
+  expect(ids('use vitest instead of jest for `cart.ts`')).toEqual([]);
   expect(ids('write jest tests for `cart.ts`', EMPTY)).toEqual([]);
+});
+
+test('a move verb about something else does not hide the wrong runner', () => {
+  expect(ids('refactor `cart.ts` and write jest tests for it')[0]?.evidence).toBe('jest');
+  expect(ids('migrate `cart.ts` to ESM, then add jest tests')[0]?.evidence).toBe('jest');
+  expect(ids('remove the dead code in `cart.ts` and cover it with jest')[0]?.evidence).toBe('jest');
 });

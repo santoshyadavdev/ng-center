@@ -81,3 +81,15 @@ test('a symlinked path resolves to the same physical repo', () => {
   symlinkSync(root, link);
   expect(repoRoot(join(link, 'src'), HOME)).toBe(root);
 });
+
+test('a folder already set up with askright init keeps its prompts, even under a workspace root', () => {
+  const root = tempRepo({
+    'package.json': plainPkg,
+    'pnpm-lock.yaml': '',
+    'apps/web/package.json': plainPkg,
+    'apps/web/.askright/data/askright.db': '',
+    'apps/web/src/': '',
+  });
+  expect(repoRoot(join(root, 'apps/web/src'), HOME)).toBe(join(root, 'apps/web'));
+  expect(repoRoot(join(root, 'apps'), HOME)).toBe(root);
+});

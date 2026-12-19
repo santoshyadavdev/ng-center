@@ -245,9 +245,17 @@ test('opening an older database drops findings and undecided suggestions of the 
   const pending = old.addSuggestion({ line: 'Use @if.', reason: 'r', source: 'rule', ruleId: 'ng/control-flow' })!;
   const decided = old.addSuggestion({ line: 'Use inject().', reason: 'r', source: 'rule', ruleId: 'ng/inject-fn' })!;
   old.decideSuggestion(decided, 'approved');
+  const revWithNg = old.changeRevision();
   old.close();
 
+  const before = new Store(file);
+  const rev = before.changeRevision();
+  // Removing the findings bumps the revision, so team sync sends the prompts again.
+  expect(rev).toBeGreaterThan(revWithNg);
+  before.close();
+  // That first reopen already cleaned up; a reopen with nothing to remove leaves the revision alone.
   const store = new Store(file);
+  expect(store.changeRevision()).toBe(rev);
   expect(store.listEvents()[0]?.findings.map((f) => f.ruleId)).toEqual(['gen/vague-request']);
   expect(store.getSuggestion(pending)).toBeNull();
   expect(store.getSuggestion(decided)?.status).toBe('approved');

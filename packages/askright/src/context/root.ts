@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { isInitialized } from '../config/paths.js';
 
 /** Files that only sit at the root of a workspace: workspace configs and lockfiles. */
 const WORKSPACE_FILES = [
@@ -32,11 +33,13 @@ function isWorkspaceRoot(dir: string): boolean {
  * 1. Find the git top-level: the first folder at or above `cwd` that contains `.git` (a folder, or a file
  *    for worktrees and submodules). The home folder and the filesystem root are never inspected, so a
  *    dotfiles repo in the home folder does not count. No git top-level → `null` (not captured).
- * 2. Between `cwd` and the git top-level, the first folder with a `package.json` that is a workspace root wins
+ * 2. Between `cwd` and the git top-level, the first folder already set up with `askright init` wins, so a repo
+ *    keeps its database, privacy choice and deleted prompts when these rules change between versions.
+ * 3. Otherwise the first folder with a `package.json` that is a workspace root wins
  *    (a workspace config such as `pnpm-workspace.yaml` or `nx.json`, a lockfile, or a `workspaces` field), so
  *    sessions started in `src/app` or a monorepo's `apps/web` belong to the workspace.
- * 3. Otherwise the nearest folder with a `package.json` in that range wins.
- * 4. Otherwise the git top-level.
+ * 4. Otherwise the nearest folder with a `package.json` in that range wins.
+ * 5. Otherwise the git top-level.
  */
 /** The physical path, following symlinks, so one repo always gets the same key; `resolve` if it doesn't exist. */
 function physical(path: string): string {
@@ -59,6 +62,8 @@ export function repoRoot(cwd: string, home: string = homedir()): string | null {
     }
   }
   if (!top) return null;
+  const initialized = chain.find(isInitialized);
+  if (initialized) return initialized;
   const withPkg = chain.filter((dir) => existsSync(join(dir, 'package.json')));
   return withPkg.find(isWorkspaceRoot) ?? withPkg[0] ?? top;
 }

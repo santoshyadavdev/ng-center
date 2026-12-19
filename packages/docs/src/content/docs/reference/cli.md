@@ -49,9 +49,10 @@ A prompt belongs to the git repo of the folder the agent ran in. askright walks 
 
 Inside the repo, sessions started in a subfolder such as `src/app` or a monorepo's `apps/web` still count for the workspace:
 
-1. The first folder between the session's folder and the git root that has a `package.json` and is a workspace root wins. A workspace root has a workspace config (`pnpm-workspace.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `rush.json`), a lockfile (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `bun.lockb`) or a `workspaces` field in its `package.json`.
-2. Otherwise the nearest folder with a `package.json` wins.
-3. Otherwise the git root.
+1. The first folder between the session's folder and the git root that is already set up with `askright init` wins, so upgrading askright never moves a repo's prompts.
+2. Otherwise the first folder in that range that has a `package.json` and is a workspace root wins. A workspace root has a workspace config (`pnpm-workspace.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `rush.json`), a lockfile (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `bun.lockb`) or a `workspaces` field in its `package.json`.
+3. Otherwise the nearest folder with a `package.json` wins.
+4. Otherwise the git root.
 
 `--repo` resolves its argument the same way, so `askright report --repo .` works from any subfolder.
 

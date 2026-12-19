@@ -14,9 +14,11 @@ the Release workflow turns that heading into the version and date.
   than the project uses: Vitest, Jest, Mocha or Jasmine/Karma from `package.json`, RSpec or Minitest from the
   `Gemfile`.
 - **Repo folders are found the same way for every stack.** A session started in a subfolder belongs to the nearest
-  workspace root (a workspace config such as `pnpm-workspace.yaml` or `nx.json`, a lockfile, or a `workspaces`
-  field), not the nearest Angular project. A monorepo whose root had only `@angular/core` and no lockfile now files
-  prompts under the package folder.
+  folder already set up with `askright init`, so existing repos keep their prompts. In a repo not set up yet, it
+  belongs to the nearest workspace root (a workspace config such as `pnpm-workspace.yaml` or `nx.json`, a lockfile,
+  or a `workspaces` field), not the nearest Angular project.
+- **`gen/test-runner` only stays quiet for prompts that move away from the runner** ("switch from jest to vitest",
+  "remove karma"), not for any prompt that says "refactor" or "migrate".
 - `gen/no-target` counts more file types as a target (`.py`, `.go`, `.rs`, `.rb`, `.java`, `.vue`, `.yml` and others).
 
 ## 0.3.1 (2026-12-17)
