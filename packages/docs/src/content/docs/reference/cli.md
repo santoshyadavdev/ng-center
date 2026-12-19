@@ -54,7 +54,7 @@ Inside the repo, sessions started in a subfolder such as `src/app` or a monorepo
 3. Otherwise the nearest folder with a `package.json` wins.
 4. Otherwise the git root.
 
-`--repo` resolves its argument the same way, so `askright report --repo .` works from any subfolder.
+`--repo` resolves its argument the same way, so `askright report --repo .` works from any subfolder. `askright init` skips rule 1, so running it in a new package creates that package's own database. If the package belongs to a workspace that is already set up, `init` stops without changing anything and prints the command to set the workspace up again.
 
 ## Exit codes
 

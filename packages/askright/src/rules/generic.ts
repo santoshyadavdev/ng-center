@@ -16,18 +16,29 @@ const ERROR_DETAIL = /```|"[^"]{8,}"|\b\w*(?:Error|Exception)\b:?|^\s+at\s|\b(?:
 const TARGET = /(`[^`]+`|\b[\w.-]+\/[\w./-]+|\b[\w-]+\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|html|s?css|json|ya?ml|toml|md|py|rb|go|rs|java|kt|swift|cs|php|sql|sh)\b|\b[A-Z][a-z0-9]+[A-Z]\w*)/;
 const ACCEPTANCE = /\b(should|must|so that|expect|tests?|verify|make sure|ensure|done when)\b/i;
 
-const MOVE_VERB = '(?:migrat|convert|replac|remov|switch|mov|port|drop|uninstall)\\w*';
-
 /**
- * True when the prompt moves away from the runner named by `hit`, so naming it is the point, not a mistake:
- * a move verb right before it ("switch from jest", "migrate the jest tests", "remove karma"), "instead of jest",
- * or "jest … to vitest". A move verb about something else ("migrate cart.ts to ESM and write jest tests") does not count.
+ * True when the prompt moves away from the rival runner named by `hit` toward the project's own runner (`own`), so
+ * naming the rival is the point, not a mistake. Only these count, with or without backticks around the names:
+ * - removing it: "remove jest", "drop the karma setup", "uninstall jest"
+ * - replacing it with the project's runner: "replace jest with vitest"
+ * - moving it to the project's runner: "switch from jest to vitest", "convert the jest specs in `a.ts` to vitest"
+ * - "use vitest instead of jest"
+ * Moves toward the rival ("replace vitest with jest", "switch to jest") and mentions such as "jest tests with vitest
+ * mocks" or "migrate `cart.ts` to ESM, then add jest tests" still count as asking for the rival.
  */
-export function movesAwayFrom(text: string, hit: string, target: RegExp): boolean {
-  const runner = hit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const before = new RegExp(`\\b${MOVE_VERB}\\s+(?:[\\w-]+\\s+){0,2}?${runner}\\b|\\binstead of\\s+${runner}\\b`, 'i');
-  const toTarget = new RegExp(`\\b${runner}\\b[^.;\\n]{0,40}?\\b(?:to|with|into)\\s+(?:${target.source})`, 'i');
-  return before.test(text) || toTarget.test(text);
+export function movesAwayFrom(text: string, hit: string, own: RegExp): boolean {
+  const rival = `\`?\\b${hit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b\`?`;
+  const target = `\`?(?:${own.source})\`?`;
+  const words = '(?:[\\w`./-]+\\s+){0,3}?';
+  // Within one clause: a dot only ends it at a sentence break, so `cart.test.ts` stays inside.
+  const clause = '(?:[^.;\\n]|\\.(?=\\S)){0,60}?';
+  const patterns = [
+    `\\b(?:remov|drop|uninstall|delet)\\w*\\s+${words}${rival}`,
+    `\\breplac\\w*\\s+${words}${rival}${clause}\\bwith\\s+${words}${target}`,
+    `\\b(?:migrat|convert|switch|mov|port|rewrit)\\w*\\b${clause}${rival}${clause}\\b(?:to|into)\\s+${words}${target}`,
+    `${target}${clause}\\binstead of\\s+${rival}`,
+  ];
+  return patterns.some((p) => new RegExp(p, 'i').test(text));
 }
 
 /** Words that name each runner. Jasmine also covers Karma, which runs Jasmine specs. */

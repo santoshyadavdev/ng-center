@@ -93,3 +93,9 @@ test('a folder already set up with askright init keeps its prompts, even under a
   expect(repoRoot(join(root, 'apps/web/src'), HOME)).toBe(join(root, 'apps/web'));
   expect(repoRoot(join(root, 'apps'), HOME)).toBe(root);
 });
+
+test('preferInitialized: false ignores folders already set up (used by init)', () => {
+  const root = tempRepo({ '.askright/data/askright.db': '', 'pkg/package.json': plainPkg, 'pkg/src/': '' });
+  expect(repoRoot(join(root, 'pkg/src'), HOME)).toBe(root);
+  expect(repoRoot(join(root, 'pkg/src'), HOME, { preferInitialized: false })).toBe(join(root, 'pkg'));
+});

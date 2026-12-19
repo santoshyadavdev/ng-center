@@ -174,3 +174,23 @@ test.skipIf(cannotLockFiles)('scan prints the summary and exits 1 when an adapte
   expect(text()).toMatch(/claude-code\s+2 sources\s+1 event\s+0 skipped\s+error: .*locked\.jsonl/);
   expect(text()).toMatch(/copilot\s+/);
 });
+
+test('init in a package does not reset the workspace it belongs to', () => {
+  const ws = tempRepo({ 'package.json': '{}', 'pnpm-lock.yaml': '', 'apps/web/package.json': '{}', 'tools/cli/package.json': '{}' });
+  cwd = ws;
+  expect(run('init', '--no-history')).toBe(0);
+  const dbFile = join(ws, '.askright', 'data', 'askright.db');
+  const before = readFileSync(dbFile);
+
+  cwd = join(ws, 'apps', 'web');
+  out = [];
+  expect(run('init')).toBe(1);
+  expect(text()).toContain('already set up');
+  expect(text()).toContain(`askright init --repo ${ws}`);
+  expect(readFileSync(dbFile).equals(before)).toBe(true);
+
+  // A subfolder that is not a package re-initializes the workspace as before.
+  mkdirSync(join(ws, 'docs'));
+  cwd = join(ws, 'docs');
+  expect(run('init', '--no-history')).toBe(0);
+});

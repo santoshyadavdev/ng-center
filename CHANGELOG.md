@@ -16,9 +16,14 @@ the Release workflow turns that heading into the version and date.
 - **Repo folders are found the same way for every stack.** A session started in a subfolder belongs to the nearest
   folder already set up with `askright init`, so existing repos keep their prompts. In a repo not set up yet, it
   belongs to the nearest workspace root (a workspace config such as `pnpm-workspace.yaml` or `nx.json`, a lockfile,
-  or a `workspaces` field), not the nearest Angular project.
-- **`gen/test-runner` only stays quiet for prompts that move away from the runner** ("switch from jest to vitest",
-  "remove karma"), not for any prompt that says "refactor" or "migrate".
+  or a `workspaces` field), not the nearest Angular project. A workspace that is already set up now also captures
+  prompts started inside its packages that aren't set up, as Angular workspaces did before. Those prompts are stored
+  locally and follow the workspace's privacy mode.
+- **`askright init` no longer resets a workspace from inside one of its packages.** It stops, changes nothing and
+  prints the command to set the workspace up again.
+- **`gen/test-runner` only stays quiet for prompts that move away from the other runner toward the project's own**
+  ("switch from `jest` to `vitest`", "remove karma"). It no longer stays quiet for any prompt that says "refactor"
+  or "migrate", or for moves toward the other runner.
 - `gen/no-target` counts more file types as a target (`.py`, `.go`, `.rs`, `.rb`, `.java`, `.vue`, `.yml` and others).
 
 ## 0.3.1 (2026-12-17)

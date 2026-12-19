@@ -15,7 +15,7 @@ sidebar:
 | `gen/multiple-tasks` | One prompt asks for 3 or more separate changes (`info`) |
 | `gen/test-runner` | You name a test runner other than the one the project uses: Vitest, Jest, Mocha or Jasmine/Karma from `package.json`, RSpec or Minitest from the `Gemfile` |
 
-Every rule runs in every repo, whatever the language or framework. `gen/test-runner` only compares runners from the same ecosystem, and stays quiet when askright can't find a runner. Prompts that move away from the other runner are not flagged, since naming it is the point: "switch from jest", "migrate the jest tests", "remove karma", "use vitest instead of jest", "convert the jest specs to vitest". A move word about something else, as in "refactor `cart.ts` and write jest tests", still gets flagged.
+Every rule runs in every repo, whatever the language or framework. `gen/test-runner` only compares runners from the same ecosystem, and stays quiet when askright can't find a runner. Prompts that move away from the other runner toward the project's own are not flagged, since naming the other runner is the point: "remove jest", "replace jest with vitest", "switch from `jest` to `vitest`", "convert the jest specs in `a.test.ts` to vitest", "use vitest instead of jest". Moves the other way ("replace vitest with jest", "switch to jest") and other mentions ("jest tests with vitest mocks", "refactor `cart.ts` and write jest tests") are flagged.
 
 askright 0.3.1 and earlier had Angular-only `ng/*` rules. They were removed; opening an older repo database drops their findings and their AGENTS.md suggestions you hadn't decided yet.
 

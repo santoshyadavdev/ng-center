@@ -50,7 +50,11 @@ function physical(path: string): string {
   }
 }
 
-export function repoRoot(cwd: string, home: string = homedir()): string | null {
+/**
+ * `preferInitialized: false` skips rule 2. `askright init` uses it, so setting up a nested package creates that
+ * package's own database instead of resetting an ancestor that is already set up.
+ */
+export function repoRoot(cwd: string, home: string = homedir(), opts: { preferInitialized?: boolean } = {}): string | null {
   const stop = physical(home);
   const chain: string[] = [];
   let top: string | null = null;
@@ -62,7 +66,7 @@ export function repoRoot(cwd: string, home: string = homedir()): string | null {
     }
   }
   if (!top) return null;
-  const initialized = chain.find(isInitialized);
+  const initialized = opts.preferInitialized === false ? undefined : chain.find(isInitialized);
   if (initialized) return initialized;
   const withPkg = chain.filter((dir) => existsSync(join(dir, 'package.json')));
   return withPkg.find(isWorkspaceRoot) ?? withPkg[0] ?? top;

@@ -24,6 +24,19 @@ test('stays quiet for the project runner, other ecosystems, migrations and unkno
   expect(ids('write jest tests for `cart.ts`', EMPTY)).toEqual([]);
 });
 
+test('moves toward the rival runner, or mentions alongside the own runner, are still flagged', () => {
+  expect(ids('replace vitest with jest in `cart.test.ts`')[0]?.evidence).toBe('jest');
+  expect(ids('switch to jest for `cart.test.ts`')[0]?.evidence).toBe('jest');
+  expect(ids('write jest tests with vitest mocks for `cart.ts`')[0]?.evidence).toBe('jest');
+  expect(ids('use jest instead of vitest for `cart.ts`')[0]?.evidence).toBe('jest');
+});
+
+test('backtick-quoted runner names are recognised as a move away', () => {
+  expect(ids('switch from `jest` to `vitest` in `cart.test.ts`')).toEqual([]);
+  expect(ids('replace `karma` with `vitest`')).toEqual([]);
+  expect(ids('remove `jest` from `package.json`')).toEqual([]);
+});
+
 test('a move verb about something else does not hide the wrong runner', () => {
   expect(ids('refactor `cart.ts` and write jest tests for it')[0]?.evidence).toBe('jest');
   expect(ids('migrate `cart.ts` to ESM, then add jest tests')[0]?.evidence).toBe('jest');
